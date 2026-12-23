@@ -3,7 +3,6 @@ import math
 
 import pytest
 
-)
 
 from navigation_standalone_safety_core.cmd_vel_lease_core import CoordinatorLeaseCore
 
