@@ -23,7 +23,11 @@ def generate_launch_description():
         ]
     )
     nav2_launch = PathJoinSubstitution(
-        [FindPackageShare("nav2_bringup"), "launch", "navigation_launch.py"]
+        [
+            bringup_share,
+            "launch",
+            "navigation_nodes.launch.py",
+        ]
     )
     params_file = PathJoinSubstitution(
         [bringup_share, "config", "nav2", "mock_nav2_params.yaml"]
