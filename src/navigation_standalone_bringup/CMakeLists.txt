@@ -11,6 +11,7 @@ install(
 install(
   PROGRAMS
     scripts/mock_base_simulator.py
+    scripts/mock_motion_safety_gate.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

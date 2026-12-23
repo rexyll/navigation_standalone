@@ -136,6 +136,23 @@ def generate_launch_description():
                 ],
             ),
             Node(
+                package="navigation_standalone_bringup",
+                executable="mock_motion_safety_gate.py",
+                name="mock_motion_safety_gate",
+                output="screen",
+                parameters=[
+                    {
+                        "diagnostics_topic": "/diagnostics/navigation_input",
+                        "gate_diagnostics_topic": "/diagnostics/mock_motion_safety_gate",
+                        "command_input_topic": "/mock/cmd_vel_collision",
+                        "command_output_topic": "/mock/cmd_vel",
+                        "diagnostics_timeout_sec": 0.5,
+                        "command_timeout_sec": 0.25,
+                        "publish_rate_hz": 20.0,
+                    }
+                ],
+            ),
+            Node(
                 package="rviz2",
                 executable="rviz2",
                 name="rviz2",

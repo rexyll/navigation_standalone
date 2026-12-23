@@ -14,6 +14,7 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_cmd_vel_authority_core test/test_cmd_vel_authority_core.py)
   ament_add_pytest_test(test_cmd_vel_lease_core test/test_cmd_vel_lease_core.py)
   ament_add_pytest_test(test_cmd_vel_protocol_authority_core test/test_cmd_vel_protocol_authority_core.py)
+  ament_add_pytest_test(test_mock_motion_safety_gate_core test/test_mock_motion_safety_gate_core.py)
 endif()
 
 ament_package()

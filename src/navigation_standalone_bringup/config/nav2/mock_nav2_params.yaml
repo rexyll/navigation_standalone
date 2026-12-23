@@ -234,7 +234,7 @@ collision_monitor:
     odom_frame_id: odom
     enable_stamped_cmd_vel: false
     cmd_vel_in_topic: "/mock/cmd_vel_smoothed"
-    cmd_vel_out_topic: "/mock/cmd_vel"
+    cmd_vel_out_topic: "/mock/cmd_vel_collision"
     state_topic: "/mock/collision_monitor_state"
     transform_tolerance: 0.2
     source_timeout: 0.5

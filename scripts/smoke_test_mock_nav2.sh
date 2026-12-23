@@ -23,6 +23,7 @@ DEADLINE_LOG="$LOG_DIR/navigate_to_pose_deadline.log"
 NODE_EXIT_LOG="$LOG_DIR/nav2_node_exit.log"
 RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
 INPUT_FAULT_LOG="$LOG_DIR/navigation_input_fault_injection.log"
+GATE_LOG="$LOG_DIR/mock_motion_safety_gate.log"
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
   >"$LAUNCH_LOG" 2>&1 &
@@ -63,6 +64,8 @@ fail_with_logs() {
   cat "$RECOVERY_LOG" >&2 || true
   echo "===== navigation input fault-injection log =====" >&2
   cat "$INPUT_FAULT_LOG" >&2 || true
+  echo "===== Mock Motion Safety Gate log =====" >&2
+  cat "$GATE_LOG" >&2 || true
   exit 1
 }
 
@@ -173,9 +176,14 @@ if ! timeout 90s python3 scripts/test_navigation_input_fault_injection.py >"$INP
 fi
 cat "$INPUT_FAULT_LOG"
 
+if ! timeout 90s python3 scripts/test_mock_motion_safety_gate.py >"$GATE_LOG" 2>&1; then
+  fail_with_logs "Mock Motion Safety Gate failed to block invalid/stale inputs or failed to resume safely"
+fi
+cat "$GATE_LOG"
+
 if ! timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2>&1; then
   fail_with_logs "Nav2 controller_server exit did not terminate the active goal and stop the Mock base"
 fi
 cat "$NODE_EXIT_LOG"
 
-echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancel/deadline/injected recovery failure/input diagnostics/controller_server exit were handled safely in the Mock runtime."
+echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancel/deadline/injected recovery failure/input diagnostics/Mock Safety Gate/controller_server exit were handled safely in the Mock runtime."
