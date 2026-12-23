@@ -65,6 +65,8 @@ ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=true
 | [MVP实施计划](doc/05_MVP_实施任务与验收计划.md) | 任务顺序、阶段门禁、测试及验收条件 |
 | [扩展路线](doc/06_商业化与人形机器人扩展.md) | 商业版和人形机器人复用边界 |
 | [参考资料与决策](doc/07_参考资料与技术决策.md) | 固定版本、外部资料、风险和待确认事项 |
+| [命令安全核心迁移](doc/09_命令安全核心迁移记录.md) | Action admission、命令仲裁、lease、协议防重放 |
+| [输入健康监控迁移](doc/10_输入健康监控迁移记录.md) | Odometry、LaserScan、TF只读诊断与待扩展项 |
 | [Gate 1 Mock 基线](doc/08_Gate1_Mock导航软件基线.md) | Mock导航软件启动、数据流和验证边界 |
 | [命令安全核心迁移记录](doc/09_命令安全核心迁移记录.md) | 旧仓库安全核心迁移、来源SHA和回归测试 |
 
@@ -85,7 +87,7 @@ LiDAR + IMU + Robot Odometry
              |
     Velocity Smoother / Collision Monitor
              |
-  Quadruped Command Adapter (disabled until vendor gate)
+  Motion Safety Gate + Quadruped Command Adapter (disabled until vendor gate)
              |
        Vendor Motion Controller
 ```
