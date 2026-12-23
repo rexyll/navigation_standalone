@@ -19,7 +19,7 @@
 - 默认分支：`main`
 - 本仓库从空仓库初始化。
 - 本次初始化首先建立产品需求、软件需求、总体设计、复用审计、交互软件和研发计划文档。
-- 本次没有直接复制 `robdog_nav2` 的可执行代码；代码迁移必须按复用审计选择模块、保留来源与许可证信息，并通过本仓库 CI。
+- 已按固定来源快照选择性迁移 Mock Nav2 软件骨架和 ROS-independent 命令安全核心；每个迁移模块记录源路径、blob SHA 和测试来源。真实本体 Adapter、传感器定位和运动执行链尚未完成。
 
 ## 首要技术基础
 
@@ -65,6 +65,8 @@ ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=true
 | [MVP实施计划](doc/05_MVP_实施任务与验收计划.md) | 任务顺序、阶段门禁、测试及验收条件 |
 | [扩展路线](doc/06_商业化与人形机器人扩展.md) | 商业版和人形机器人复用边界 |
 | [参考资料与决策](doc/07_参考资料与技术决策.md) | 固定版本、外部资料、风险和待确认事项 |
+| [Gate 1 Mock 基线](doc/08_Gate1_Mock导航软件基线.md) | Mock导航软件启动、数据流和验证边界 |
+| [命令安全核心迁移记录](doc/09_命令安全核心迁移记录.md) | 旧仓库安全核心迁移、来源SHA和回归测试 |
 
 ## 推荐的第一条可运行链路
 
@@ -92,8 +94,9 @@ LiDAR + IMU + Robot Odometry
 
 ## 当前优先级
 
-1. 先复现 `robdog_nav2` 的 software-only Nav2 mock；
-2. 将经过审计的导航命令仲裁、Action Gateway、健康监控和测试迁移到本仓库；
+1. 完成 Mock Nav2 clean build/launch/导航验收；
+2. 已迁移 ROS-independent Action Gateway、Command Coordinator、Lease、Protocol 和 Arbiter core，下一步完成 ROS wrapper 与集成测试；
+3. 迁移健康监控并扩展 PointCloud2 输入合同；
 3. 冻结第一台机器狗和传感器方案；
 4. 接通真实 LiDAR 与可信里程计；
 5. 最后才接入厂商运动指令，并在隔离、受控环境中验证。
