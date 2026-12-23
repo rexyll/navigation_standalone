@@ -30,6 +30,8 @@ class Nav2NodeExitSmoke(Node):
         self.zero_velocity_streak = 0
         self.latest_linear_x = 0.0
         self.latest_angular_z = 0.0
+        self.latest_x = None
+        self.latest_y = None
         self.create_subscription(Odometry, "/odom", self._on_odom, 10)
 
     def _on_odom(self, message):
@@ -37,6 +39,8 @@ class Nav2NodeExitSmoke(Node):
         angular_z = float(message.twist.twist.angular.z)
         self.latest_linear_x = linear_x
         self.latest_angular_z = angular_z
+        self.latest_x = float(message.pose.pose.position.x)
+        self.latest_y = float(message.pose.pose.position.y)
 
         if abs(linear_x) > 0.03 or abs(angular_z) > 0.05:
             self.movement_seen = True
@@ -94,10 +98,39 @@ class Nav2NodeExitSmoke(Node):
         if not self.action_client.wait_for_server(timeout_sec=30.0):
             raise TimeoutError("NavigateToPose action server did not appear")
 
+        # The Gateway bridge success/cancel test runs immediately before
+        # this fault injection and leaves the Mock base near its cancel goal.
+        # Pick the farthest navigable map corner from the current Mock pose so
+        # this test always observes real motion before killing controller_server.
+        odom_deadline = time.monotonic() + 5.0
+        while rclpy.ok() and self.latest_x is None and time.monotonic() < odom_deadline:
+            rclpy.spin_once(self, timeout_sec=0.05)
+        if self.latest_x is None or self.latest_y is None:
+            raise RuntimeError("Mock Odometry was not received before node-exit test")
+
+        start_x = self.latest_x
+        start_y = self.latest_y
+        candidates = (
+            (1.50, 1.50),
+            (1.50, -1.50),
+            (-1.50, 1.50),
+            (-1.50, -1.50),
+        )
+        target_x, target_y = max(
+            candidates,
+            key=lambda point: (point[0] - start_x) ** 2
+            + (point[1] - start_y) ** 2,
+        )
+        print(
+            "Node-exit fault injection starting from Mock pose "
+            f"({start_x:.3f}, {start_y:.3f}) toward farthest map corner "
+            f"({target_x:.2f}, {target_y:.2f})."
+        )
+
         goal = NavigateToPose.Goal()
         goal.pose.header.frame_id = "map"
-        goal.pose.pose.position.x = 1.50
-        goal.pose.pose.position.y = 1.50
+        goal.pose.pose.position.x = target_x
+        goal.pose.pose.position.y = target_y
         goal.pose.pose.orientation.w = 1.0
 
         goal_handle = self.wait_future(
