@@ -319,3 +319,150 @@ def validate_laser_scan(
         # Positive infinity is a valid no-return measurement in LaserScan.
         # Finite values outside range_min/range_max are ignored by consumers.
     return ContractResult(FRESH, "laser_scan_contract_valid", stamp_result.metrics)
+
+_POINTFIELD_TYPE_SIZES = {
+    1: 1,  # INT8
+    2: 1,  # UINT8
+    3: 2,  # INT16
+    4: 2,  # UINT16
+    5: 4,  # INT32
+    6: 4,  # UINT32
+    7: 4,  # FLOAT32
+    8: 8,  # FLOAT64
+}
+
+
+def validate_pointcloud2(
+    message,
+    expected_frame: str = "",
+    now_ros_ns: Optional[int] = None,
+    max_stamp_age_sec: float = 1.0,
+    future_tolerance_sec: float = 0.05,
+) -> ContractResult:
+    """Validate a PointCloud2 layout without decoding or modifying point data.
+
+    This is a structural contract only. It checks frame/time, dimensions,
+    strides, buffer length, field layout, and the required floating-point XYZ
+    fields. It deliberately does not assume any vendor-specific point-time
+    encoding (for example, Livox CustomMsg offset_time).
+    """
+    try:
+        frame_id = str(message.header.frame_id)
+    except (AttributeError, TypeError, ValueError):
+        return ContractResult(INVALID, "pointcloud_header_missing")
+
+    if not frame_id.strip():
+        return ContractResult(INVALID, "pointcloud_frame_empty")
+    if expected_frame and frame_id != expected_frame:
+        return ContractResult(INVALID, "unexpected_pointcloud_frame")
+
+    try:
+        stamp_result = _validate_stamp(
+            message.header.stamp,
+            now_ros_ns,
+            max_stamp_age_sec,
+            future_tolerance_sec,
+        )
+    except (AttributeError, TypeError, ValueError):
+        return ContractResult(INVALID, "pointcloud_header_stamp_invalid")
+    if stamp_result.state in (INVALID, STALE):
+        return stamp_result
+
+    try:
+        width = int(message.width)
+        height = int(message.height)
+        point_step = int(message.point_step)
+        row_step = int(message.row_step)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return ContractResult(INVALID, "pointcloud_layout_missing")
+
+    if width <= 0 or height <= 0:
+        return ContractResult(INVALID, "pointcloud_empty")
+    if point_step <= 0:
+        return ContractResult(INVALID, "pointcloud_point_step_invalid")
+    if row_step < point_step * width:
+        return ContractResult(INVALID, "pointcloud_row_step_too_small")
+
+    try:
+        data_length = len(message.data)
+    except (AttributeError, TypeError):
+        return ContractResult(INVALID, "pointcloud_data_missing")
+    expected_data_length = row_step * height
+    if data_length != expected_data_length:
+        return ContractResult(
+            INVALID,
+            "pointcloud_data_length_mismatch",
+            (
+                ("expected_data_bytes", str(expected_data_length)),
+                ("actual_data_bytes", str(data_length)),
+            ),
+        )
+
+    try:
+        fields = list(message.fields)
+    except (AttributeError, TypeError):
+        return ContractResult(INVALID, "pointcloud_fields_missing")
+    if not fields:
+        return ContractResult(INVALID, "pointcloud_fields_empty")
+
+    names = set()
+    field_map = {}
+    for index, field in enumerate(fields):
+        try:
+            name = str(field.name)
+            offset = int(field.offset)
+            datatype = int(field.datatype)
+            count = int(field.count)
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return ContractResult(
+                INVALID, f"pointcloud_field[{index}]_metadata_invalid"
+            )
+
+        if not name.strip():
+            return ContractResult(
+                INVALID, f"pointcloud_field[{index}]_name_empty"
+            )
+        if name in names:
+            return ContractResult(INVALID, f"pointcloud_duplicate_field:{name}")
+        names.add(name)
+
+        type_size = _POINTFIELD_TYPE_SIZES.get(datatype)
+        if type_size is None:
+            return ContractResult(
+                INVALID, f"pointcloud_field_datatype_invalid:{name}"
+            )
+        if offset < 0 or count <= 0:
+            return ContractResult(
+                INVALID, f"pointcloud_field_layout_invalid:{name}"
+            )
+        field_end = offset + type_size * count
+        if field_end > point_step:
+            return ContractResult(
+                INVALID, f"pointcloud_field_out_of_bounds:{name}"
+            )
+        field_map[name] = (datatype, count, offset)
+
+    for axis in ("x", "y", "z"):
+        if axis not in field_map:
+            return ContractResult(
+                INVALID, f"pointcloud_missing_xyz_field:{axis}"
+            )
+        datatype, count, _ = field_map[axis]
+        if datatype not in (7, 8) or count != 1:
+            return ContractResult(
+                INVALID, f"pointcloud_xyz_field_not_float:{axis}"
+            )
+
+    point_count = width * height
+    metrics = (
+        ("frame_id", frame_id),
+        ("width", str(width)),
+        ("height", str(height)),
+        ("point_count", str(point_count)),
+        ("point_step", str(point_step)),
+        ("row_step", str(row_step)),
+        ("data_bytes", str(data_length)),
+        ("field_count", str(len(fields))),
+    )
+    return ContractResult(FRESH, "pointcloud2_layout_valid", metrics)
+

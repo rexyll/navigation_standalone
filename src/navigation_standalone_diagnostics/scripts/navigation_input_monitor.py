@@ -16,7 +16,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import LaserScan, PointCloud2
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from navigation_standalone_diagnostics.navigation_input_contract_core import (
@@ -27,6 +27,7 @@ from navigation_standalone_diagnostics.navigation_input_contract_core import (
     classify_receive_age,
     validate_laser_scan,
     validate_odometry,
+    validate_pointcloud2,
 )
 
 
@@ -38,6 +39,10 @@ class NavigationInputMonitor(Node):
 
         self.declare_parameter("odom_topic", "/odom")
         self.declare_parameter("scan_topic", "/scan")
+        self.declare_parameter("pointcloud_topic", "")
+        self.declare_parameter("pointcloud_frame", "")
+        self.declare_parameter("pointcloud_timeout_sec", 0.5)
+        self.declare_parameter("pointcloud_stamp_max_age_sec", 1.0)
         self.declare_parameter("diagnostics_topic", "/diagnostics/navigation_input")
         self.declare_parameter("map_frame", "map")
         self.declare_parameter("odom_frame", "odom")
@@ -54,6 +59,13 @@ class NavigationInputMonitor(Node):
 
         self._odom_topic = str(self.get_parameter("odom_topic").value)
         self._scan_topic = str(self.get_parameter("scan_topic").value)
+        self._pointcloud_topic = str(
+            self.get_parameter("pointcloud_topic").value
+        ).strip()
+        self._pointcloud_frame = str(
+            self.get_parameter("pointcloud_frame").value
+        ).strip()
+        self._pointcloud_enabled = bool(self._pointcloud_topic)
         self._map_frame = str(self.get_parameter("map_frame").value)
         self._odom_frame = str(self.get_parameter("odom_frame").value)
         self._base_frame = str(self.get_parameter("base_frame").value)
@@ -65,6 +77,12 @@ class NavigationInputMonitor(Node):
         )
         self._scan_stamp_max_age = float(
             self.get_parameter("scan_stamp_max_age_sec").value
+        )
+        self._pointcloud_timeout = float(
+            self.get_parameter("pointcloud_timeout_sec").value
+        )
+        self._pointcloud_stamp_max_age = float(
+            self.get_parameter("pointcloud_stamp_max_age_sec").value
         )
         self._tf_timeout = float(self.get_parameter("tf_timeout_sec").value)
         self._map_odom_max_age = float(
@@ -80,6 +98,7 @@ class NavigationInputMonitor(Node):
             self._scan_timeout,
             self._tf_timeout,
             publish_rate,
+            *([self._pointcloud_timeout] if self._pointcloud_enabled else []),
         )
         if any(not math.isfinite(value) or value <= 0.0 for value in positive_values):
             raise ValueError("timeouts and publish_rate_hz must be finite and positive")
@@ -88,6 +107,7 @@ class NavigationInputMonitor(Node):
             self._scan_stamp_max_age,
             self._map_odom_max_age,
             self._future_tolerance,
+            *([self._pointcloud_stamp_max_age] if self._pointcloud_enabled else []),
         )
         if any(not math.isfinite(value) for value in stamp_values):
             raise ValueError("stamp ages and tolerances must be finite")
@@ -112,6 +132,8 @@ class NavigationInputMonitor(Node):
             "odometry": {"last_rx": None, "result": None},
             "laser_scan": {"last_rx": None, "result": None},
         }
+        if self._pointcloud_enabled:
+            self._streams["point_cloud"] = {"last_rx": None, "result": None}
 
         self._tf_buffer = Buffer()
         self._tf_listener = TransformListener(self._tf_buffer, self)
@@ -132,12 +154,21 @@ class NavigationInputMonitor(Node):
             self._on_scan,
             qos_profile_sensor_data,
         )
+        self._pointcloud_sub = None
+        if self._pointcloud_enabled:
+            self._pointcloud_sub = self.create_subscription(
+                PointCloud2,
+                self._pointcloud_topic,
+                self._on_pointcloud,
+                qos_profile_sensor_data,
+            )
         self._timer = self.create_timer(1.0 / publish_rate, self._publish_diagnostics)
 
         self.get_logger().info(
             "Read-only navigation input monitor ready: "
             f"odom={self._odom_topic} scan={self._scan_topic} "
             f"frames={self._map_frame}->{self._odom_frame}->{self._base_frame}; "
+            f"pointcloud={'enabled:' + self._pointcloud_topic if self._pointcloud_enabled else 'disabled'}; "
             "no TF or cmd_vel publisher is created"
         )
 
@@ -167,6 +198,17 @@ class NavigationInputMonitor(Node):
         )
         self._streams["laser_scan"]["last_rx"] = time.monotonic()
         self._streams["laser_scan"]["result"] = result
+
+    def _on_pointcloud(self, message: PointCloud2) -> None:
+        result = validate_pointcloud2(
+            message,
+            expected_frame=self._pointcloud_frame,
+            now_ros_ns=self._now_ros_ns(),
+            max_stamp_age_sec=self._pointcloud_stamp_max_age,
+            future_tolerance_sec=self._future_tolerance,
+        )
+        self._streams["point_cloud"]["last_rx"] = time.monotonic()
+        self._streams["point_cloud"]["result"] = result
 
     @staticmethod
     def _level(state: str) -> int:
@@ -313,6 +355,14 @@ class NavigationInputMonitor(Node):
                 self._tf_timeout,
             ),
         ]
+        if self._pointcloud_enabled:
+            statuses.append(
+                self._stream_status(
+                    "point_cloud",
+                    self._streams["point_cloud"],
+                    self._pointcloud_timeout,
+                )
+            )
 
         summary = DiagnosticStatus()
         summary.name = "robodog_navigation_input/summary"

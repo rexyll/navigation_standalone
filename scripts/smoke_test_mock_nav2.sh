@@ -24,6 +24,7 @@ NODE_EXIT_LOG="$LOG_DIR/nav2_node_exit.log"
 RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
 INPUT_FAULT_LOG="$LOG_DIR/navigation_input_fault_injection.log"
 GATE_LOG="$LOG_DIR/mock_motion_safety_gate.log"
+POINTCLOUD_LOG="$LOG_DIR/pointcloud2_contract.log"
 WRAPPERS_LOG="$LOG_DIR/safety_core_wrappers_runtime.log"
 BRIDGE_LOG="$LOG_DIR/nav2_action_gateway_bridge_runtime.log"
 COMMAND_PATH_LOG="$LOG_DIR/mock_command_path_probe.log"
@@ -67,6 +68,8 @@ fail_with_logs() {
   cat "$RECOVERY_LOG" >&2 || true
   echo "===== navigation input fault-injection log =====" >&2
   cat "$INPUT_FAULT_LOG" >&2 || true
+  echo "===== PointCloud2 contract log =====" >&2
+  cat "$POINTCLOUD_LOG" >&2 || true
   echo "===== Mock Motion Safety Gate log =====" >&2
   cat "$GATE_LOG" >&2 || true
   echo "===== Safety-core wrapper runtime log =====" >&2
@@ -204,6 +207,11 @@ if ! timeout 90s python3 scripts/test_navigation_input_fault_injection.py >"$INP
   fail_with_logs "navigation input fault-injection monitor failed to classify stale/invalid ROS inputs"
 fi
 cat "$INPUT_FAULT_LOG"
+
+if ! timeout 90s python3 scripts/test_pointcloud2_contract.py >"$POINTCLOUD_LOG" 2>&1; then
+  fail_with_logs "PointCloud2 structural diagnostics failed to classify valid/stale/invalid input layouts"
+fi
+cat "$POINTCLOUD_LOG"
 
 if ! timeout 90s python3 scripts/test_mock_motion_safety_gate.py >"$GATE_LOG" 2>&1; then
   fail_with_logs "Mock Motion Safety Gate failed to block invalid/stale inputs or failed to resume safely"
