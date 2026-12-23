@@ -24,6 +24,7 @@ NODE_EXIT_LOG="$LOG_DIR/nav2_node_exit.log"
 RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
 INPUT_FAULT_LOG="$LOG_DIR/navigation_input_fault_injection.log"
 GATE_LOG="$LOG_DIR/mock_motion_safety_gate.log"
+COMMAND_PATH_LOG="$LOG_DIR/mock_command_path_probe.log"
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
   >"$LAUNCH_LOG" 2>&1 &
@@ -66,6 +67,8 @@ fail_with_logs() {
   cat "$INPUT_FAULT_LOG" >&2 || true
   echo "===== Mock Motion Safety Gate log =====" >&2
   cat "$GATE_LOG" >&2 || true
+  echo "===== Mock command path probe log =====" >&2
+  cat "$COMMAND_PATH_LOG" >&2 || true
   exit 1
 }
 
@@ -152,6 +155,11 @@ send_navigation_goal() {
 }
 
 # Consecutive goals exercise repeated planning, control, and goal completion.
+if ! timeout 20s python3 scripts/test_mock_nav2_gate_command_path.py >"$COMMAND_PATH_LOG" 2>&1; then
+  fail_with_logs "Mock Safety Gate command path probe failed: topic wiring, single sink publisher, or Mock movement check failed"
+fi
+cat "$COMMAND_PATH_LOG"
+
 send_navigation_goal north_east 1.50 1.50
 send_navigation_goal south_east 1.50 -1.50
 send_navigation_goal south_west -1.50 -1.50
