@@ -97,6 +97,15 @@ class MockMotionSafetyGateCore:
                 self._clear_command()
                 return False
 
+            # Prefer the explicit state to its derived severity so the
+            # Gate reports the concrete stale/invalid input before the
+            # accompanying ERROR level. Both checks remain fail-closed.
+            if item.get("state") != "FRESH":
+                self._health_ok = False
+                self._health_reason = f"input_not_fresh:{name}"
+                self._clear_command()
+                return False
+
             # diagnostic_msgs/DiagnosticStatus.level is declared as
             # ROS "byte". In rclpy this scalar may deserialize as a
             # one-byte bytes object (for example b"\\x00"), not int(0).
@@ -110,12 +119,6 @@ class MockMotionSafetyGateCore:
             ):
                 self._health_ok = False
                 self._health_reason = f"diagnostic_level_not_ok:{name}"
-                self._clear_command()
-                return False
-
-            if item.get("state") != "FRESH":
-                self._health_ok = False
-                self._health_reason = f"input_not_fresh:{name}"
                 self._clear_command()
                 return False
 
