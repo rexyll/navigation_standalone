@@ -26,8 +26,10 @@ STATE_TOPIC = "/navigation/action_gateway/state"
 PROTOCOL_TOPIC = "/navigation/coordinator/protocol"
 NAV_COMMAND_TOPIC = "/navigation/cmd_vel/nav"
 AUTHORIZED_TOPIC = "/navigation/cmd_vel/authorized"
-COORDINATOR_DIAGNOSTICS = "/diagnostics/command_coordinator"
-AUTHORITY_DIAGNOSTICS = "/diagnostics/cmd_vel_authority"
+COORDINATOR_DIAGNOSTICS_TOPIC = "/diagnostics/command_coordinator"
+AUTHORITY_DIAGNOSTICS_TOPIC = "/diagnostics/cmd_vel_authority"
+COORDINATOR_DIAGNOSTIC_STATUS = "navigation_standalone/command_coordinator"
+AUTHORITY_DIAGNOSTIC_STATUS = "navigation_standalone/cmd_vel_authority"
 
 
 class SafetyCoreWrapperIntegrationTest(Node):
@@ -61,11 +63,11 @@ class SafetyCoreWrapperIntegrationTest(Node):
             Twist, AUTHORIZED_TOPIC, self._on_output, 20
         )
         self.create_subscription(
-            DiagnosticArray, COORDINATOR_DIAGNOSTICS,
+            DiagnosticArray, COORDINATOR_DIAGNOSTICS_TOPIC,
             self._on_diagnostics, 10
         )
         self.create_subscription(
-            DiagnosticArray, AUTHORITY_DIAGNOSTICS,
+            DiagnosticArray, AUTHORITY_DIAGNOSTICS_TOPIC,
             self._on_diagnostics, 10
         )
 
@@ -189,10 +191,13 @@ class SafetyCoreWrapperIntegrationTest(Node):
             self._spin_until(
                 lambda: bool(self._protocols)
                 and bool(self._states)
-                and COORDINATOR_DIAGNOSTICS in self._diagnostics
-                and AUTHORITY_DIAGNOSTICS in self._diagnostics,
-                "wrapper startup and initial protocol",
-                timeout_sec=10.0,
+                and COORDINATOR_DIAGNOSTIC_STATUS in self._diagnostics
+                and AUTHORITY_DIAGNOSTIC_STATUS in self._diagnostics
+                and self.count_subscribers(REQUEST_TOPIC) >= 1
+                and self.count_subscribers(NAV_COMMAND_TOPIC) >= 1
+                and self.count_publishers(AUTHORIZED_TOPIC) >= 1,
+                "wrapper startup, diagnostics, and ROS interface discovery",
+                timeout_sec=12.0,
             )
             initial = self._protocols[-1]
             if (
