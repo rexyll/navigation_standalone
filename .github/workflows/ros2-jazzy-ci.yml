@@ -1,0 +1,74 @@
+name: ROS 2 Jazzy CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - ".github/workflows/ros2-jazzy-ci.yml"
+      - "TaskPlan.md"
+  pull_request:
+    paths:
+      - "src/**"
+      - ".github/workflows/ros2-jazzy-ci.yml"
+      - "TaskPlan.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ros2-jazzy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    container:
+      image: ros:jazzy-ros-base-noble
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ROS development tools
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-colcon-common-extensions \
+            python3-rosdep \
+            python3-pytest
+          rosdep init || true
+          rosdep update
+
+      - name: Install package dependencies
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          rosdep install \
+            --from-paths src \
+            --ignore-src \
+            --rosdistro jazzy \
+            --default-yes \
+            --reinstall
+
+      - name: Build workspace
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install --event-handlers console_direct+
+
+      - name: Run tests
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          colcon test --event-handlers console_direct+
+
+      - name: Report test results
+        if: always()
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          if [ -f install/setup.bash ]; then source install/setup.bash; fi
+          colcon test-result --verbose
