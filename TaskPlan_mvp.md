@@ -158,7 +158,7 @@
 | Mock map/RViz | 固定场景地图、Nav2 参数和 RViz 配置 | 仅用于软件测试 |
 | Safety Core | Action Gateway、Command Coordinator、Protocol、Arbiter、Authority、Lease 核心和回归测试 | 纯逻辑，无 ROS wrapper、无厂商 SDK |
 | Diagnostics | Odometry/LaserScan/TF 输入合同 core、只读 monitor 和测试 | 不发布 TF/cmd_vel，不控制真实运动门；PointCloud2/Livox 扩展待做 |
-| Runtime smoke | headless 脚本检查诊断 freshness、Nav2 lifecycle、连续导航和取消停止 | CI 51289967687：9 个关键节点 active，诊断 fresh，三个连续目标全部 SUCCEEDED；当前增加 cancel 与 Mock 底盘停止验证 |
+| Runtime smoke | headless 脚本检查诊断 freshness、Nav2 lifecycle、连续导航、cancel 和 deadline stop | CI 51290945523：三目标、生命周期、取消确认、CANCELED 结果及取消后 10 个零速度样本全部通过；当前增加应用层 deadline 测试 |
 
 ### 5.2 当前真实 CI 证据
 
@@ -172,6 +172,7 @@
 - CI 运行 51278085099（代码提交 `ef1733aedb37440a7a9c131d40fde21d676ce0c4`）：4 个 package 构建成功；181 项测试全部通过（0 errors、0 failures、0 skipped）；headless Mock Nav2 smoke 报告 `diagnostics fresh and NavigateToPose succeeded`。这证明该 CI 环境下单目标 Mock 导航闭环已成功，但不代表多目标重复性、取消/超时、障碍故障注入、真实传感器或实机运动通过。
 - CI 运行 51283576278：9 个关键节点（Map Server、Controller、Smoother、Planner、Behavior、BT Navigator、Waypoint Follower、Velocity Smoother、Collision Monitor）全部返回 `active`；输入诊断报告 `all_navigation_inputs_fresh`，单目标 NavigateToPose 返回 `SUCCEEDED`；181 项测试全部通过。
 - CI 运行 51289967687（提交 `836396493996e2a4e41cebaa55d561e10f07e7b5`）：4 个 package 构建成功、181 项测试全部通过；9 个关键 lifecycle 节点全部 `active`，输入诊断 fresh；三个连续 NavigateToPose 目标 `(1.50,1.50)`、`(1.50,-1.50)`、`(-1.50,-1.50)` 全部独立返回 `SUCCEEDED`。这是 CI 中的 Mock 连续导航证据，不代表实机运动。
+- CI 运行 51290945523（提交 `b96d980858be9f64ca09fa9225bc479edccdc579`）：4 个 package 构建成功；181 项测试全部通过；运行时三目标导航、9 个 lifecycle 检查通过；取消测试确认产生过底盘运动、取消请求获确认、Action 结果为 `CANCELED`，并在取消后观察到连续 10 个零速度 Odometry 样本。
 - 之前 `AMENT_TRACE_SETUP_FILES` 的 strict Bash 环境变量错误已通过加载 ROS setup 时暂时关闭 nounset 修复。
 - 179 tests passed 只证明当前 CI 单元测试，不代表 M1 Gate 已通过。
 - 当前没有真实机器人传感器、定位、运动或现场导航验收证据。
@@ -188,8 +189,8 @@ CI记录：
 | M1-002 | 修复 Mock Nav2 参数类型与 Scan/TF 时间戳一致性，并复跑 build、回归测试和 headless smoke | P0 | 已完成 | M1-001 | CI 51278085099：4 packages build、181 tests、single-goal NavigateToPose smoke 全部通过 |
 | M1-003 | 验证 Mock bringup lifecycle、Map Server、TF、Costmap、Planner 和 Action Server | P0 | 已完成 | M1-002 | CI 51283576278：9 个关键 lifecycle 节点 active、输入诊断 fresh、单目标 NavigateToPose SUCCEEDED，181 tests 全通过 |
 | M1-004 | 修正 headless NavigateToPose 目标与场景，使其能重复到达 | P0 | 已完成 | M1-003 | CI 51289967687：三个连续目标均独立返回 SUCCEEDED，4 packages build、181 tests 全通过 |
-| M1-005 | 增加 NavigateToPose cancel 测试 | P0 | 进行中 | M1-004 | 取消请求获确认、Action result 为 CANCELED，且 Mock 底盘连续 10 个 Odometry 样本速度归零 |
-| M1-006 | 增加目标超时、Nav2节点退出和恢复失败测试 | P0 | 待开始 | M1-003 | 进入明确失败状态，不保持旧非零命令 |
+| M1-005 | 增加 NavigateToPose cancel 测试 | P0 | 已完成 | M1-004 | CI 51290945523：确认在途运动、cancel acknowledged、result CANCELED、取消后 10 个连续零速度 Odometry 样本 |
+| M1-006 | 增加目标超时、Nav2节点退出和恢复失败测试 | P0 | 进行中 | M1-005 | 先验证应用层 deadline 触发取消、Action CANCELED 及 Mock 底盘停止；再覆盖 Nav2 节点退出与恢复失败 |
 | M1-007 | 增加 stale Odometry、stale Scan、TF 丢失、frame错误和 NaN/Inf 故障注入 | P0 | 进行中 | Diagnostics monitor | 故障被识别为 STALE/INVALID，记录原因 |
 | M1-008 | 将 Input Health 状态接入 Mock-only Motion Safety Gate 原型 | P0 | 待开始 | M1-007 | 输入失效时 Gate 拒绝 Mock 运动命令 |
 | M1-009 | 为 Action Gateway、Command Coordinator、Arbiter 增加 ROS wrapper | P0 | 待开始 | Safety Core 已迁移 | ROS 请求经过已测试的纯逻辑核心 |
@@ -362,8 +363,9 @@ CI记录：
 2. **M1-002 已完成：** local_costmap `width`/`height` 参数类型已修复为整数，`resolution` 保持浮点；Mock LaserScan 使用最近一次已发布 `odom→base_link` TF 时间戳。CI 51278085099 在 ROS 2 Jazzy 环境中 4 个 package 构建成功、181 项测试全通过，headless smoke 的单次 NavigateToPose 返回 SUCCEEDED。
 3. **M1-003 已完成：** CI 51283576278 确认 `/map_server`、`/controller_server`、`/smoother_server`、`/planner_server`、`/behavior_server`、`/bt_navigator`、`/waypoint_follower`、`/velocity_smoother`、`/collision_monitor` 全部 lifecycle `active`；诊断报告输入 fresh，单目标 NavigateToPose 返回 `SUCCEEDED`，181 项测试全部通过。
 4. **M1-004 已完成：** CI 51289967687 中三个连续目标 `(1.5, 1.5)`、`(1.5, -1.5)`、`(-1.5, -1.5)` 均独立返回 `SUCCEEDED`，9 个生命周期节点仍全部 active，181 项测试全通过。
-5. **当前执行 M1-005：** 新增 `scripts/test_cancel_mock_nav2.py`，先确认 Mock 底盘确实运动，再取消一个在途 NavigateToPose 目标；必须收到取消确认、最终 Action 状态 `CANCELED`，并在取消后观察到 10 个连续的零速度 Odometry 样本。此测试只操作软件 Mock sink。
-6. 随后增加目标超时、Nav2 节点退出/恢复失败、障碍和 stale-input 故障注入，完成 Mock-only Safety Gate。
+5. **M1-005 已完成：** CI 51290945523 中，`scripts/test_cancel_mock_nav2.py` 先确认 Mock 底盘确实运动，再取消在途 NavigateToPose 目标；取消获确认、Action 返回 `CANCELED`，取消后连续 10 个 Odometry 样本为零速度。
+6. **当前执行 M1-006：** 新增 `scripts/test_nav2_deadline_mock.py` 模拟应用层 1.5 秒导航 deadline；deadline 到期必须取消活动目标、得到 `CANCELED`，并观察到 10 个连续零速度样本。该项明确测试 Action Gateway/上层超时语义，不把它描述为 Nav2 内置 planner timeout。
+7. 随后覆盖 Nav2 关键节点退出/恢复失败，验证 Action 明确失败且旧非零命令不会持续；再完成障碍和 stale-input 故障注入及 Mock-only Safety Gate。
 5. 将已迁移纯逻辑安全核心接入 ROS wrappers，审计唯一 cmd_vel 命令流。
 6. 补充 PointCloud2/Livox 输入合同和测试，完成真实传感器 Gate 的接口准备。
 7. 完成 M1 Gate 评审；只有 M1 通过后，才启动真实硬件/传感器资料冻结和 M2。
