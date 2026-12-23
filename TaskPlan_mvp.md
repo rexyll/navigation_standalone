@@ -216,8 +216,8 @@ CI记录：
 | M1-010 | 审计完整 cmd_vel remap 和命令流 | P0 | 已完成 | M1-009 | CI 51372921558：默认公开 `/navigate_to_pose` 由 Gateway proxy 接管；9 个 Nav2 lifecycle 节点 active；5 段速度图稳定；`/navigation/cmd_vel/authorized` 唯一发布者为 Command Authority，`/mock/cmd_vel` 唯一发布者为 Mock Motion Safety Gate；3 个目标成功，Action bridge success/cancel、UUID绑定、撤权、authorized Twist 与 Mock 底盘零速、controller_server 退出 10 个零速样本均通过 |
 | M1-011 | 将 PointCloud2 基础结构检查加入输入诊断 | P0 | 已完成 | Diagnostics | CI 51375753544：PointCloud2 可选只读订阅（默认关闭）及结构合同通过；13 项 PointCloud2 单测与 runtime 注入覆盖有效、空、frame/stamp、row_step/data、字段布局、datatype、越界、接收超时；整轮 226 tests、0 errors/failures/skipped |
 | M1-012 | 加入 Livox CustomMsg 专项数据合同测试 | P0 | 已完成（固定版本 schema/纯逻辑合同） | 官方固定版本源代码 | CI 51378122561：固定 `livox_ros_driver2` commit `21445540f0d100dc86a7e6df312dd70bbdb4afdf`；源代码链确认 `offset_time` 是相对 `timebase` 的 ns、ROS2 header stamp 来自同一 timebase；16 项 CustomMsg schema 单测通过；NoSync clock-domain 比较保持可选；不依赖厂商 ROS message 包，真实驱动/设备 bag 验证未包含 |
-| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 未验证 | M1-002~M1-010 | 独立运行记录，不能只引用 GitHub CI |
-| M1-014 | 完成 M1 Gate 评审和遗留问题清单 | P0 | 待开始 | 全部 M1 P0 | 明确 Gate 通过/不通过及下一阶段许可 |
+| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 未验证（本地验收入口已提交） | M1-002~M1-012 | 新增 scripts/run_m1_local_validation.sh，生成 artifacts/m1-local/<timestamp>/ 下的 report.md、run.log、environment.txt、ros2-doctor.txt；须在目标 Jazzy 桌面/VM 实际运行，不能用 GitHub CI 代替 |
+| M1-014 | 完成 M1 Gate 评审和遗留问题清单 | P0 | 预评审完成，Gate未通过 | 全部 M1 P0 | docs/validation/M1_GATE_REVIEW.md 已记录现有 CI 证据与限制；因 M1-013 本地复验缺失，当前结论 NOT PASSED/HOLD，不得进入 M2/M3或启用真实运动 |
 
 ### M1退出验收矩阵
 
@@ -369,7 +369,7 @@ CI记录：
 | 四足运动学与 Nav2 运动模型不完全匹配 | 路径可达但本体无法执行 | 与厂商确认侧移/转弯/速度包络，必要时自定义接口 | 待确认 |
 | 厂商控制状态机和 E-stop 未确认 | 运动控制风险 | 只读优先，运动 sink 默认关闭 | 阻断真实运动 |
 | 旧仓库缺少根 LICENSE | 代码再分发风险 | 确认权属并建立许可证/NOTICE清单 | 待处理 |
-| Mock runtime 故障覆盖尚未完成 | M1-006~M1-012 已取得 GitHub CI Mock/结构合同证据；M1-013 本地 ROS 2 Jazzy 桌面/VM复验未完成；真实 Livox 驱动/传感器时钟模式、数据包与设备 bag 未验证 | 当前执行 M1-013 本地复验并归档；随后 M1-014 Gate 评审。CI/结构 fixture 不能替代目标硬件实际数据、时钟与实机安全验证 | M1 阶段进行中 |
+| Mock runtime 故障覆盖尚未完成 | M1-006~M1-012 已取得 GitHub CI Mock/结构合同证据；M1-013 本地 ROS 2 Jazzy 桌面/VM复验未完成；真实 Livox 驱动/传感器时钟模式、数据包与设备 bag 未验证 | 使用本地验收入口执行 M1-013并归档；随后重新评审 M1-014。CI/结构 fixture 不能替代目标硬件实际数据、时钟与实机安全验证 | M1 阶段进行中 |
 | 本地 ROS 2 桌面/VM 未留存运行证据 | 不能只依赖 CI | 在目标 Jazzy 环境复验并归档 | 未验证 |
 
 ---
@@ -393,7 +393,13 @@ CI记录：
 13. **M1-010 已完成（CI 51372921558）：** 默认 `mock_nav2.launch.py` 将公开 `/navigate_to_pose` 交给 Gateway proxy，原生 BT Navigator Action Server 位于内部 `/navigation/nav2/navigate_to_pose`；`/navigate_through_poses` 也重映射到内部名称，避免暴露未桥接的 public motion entry。Gateway proxy 以同一 UUID 完成 reserve/bind/mark_executing，等待 Coordinator matching authorized protocol 后才向 Nav2 转发；cancel 先 request_cancel 撤权，再调用下游 Nav2 cancel。默认 velocity graph 为 `cmd_vel_nav → /mock/cmd_vel_smoothed → /mock/cmd_vel_collision → Command Authority → /navigation/cmd_vel/authorized → Mock Motion Safety Gate → /mock/cmd_vel → Mock simulator`；`/mock/cmd_vel` 只由 Gate 发布。CI 验证五段 topic 稳定、两个唯一 publisher、3 个默认 Gateway-proxied 目标成功、Action bridge success/cancel、matching UUID、Gateway/Coordinator 撤权后 authorized Twist 归零、Mock 底盘零速；node-exit 动态选择远离当前位姿的地图角点，在运动中终止 controller_server，Action 返回 ABORTED 且 10 个连续零速样本。211 项测试及完整 headless smoke 均通过。仅为软件 Mock 证据，不代表实机安全。
 14. **M1-011 已完成（CI 51375753544）：** 纯逻辑函数 `validate_pointcloud2` 检查 Header frame/stamp、宽高、point_step/row_step、data 长度、field name/offset/datatype/count 与字段边界、XYZ 必需字段且必须为单值 FLOAT32/FLOAT64；输出只包含结构 metrics，不解码或修改点数据。Input Monitor 新增可选 `pointcloud_topic`，默认空字符串（禁用）；只有明确配置后才订阅点云并把 point_cloud 状态纳入 Input Health summary。CI 中 13 项 PointCloud2 单测及独立 runtime 注入覆盖有效布局、空点云、wrong frame、zero/stale stamp、row_step 太小、data 截断、缺失 z、datatype 不支持、字段越界和接收超时；所有分类均通过。当前 Mock bringup 未启用 PointCloud2，导航闭环不依赖 LiDAR 点云。
 15. **M1-012 已完成（CI 51378122561，固定版本 schema/纯逻辑合同）：** 官方 `livox_ros_driver2` commit `21445540f0d100dc86a7e6df312dd70bbdb4afdf` 的 `CustomMsg.msg` / `CustomPoint.msg` 定义已核对，来源与关键派生依据归档在 `resources/m1/livox_ros_driver2/README.md`。该 commit 的 `comm.h` 明确 ns 常量；`pub_handler.cpp` 的 point_interval 以 ns 计算，逐点时间按 `pkt.time_stamp + i * point_interval` 生成；`lddc.cpp` 将 `pkg.base_time` 写入 `timebase`，用 ROS2 `rclcpp::Time(timestamp)` 构造 header stamp，并将每点时间减去首点 base_time 写入 uint32 offset_time。因此该固定实现的 offset_time 是相对 timebase 的 nanosecond delta。新增 validator 检查 timebase/header 一致、point_num 与 points 长度、lidar_id/rsvd/reflectivity/tag/line 范围、XYZ finite、offset_time uint32 ns 边界/绝对时间溢出及可选 stale/future age；16 项 schema fixture tests 全部通过。NoSync 模式 `high_resolution_clock` 的周期由编译平台决定，CustomMsg 不携带 timestamp_type；未确认 clock domain 前不得将其与 ROS clock 比较，因此 `now_ros_ns` 为可选。该任务按“无真实数据时仅作结构测试”的验收范围完成；真实生成消息包、固件、QoS、timestamp mode 和设备 rosbag 验证仍不包含在此状态。
-16. **当前执行 M1-013 本地复验：** 在本地真实 ROS 2 Jazzy 桌面/VM 执行完整 Mock bringup、导航、取消、Gateway/Command Authority/Gate 链、PointCloud2/Livox 纯逻辑测试和故障注入；归档环境/版本、命令、日志、graph 与结果。当前没有本地执行环境或输出记录时，必须保持未验证，不能引用 GitHub CI 替代。
-17. **M1-014 Gate 评审：** 汇总全部 P0证据和未关闭风险，正式做通过/不通过结论；只有全部 M1 P0 通过后，才允许启动真实硬件/传感器资料冻结和 M2。
+16. **当前执行 M1-013 本地复验：** 已新增 scripts/run_m1_local_validation.sh。在目标 native Ubuntu/ROS 2 Jazzy desktop/VM 的干净 checkout 执行：
+
+        git checkout main
+        git pull --ff-only
+        bash scripts/run_m1_local_validation.sh
+
+脚本会预检 ROS_DISTRO=jazzy，记录 commit/branch/working tree、OS/kernel/CPU/RAM/disk、ROS package prefixes、ros2 doctor；然后执行 colcon build、colcon test、colcon test-result 和完整 smoke_test_mock_nav2.sh。结果写入 artifacts/m1-local/<timestamp>/：report.md、run.log、environment.txt、ros2-doctor.txt。当前对话无法访问该本地桌面/VM，因此 M1-013 必须保持未验证，直到真实输出归档。
+17. **M1-014 预评审已完成但 Gate 未通过：** docs/validation/M1_GATE_REVIEW.md 汇总 M1-006~M1-012 的 CI 软件证据与实际限制；缺少 M1-013 本地证据，结论明确为 NOT PASSED / HOLD。M1-013 本地复验通过并归档后，重新进行 M1 Gate 评审；在正式 Gate 通过前，不进入 M2/M3、不启用真实运动 sink.
 
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人，不得因 CI build/test 通过就宣称 MVP 完成。
