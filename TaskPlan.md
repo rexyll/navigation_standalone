@@ -32,7 +32,7 @@
 | ID | 阶段 | 状态 | 完成标准 |
 |---|---|---|---|
 | G0 | 仓库初始化、PRD/SRS/HLD、源码复用审计 | **已完成** | 仓库和基线文档已提交 |
-| G1 | Mock Nav2闭环与新仓库CI | 进行中 | Mock包、地图、参数、RViz和CI已提交；需完成CI/实际启动/导航和取消验收 |
+| G1 | Mock Nav2闭环与新仓库CI | 进行中 | Mock包、地图、参数、RViz、CI和纯逻辑命令安全核心已提交；需完成CI/实际启动/导航和取消验收 |
 | G2 | 真实传感器、TF和定位输入 | 待开始 | 真实数据合同、时间和外参通过验证 |
 | G3 | 本体只读状态与安全运动Adapter | 待开始 | 厂商接口、E-stop、watchdog和台架Gate通过 |
 | G4 | 封闭场地单机导航闭环 | 待开始 | 重复实机导航和故障注入验收 |
@@ -68,7 +68,8 @@
 - 新仓库已有 Mock ROS 2 packages，但尚未确认 CI 通过；
 - 尚未在本地 ROS 2 Jazzy 环境完成 build/run；
 - 尚未完成端到端 NavigateToPose/障碍绕行/取消验收；
-- Action Gateway、Command Coordinator/Arbiter 和 Input Contract Monitor 尚未迁移；
+- Action Gateway、Command Coordinator/Arbiter 的纯逻辑核心已迁移，但 ROS wrappers 和 Nav2实际命令接线尚未迁移；
+- Input Contract Monitor 尚未迁移；
 - 尚未确认/采购/标定目标机器狗与传感器；
 - 尚未完成真实 Lite3 odometry/运动接口确认；
 - 尚未完成真实 MID-360、Point-LIO、Jetson Orin 实机验证；
