@@ -18,6 +18,7 @@ LAUNCH_LOG="$LOG_DIR/mock_nav2_launch.log"
 DIAG_LOG="$LOG_DIR/navigation_diagnostics.log"
 GOAL_LOG="$LOG_DIR/navigate_to_pose.log"
 LIFECYCLE_LOG="$LOG_DIR/lifecycle_states.log"
+CANCEL_LOG="$LOG_DIR/navigate_to_pose_cancel.log"
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
   >"$LAUNCH_LOG" 2>&1 &
@@ -48,6 +49,8 @@ fail_with_logs() {
   cat "$LIFECYCLE_LOG" >&2 || true
   echo "===== NavigateToPose log =====" >&2
   cat "$GOAL_LOG" >&2 || true
+  echo "===== cancellation log =====" >&2
+  cat "$CANCEL_LOG" >&2 || true
   exit 1
 }
 
@@ -138,4 +141,9 @@ send_navigation_goal north_east 1.50 1.50
 send_navigation_goal south_east 1.50 -1.50
 send_navigation_goal south_west -1.50 -1.50
 
-echo "Mock Nav2 smoke test passed: diagnostics fresh and 3 consecutive NavigateToPose goals succeeded."
+if ! timeout 45s python3 scripts/test_cancel_mock_nav2.py >"$CANCEL_LOG" 2>&1; then
+  fail_with_logs "NavigateToPose cancellation or Mock base stop verification failed"
+fi
+cat "$CANCEL_LOG"
+
+echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, and cancellation stopped the Mock base."
