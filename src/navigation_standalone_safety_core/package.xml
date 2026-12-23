@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>navigation_standalone_safety_core</name>
+  <version>0.1.0</version>
+  <description>ROS-independent command authority, lease, protocol and navigation action admission logic.</description>
+  <maintainer email="maintainers@example.invalid">Navigation Standalone maintainers</maintainer>
+  <license>UNSPECIFIED</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  <exec_depend>python3</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
