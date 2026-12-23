@@ -63,12 +63,13 @@
 - [x] 迁移 Odometry/LaserScan/TF 输入合同 core、只读 ROS monitor 和测试。
 - [x] 在 Mock bringup 中启动 `/diagnostics/navigation_input`。
 - [x] 建立 Gate 1、命令安全核心和输入诊断迁移文档。
+- [x] 新增 headless Mock Nav2 runtime smoke test，检查 diagnostics fresh 和 NavigateToPose 成功。
 
 ## G1 下一步任务
 
-1. 完成 ROS 2 Jazzy GitHub Actions clean build + colcon test，并修复依赖/测试问题。
+1. 在 ROS 2 Jazzy GitHub Actions 中完成 clean build + colcon test + headless runtime smoke test。
 2. 在真实 ROS 2 Jazzy VM/桌面执行 Mock bringup，验证 lifecycle、TF、map、costmap、Nav2 action。
-3. 实测 NavigateToPose 到达、障碍绕行、cancel、命令超时和 input stale 行为。
+3. 补充 NavigateToPose cancel、命令超时和 input stale 故障注入测试。
 4. 将 Action Gateway、Command Coordinator、Arbiter ROS wrappers 接入新包，仍保持 Mock motion sink。
 5. 将诊断状态接入受控的 Motion Safety Gate 原型；该 Gate 只管理 Mock命令，不接实体本体。
 6. 扩展 PointCloud2/Livox CustomMsg 输入合同。
@@ -78,7 +79,8 @@
 
 - 新仓库已有 Mock ROS 2 packages，但尚未确认 CI 通过；
 - 尚未在本地 ROS 2 Jazzy 环境完成 build/run；
-- 尚未完成端到端 NavigateToPose/障碍绕行/取消验收；
+- 已增加 headless NavigateToPose runtime smoke test，但需等待 CI 结果并在真实 ROS 2 桌面环境复验；
+- NavigateToPose cancel、命令超时和 input stale 故障注入尚未全部验收；
 - 已迁移的命令安全核心和输入诊断测试尚未取得本轮 CI pass 证据；
 - Action Gateway、Command Coordinator/Arbiter 的纯逻辑核心已迁移，但 ROS wrappers 和 Nav2实际命令接线尚未迁移；
 - Input Contract Monitor 已迁移并接入 Mock bringup，但尚未扩展 PointCloud2/Livox CustomMsg；
