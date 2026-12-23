@@ -12,6 +12,9 @@ install(
   PROGRAMS
     scripts/mock_base_simulator.py
     scripts/mock_motion_safety_gate.py
+    scripts/action_gateway_node.py
+    scripts/command_coordinator_node.py
+    scripts/cmd_vel_authority_node.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

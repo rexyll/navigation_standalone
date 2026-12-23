@@ -24,6 +24,7 @@ NODE_EXIT_LOG="$LOG_DIR/nav2_node_exit.log"
 RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
 INPUT_FAULT_LOG="$LOG_DIR/navigation_input_fault_injection.log"
 GATE_LOG="$LOG_DIR/mock_motion_safety_gate.log"
+WRAPPERS_LOG="$LOG_DIR/safety_core_wrappers_runtime.log"
 COMMAND_PATH_LOG="$LOG_DIR/mock_command_path_probe.log"
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
@@ -67,6 +68,8 @@ fail_with_logs() {
   cat "$INPUT_FAULT_LOG" >&2 || true
   echo "===== Mock Motion Safety Gate log =====" >&2
   cat "$GATE_LOG" >&2 || true
+  echo "===== Safety-core wrapper runtime log =====" >&2
+  cat "$WRAPPERS_LOG" >&2 || true
   echo "===== Mock command path probe log =====" >&2
   cat "$COMMAND_PATH_LOG" >&2 || true
   exit 1
@@ -188,6 +191,11 @@ if ! timeout 90s python3 scripts/test_mock_motion_safety_gate.py >"$GATE_LOG" 2>
   fail_with_logs "Mock Motion Safety Gate failed to block invalid/stale inputs or failed to resume safely"
 fi
 cat "$GATE_LOG"
+
+if ! timeout 90s python3 scripts/test_safety_core_ros_wrappers.py >"$WRAPPERS_LOG" 2>&1; then
+  fail_with_logs "Action Gateway/Command Coordinator/command authority ROS wrapper integration failed"
+fi
+cat "$WRAPPERS_LOG"
 
 if ! timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2>&1; then
   fail_with_logs "Nav2 controller_server exit did not terminate the active goal and stop the Mock base"

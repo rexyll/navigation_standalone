@@ -202,7 +202,7 @@ CI记录：
 | M1-006 | 增加目标超时、Nav2节点退出和恢复失败测试 | P0 | 已完成 | M1-005 | CI 51325813366：应用层 deadline、controller_server 退出、专用 BT recovery 分支执行后失败均通过，Action 终态与 10 个零速样本得到验证 |
 | M1-007 | 增加 stale Odometry、stale Scan、TF 丢失、frame错误和 NaN/Inf 故障注入 | P0 | 已完成 | Diagnostics monitor | CI 51328658676：上述输入故障均被识别为预期 STALE/INVALID，诊断恢复可回到 FRESH |
 | M1-008 | 将 Input Health 状态接入 Mock-only Motion Safety Gate 原型 | P0 | 已完成 | M1-007 | CI 51350285726：Gate 唯一 sink publisher、健康输入转发、stale/恢复/诊断超时闭锁、零速与导航回归全部通过；仅限软件 Mock |
-| M1-009 | 为 Action Gateway、Command Coordinator、Arbiter 增加 ROS wrapper | P0 | 进行中 | Safety Core 已迁移 | 定义状态/协议 schema、ROS 节点与接口；请求经过已测试的纯逻辑核心，非法/过期状态 fail-closed |
+| M1-009 | 为 Action Gateway、Command Coordinator、Arbiter 增加 ROS wrapper | P0 | 进行中 | Safety Core 已迁移 | 已新增 Gateway/Coordinator/Authority 三节点、JSON String 协议与隔离的 authorized Twist 输出；ROS runtime 验证预留/绑定/执行/取消/结束以及 fail-closed、仲裁和零速回收待 CI |
 | M1-010 | 审计完整 cmd_vel remap 和命令流 | P0 | 进行中 | M1-009 | 源码链路已改为 Nav2→Smoother→Collision Monitor→Mock Gate→Mock Sink；CI 51348176998 已验证 graph、唯一 publisher 和 Gate 脉冲位移；CI 51349612506 证明 graph 首次采样存在 discovery race，探针改为等待所有端点连续 3 次可见后才发脉冲 |
 | M1-011 | 将 PointCloud2 基础结构检查加入输入诊断 | P0 | 待开始 | Diagnostics | frame、stamp、字段、数据年龄及空数据检测 |
 | M1-012 | 加入 Livox CustomMsg 专项数据合同测试 | P0 | 待开始 | 驱动消息依赖和真实字段资料 | offset_time、单位、逐点时间、时钟语义明确；无真实数据时仅作结构测试 |
@@ -379,7 +379,7 @@ CI记录：
 9. **M1-006 已完成（CI 51325813366）：** deadline、`controller_server` 进程退出和专用 BT recovery 分支失败三个子项均验证通过。Recovery 测试使用独立的 `mock_recovery_failure.xml`，主节点 `AlwaysFailure`，恢复子树执行 `Wait(0.35s)` 后 `AlwaysFailure`；Action 返回 `ABORTED`，测试确认 Wait 确实执行、feedback 有更新，并观察到 10 个连续零速度样本。它只验证确定性故障路径，不表示默认现场 BT 的全部恢复行为已覆盖。
 10. **M1-007 已完成（CI 51328658676）：** 独立 ROS 端到端注入覆盖缺失/过期 TF、Odometry/Scan header stamp 过期、接收超时、错误 frame、Odometry NaN/Inf、LaserScan NaN/-Inf；逐项核对 `DiagnosticStatus.state/reason`，并确认恢复后 summary 回到 FRESH。测试使用合成输入和隔离 topic/TF namespace，不接触 Nav2 命令链。
 11. **M1-008 已完成（CI 51350285726）：** Input Health 五项状态及诊断接收时效已接入 Mock-only Motion Safety Gate；Gate 位于 Collision Monitor 与 Mock Simulator 之间。CI 验证 topic graph 连续 3 次稳定、`/mock/cmd_vel` 唯一发布者是 Gate、受控 Gate 输入脉冲引起 0.0432m Mock Odometry 位移；Gate 独立 runtime 验证 missing health 时 fail-closed、健康输入转发、stale LaserScan 清缓存并持续零速、恢复后不重放旧命令、diagnostics timeout 持续零速。该 Gate 仅是软件 Mock 逻辑原型，不构成真实机器人安全保护。
-12. **当前执行 M1-009：** 将已迁移 Action Gateway、Command Coordinator、Protocol Authority/Arbiter/Lease 纯逻辑核心接入 ROS 2 wrapper；先明确状态/协议 schema 和 fail-closed 行为，再实现节点、topic/service/Action 接口及单元/隔离 namespace runtime 测试。wrapper 完成前，当前 Nav2 命令仍直接进入 Smoother/Collision Monitor/Gate，不得宣称经过 Coordinator 仲裁。
+12. **M1-009 实现已提交，等待 CI runtime 验收：** 新增 Action Gateway、Command Coordinator、CmdVel Protocol Authority 三个 ROS 节点；Transport 使用 `std_msgs/String` JSON，Gateway request/state/response schema、Coordinator epoch/sequence/protocol、Arbiter 的 NAV/DOCKING 速度输入和授权输出均有隔离 topic。授权 Twist 默认只发布 `/navigation/cmd_vel/authorized`，没有 remap 到 Nav2/Mock/真实 sink；Docking feedback 当前保留 null，因此 Coordinator 不会因此授予 Docking 运动权限。新增独立 launch 和 runtime test，覆盖 canonical idle、reserve/bind/execute、protocol 授权、NAV 新鲜命令转发、cancel 后撤权零速、finish 回 idle。下一步根据 CI 日志修复 wrapper/runtime 问题，再审计是否将 Gateway 接入真正 Nav2 Action Server 生命周期。
 13. M1-010 持续审计完整 cmd_vel remap 与运行时唯一链路；M1-011/012 补齐 PointCloud2/Livox 数据合同，M1-013 在本地 Jazzy 桌面/VM复验。
 14. 完成 M1 Gate 评审；只有 M1 全部 P0 通过后，才启动真实硬件/传感器资料冻结和 M2。
 
