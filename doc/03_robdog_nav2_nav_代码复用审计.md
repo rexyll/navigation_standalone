@@ -259,16 +259,16 @@ Mock运动模型是差速底盘。Nav2输出最终只到 `/mock/cmd_vel`，由 M
 ### 9.3 当前未迁移
 
 - ROS Action Gateway/Command Coordinator/Arbiter wrappers；
-- Navigation Input Monitor；
 - 真实 Lite3 SDK；
 - 真实 MID-360 driver、LIO和localization backend；
+- PointCloud2/Livox CustomMsg 诊断扩展；
 - 厂商运动命令 Adapter；
 - 硬件急停和物理 watchdog；
 - 全地形/足端规划。
 
 ### 9.4 验收状态
 
-- 新 ROS 包源码已经提交；
+- Mock bringup、命令安全核心和输入健康诊断包源码已经提交；
 - GitHub Actions 正在进行/待最终复验，不能在 workflow success 前声明 build/test pass；
 - 本轮没有本地实体机器狗、真实传感器或机器人运动测试；
 - Gate 1 仍处于进行中，Mock launch 的运行级验证也须单独关闭。
