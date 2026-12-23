@@ -71,25 +71,25 @@ check_lifecycle_state() {
   local node="$1"
   local state
   if ! state="$(timeout 8s ros2 lifecycle get "$node" 2>&1)"; then
-    printf "%s: lifecycle query failed: %s\\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
+    printf "%s: lifecycle query failed: %s\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
     fail_with_logs "failed to query lifecycle state for $node"
   fi
-  printf "%s: %s\\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
+  printf "%s: %s\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
   if ! grep -qE '^active([[:space:]]|$)' <<<"$state"; then
     fail_with_logs "$node is not active"
   fi
 }
 
 : >"$LIFECYCLE_LOG"
-for node in \\
-  /map_server \\
-  /controller_server \\
-  /smoother_server \\
-  /planner_server \\
-  /behavior_server \\
-  /bt_navigator \\
-  /waypoint_follower \\
-  /velocity_smoother \\
+for node in \
+  /map_server \
+  /controller_server \
+  /smoother_server \
+  /planner_server \
+  /behavior_server \
+  /bt_navigator \
+  /waypoint_follower \
+  /velocity_smoother \
   /collision_monitor; do
   check_lifecycle_state "$node"
 done
