@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="navigation_standalone_mock_quadruped">
+  <!--
+    SOFTWARE-ONLY FIXTURE. This is NOT a measured robot model.
+    No real robot dimensions, mass, inertias, joints or sensor extrinsics
+    are represented. Do not use it for real motion, collision certification,
+    Gazebo dynamics or hardware deployment.
+  -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.18" rpy="0 0 0"/>
+      <geometry><box size="0.55 0.32 0.20"/></geometry>
+      <material name="mock_blue"><color rgba="0.15 0.35 0.75 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.18" rpy="0 0 0"/>
+      <geometry><box size="0.55 0.32 0.20"/></geometry>
+    </collision>
+  </link>
+</robot>
