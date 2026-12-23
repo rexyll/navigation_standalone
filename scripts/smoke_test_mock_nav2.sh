@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -Ee
 
+# ROS setup hooks may read optional variables before assigning them.
+# Source ROS and workspace environments before enabling nounset.
+set +u
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
+set -u
+set -o pipefail
 
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-84}"
 export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
