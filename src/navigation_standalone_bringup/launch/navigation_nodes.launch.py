@@ -93,7 +93,11 @@ def generate_launch_description():
                 output="screen",
                 parameters=[params_file],
                 arguments=["--ros-args", "--log-level", log_level],
-                remappings=remappings + [("cmd_vel", "cmd_vel_nav")],
+                remappings=remappings
+                + [
+                    ("cmd_vel", "cmd_vel_nav"),
+                    ("cmd_vel_smoothed", "/mock/cmd_vel_smoothed"),
+                ],
             ),
             Node(
                 package="nav2_collision_monitor",
