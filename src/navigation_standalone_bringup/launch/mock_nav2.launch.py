@@ -1,0 +1,125 @@
+"""Software-only Nav2 demo. No real robot adapter or hardware command sink is launched."""
+
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+
+
+def generate_launch_description():
+    use_sim_time = LaunchConfiguration("use_sim_time")
+    start_rviz = LaunchConfiguration("start_rviz")
+    enable_mock_motion = LaunchConfiguration("enable_mock_motion")
+
+    bringup_share = FindPackageShare("navigation_standalone_bringup")
+    description_launch = PathJoinSubstitution(
+        [
+            FindPackageShare("navigation_standalone_description"),
+            "launch",
+            "description.launch.py",
+        ]
+    )
+    nav2_launch = PathJoinSubstitution(
+        [FindPackageShare("nav2_bringup"), "launch", "navigation_launch.py"]
+    )
+    params_file = PathJoinSubstitution(
+        [bringup_share, "config", "nav2", "mock_nav2_params.yaml"]
+    )
+    map_file = PathJoinSubstitution(
+        [bringup_share, "config", "maps", "mock_site.yaml"]
+    )
+    rviz_file = PathJoinSubstitution(
+        [bringup_share, "rviz", "mock_nav2.rviz"]
+    )
+
+    return LaunchDescription(
+        [
+            DeclareLaunchArgument("use_sim_time", default_value="false"),
+            DeclareLaunchArgument(
+                "start_rviz",
+                default_value="false",
+                description="Start RViz2 (requires a graphical session)",
+            ),
+            DeclareLaunchArgument(
+                "enable_mock_motion",
+                default_value="true",
+                description="Allow the software-only mock base to move in simulation",
+            ),
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(description_launch),
+                launch_arguments={"use_sim_time": use_sim_time}.items(),
+            ),
+            Node(
+                package="navigation_standalone_bringup",
+                executable="mock_base_simulator.py",
+                name="mock_base_simulator",
+                output="screen",
+                parameters=[
+                    {
+                        "use_sim_time": use_sim_time,
+                        "enable_motion": enable_mock_motion,
+                        "command_topic": "/mock/cmd_vel",
+                        "initial_x": -1.5,
+                        "initial_y": 0.0,
+                        "initial_yaw": 0.0,
+                    }
+                ],
+            ),
+            Node(
+                package="tf2_ros",
+                executable="static_transform_publisher",
+                name="mock_map_to_odom",
+                arguments=[
+                    "0", "0", "0",
+                    "0", "0", "0",
+                    "map", "odom",
+                ],
+                parameters=[{"use_sim_time": use_sim_time}],
+                output="screen",
+            ),
+            Node(
+                package="nav2_map_server",
+                executable="map_server",
+                name="map_server",
+                output="screen",
+                parameters=[
+                    {"yaml_filename": map_file, "use_sim_time": use_sim_time}
+                ],
+            ),
+            Node(
+                package="nav2_lifecycle_manager",
+                executable="lifecycle_manager",
+                name="map_lifecycle_manager",
+                output="screen",
+                parameters=[
+                    {
+                        "use_sim_time": use_sim_time,
+                        "autostart": True,
+                        "node_names": ["map_server"],
+                    }
+                ],
+            ),
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(nav2_launch),
+                launch_arguments={
+                    "use_sim_time": use_sim_time,
+                    "params_file": params_file,
+                    "autostart": "true",
+                    "use_composition": "False",
+                    "use_respawn": "False",
+                }.items(),
+            ),
+            Node(
+                package="rviz2",
+                executable="rviz2",
+                name="rviz2",
+                condition=IfCondition(start_rviz),
+                arguments=["-d", rviz_file],
+                parameters=[{"use_sim_time": use_sim_time}],
+                output="screen",
+            ),
+        ]
+    )
