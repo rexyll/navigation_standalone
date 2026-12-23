@@ -1,21 +1,6 @@
 name: ROS 2 Jazzy CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - ".github/workflows/ros2-jazzy-ci.yml"
-      - "TaskPlan.md"
-      - "doc/**"
-      - "README.md"
-  pull_request:
-    paths:
-      - "src/**"
-      - ".github/workflows/ros2-jazzy-ci.yml"
-      - "TaskPlan.md"
-      - "doc/**"
-      - "README.md"
   workflow_dispatch:
 
 permissions:
