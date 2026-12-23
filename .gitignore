@@ -1,0 +1,57 @@
+# ROS 2 / colcon
+/build/
+/install/
+/log/
+/.colcon/
+.ros/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime logs and traces
+*.log
+logs/
+recordings/
+results/
+
+# Large sensor data / ROS bags (store as managed artifacts, not source)
+bags/
+data/raw/
+*.bag
+*.db3
+*.mcap
+*.sqlite3
+
+# Generated point clouds and maps
+*.pcd
+*.ply
+*.las
+*.laz
+maps/generated/
+
+# Build / profiling artifacts
+*.prof
+perf.data*
+core
+core.*
