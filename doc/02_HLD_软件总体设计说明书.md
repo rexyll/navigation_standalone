@@ -137,15 +137,14 @@ Nav2 / Teleop / Docking intent
 
 | 新包建议 | 主要内容 | 代码来源 |
 |---|---|---|
-| `nav_standalone_description` | 真实 URDF/Xacro、sensor frame、robot_state_publisher | 新开发；旧仓库 description 只有 one-link fixture |
+| `navigation_standalone_description` | 当前为 Mock URDF/Xacro、sensor frame fixture；实物模型待开发 | 新仓库已建立 Mock fixture；旧仓库 description 只有 one-link fixture |
 | `nav_standalone_robot_adapter` | 厂商状态、健康、运动能力和命令适配 | 从旧 Lite3 bridge 的消息契约/健康监控借鉴，真实 SDK 需新开发 |
 | `nav_standalone_sensor_bringup` | LiDAR/IMU driver bringup、外参和过滤参数 | 从旧仓库 MID-360 审计和 build script 借鉴 |
 | `nav_standalone_localization` | LIO、EKF、TF authority、定位质量 | 新整合；Point-LIO POC 可作候选但未实机通过 |
 | `nav_standalone_navigation` | Nav2 参数、地图、BT、planner/controller/costmap | 复用 Nav2 上游 + 旧 bringup 模式 |
 | `navigation_standalone_safety_core` | Action admission、coordinator、protocol、arbiter、lease核心逻辑 | 已从旧仓库选择性迁移；ROS wrappers 尚待接线 |
 | `navigation_standalone_diagnostics` | Odometry、LaserScan、TF输入健康监控 | 已迁移只读监控；PointCloud2/Livox扩展待开发 |
-| `nav_standalone_diagnostics` | 输入契约监控、系统健康 | 复用旧 navigation_input_monitor/core 并精简 |
-| `nav_standalone_bringup` | 仿真、实机和开发启动文件 | 由旧 mock bringup 改造成分离的 launch |
+| `navigation_standalone_bringup` | 当前为 Mock Nav2、地图、模拟器和 RViz 启动 | 新仓库已建立软件仿真骨架；真实 bringup 待开发 |
 | `nav_standalone_interfaces` | 必要的定制 msg/srv/action | 能使用标准消息时优先标准消息 |
 | `nav_standalone_operator` | 轻量操作端 | P1开发，不阻断第一条命令行/RViz验证 |
 
