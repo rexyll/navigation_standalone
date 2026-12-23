@@ -1,6 +1,23 @@
 name: ROS 2 Jazzy CI
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - ".github/workflows/ros2-jazzy-ci.yml"
+      - "TaskPlan.md"
+      - "doc/**"
+      - "README.md"
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - ".github/workflows/ros2-jazzy-ci.yml"
+      - "TaskPlan.md"
+      - "doc/**"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
@@ -53,6 +70,11 @@ jobs:
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
           colcon test --event-handlers console_direct+
+
+      - name: Run headless Mock Nav2 runtime smoke test
+        shell: bash
+        run: |
+          bash scripts/smoke_test_mock_nav2.sh
 
       - name: Report test results
         if: always()
