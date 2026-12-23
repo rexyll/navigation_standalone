@@ -142,7 +142,8 @@ Nav2 / Teleop / Docking intent
 | `nav_standalone_sensor_bringup` | LiDAR/IMU driver bringup、外参和过滤参数 | 从旧仓库 MID-360 审计和 build script 借鉴 |
 | `nav_standalone_localization` | LIO、EKF、TF authority、定位质量 | 新整合；Point-LIO POC 可作候选但未实机通过 |
 | `nav_standalone_navigation` | Nav2 参数、地图、BT、planner/controller/costmap | 复用 Nav2 上游 + 旧 bringup 模式 |
-| `nav_standalone_command_safety` | coordinator、arbiter、lease、velocity safety chain | 选择性迁移旧仓库成熟模块 |
+| `navigation_standalone_safety_core` | Action admission、coordinator、protocol、arbiter、lease核心逻辑 | 已从旧仓库选择性迁移；ROS wrappers 尚待接线 |
+| `navigation_standalone_diagnostics` | Odometry、LaserScan、TF输入健康监控 | 已迁移只读监控；PointCloud2/Livox扩展待开发 |
 | `nav_standalone_diagnostics` | 输入契约监控、系统健康 | 复用旧 navigation_input_monitor/core 并精简 |
 | `nav_standalone_bringup` | 仿真、实机和开发启动文件 | 由旧 mock bringup 改造成分离的 launch |
 | `nav_standalone_interfaces` | 必要的定制 msg/srv/action | 能使用标准消息时优先标准消息 |
