@@ -1,0 +1,74 @@
+# Navigation Standalone — TaskPlan
+
+- 项目：机器狗最小可用自主导航系统
+- 当前分支：`main`
+- 计划版本：0.1
+- 更新时间：2026-12-23
+- 总体目标：先完成单台机器狗、受控平地、单一硬件配置的自主导航闭环；再扩展商业能力和人形机器人适配。
+
+## Guide（研发执行指南）
+
+1. 先阅读 `doc/README.md`、PRD、SRS、HLD和代码复用审计。
+2. 优先复用 `rexyll/robdog_nav2` 中经过审计的纯逻辑模块、测试和 Mock bringup。
+3. 迁移模块时记录源仓库路径、固定 commit、许可证、修改内容及测试证据。
+4. 先通过 Mock/仿真闭环，再接真实传感器、定位，最后接真实运动命令。
+5. 所有导航输入必须明确时间戳、frame、单位、QoS、协方差/质量和过期行为。
+6. 所有运动命令必须经过仲裁、限幅、碰撞监控、Motion Safety Gate 和厂商 Adapter。
+7. 每个阶段通过自己的验收 Gate 后才能进入下一阶段。
+
+## Limit（严格限制）
+
+1. 未获得厂商确认和安全评审前，不得将 Nav2 `cmd_vel` 直接映射到厂商内部命令 topic。
+2. 不得把 Mock Odometry、Mock TF、模拟 LaserScan 或 CI 通过结果描述为实机定位/导航通过。
+3. 不得同时让多个节点发布同一条权威 TF。
+4. 不得用零协方差表示未知或未估计的不确定度。
+5. 不得在缺少本体 E-stop、watchdog 和安全停止证据时开放真实运动 sink。
+6. 不得把整个 `robdog_nav2` 仓库无差别复制进来；只迁移明确需要的代码。
+7. 不得未经许可证和版权核验复制或分发第三方/厂商 SDK、二进制、固件、数据集和模型。
+8. 不得在 MVP 阶段承诺楼梯、攀爬、跳跃、负障碍、泥地/碎石等全地形能力。
+
+## 阶段总览
+
+| ID | 阶段 | 状态 | 完成标准 |
+|---|---|---|---|
+| G0 | 仓库初始化、PRD/SRS/HLD、源码复用审计 | **已完成** | 仓库和基线文档已提交 |
+| G1 | Mock Nav2闭环与新仓库CI | 待开始 | 可复现启动、导航、取消、障碍和输入失效测试 |
+| G2 | 真实传感器、TF和定位输入 | 待开始 | 真实数据合同、时间和外参通过验证 |
+| G3 | 本体只读状态与安全运动Adapter | 待开始 | 厂商接口、E-stop、watchdog和台架Gate通过 |
+| G4 | 封闭场地单机导航闭环 | 待开始 | 重复实机导航和故障注入验收 |
+| G5 | 操作端、部署和交付封装 | 待开始 | 操作/运维软件和文档可交付 |
+| G6 | 商业版和多品牌适配 | 暂缓 | MVP稳定后单独立项 |
+| G7 | 人形机器人扩展 | 暂缓 | 导航平台稳定后新增双足运动 Adapter |
+
+## G0 已完成任务
+
+- [x] 确认 `navigation_standalone` 为初始空仓库、默认分支 `main`、当前连接账号有写权限。
+- [x] 创建仓库首页 `README.md`。
+- [x] 创建 `.gitignore`。
+- [x] 创建 `doc/` 文档索引。
+- [x] 写入 PRD、SRS、HLD。
+- [x] 审计 `robdog_nav2/nav` 的目录、核心 launch、mock、bridge、localization、参数和专题文档。
+- [x] 写入代码复用报告。
+- [x] 写入配套软件/交互设计、MVP任务验收计划、商业化/人形扩展和参考决策。
+- [x] 建立本任务台账。
+
+## G1 下一步具体任务
+
+1. 创建 ROS 2 workspace：`src/`、`config/`、`launch/`、`test/`。
+2. 选择 Ubuntu/ROS 2版本并在 CI 中锁定容器镜像。
+3. 迁移 Mock Nav2 bringup、Mock simulator、Mock map和RViz配置。
+4. 迁移 Action Gateway纯逻辑和测试。
+5. 迁移 Command Coordinator/Arbiter纯逻辑和测试。
+6. 迁移 Input Contract Monitor和测试。
+7. 建立无真实设备的 clean build + colcon test CI。
+8. 写 Mock运行手册和故障注入测试手册。
+
+## 当前明确未完成
+
+- 尚未迁移任何可执行代码；
+- 尚未在新仓库创建 ROS 2 package；
+- 尚未在新仓库构建或运行任何测试；
+- 尚未确认/采购/标定目标机器狗与传感器；
+- 尚未完成真实 Lite3 odometry/运动接口确认；
+- 尚未完成真实 MID-360、Point-LIO、Jetson Orin 实机验证；
+- 尚未开放真实机器人运动命令。
