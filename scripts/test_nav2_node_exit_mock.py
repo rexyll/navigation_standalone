@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Terminate Nav2 controller_server during motion and verify fail-safe behavior.
+
+This fault-injection test is restricted to the software-only Mock bringup.
+It never loads a vendor SDK or connects to a physical robot.
+"""
+
+import os
+from pathlib import Path
+import signal
+import sys
+import time
+
+import rclpy
+from action_msgs.msg import GoalStatus
+from nav2_msgs.action import NavigateToPose
+from nav_msgs.msg import Odometry
+from rclpy.action import ActionClient
+from rclpy.node import Node
+
+
+class Nav2NodeExitSmoke(Node):
+    def __init__(self):
+        super().__init__("mock_nav2_node_exit_smoke")
+        self.action_client = ActionClient(
+            self, NavigateToPose, "/navigate_to_pose"
+        )
+        self.movement_seen = False
+        self.observe_stop = False
+        self.zero_velocity_streak = 0
+        self.latest_linear_x = 0.0
+        self.latest_angular_z = 0.0
+        self.create_subscription(Odometry, "/odom", self._on_odom, 10)
+
+    def _on_odom(self, message):
+        linear_x = float(message.twist.twist.linear.x)
+        angular_z = float(message.twist.twist.angular.z)
+        self.latest_linear_x = linear_x
+        self.latest_angular_z = angular_z
+
+        if abs(linear_x) > 0.03 or abs(angular_z) > 0.05:
+            self.movement_seen = True
+
+        if self.observe_stop:
+            if abs(linear_x) < 0.02 and abs(angular_z) < 0.02:
+                self.zero_velocity_streak += 1
+            else:
+                self.zero_velocity_streak = 0
+
+    @staticmethod
+    def _controller_server_pids():
+        pids = []
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                raw = (entry / "cmdline").read_bytes()
+            except (FileNotFoundError, PermissionError, ProcessLookupError):
+                continue
+            if not raw:
+                continue
+            argv = [
+                value.decode(errors="replace")
+                for value in raw.split(b"\0")
+                if value
+            ]
+            if argv and Path(argv[0]).name == "controller_server":
+                pids.append(int(entry.name))
+        return sorted(pids)
+
+    @classmethod
+    def _wait_for_controller_exit(cls, pid, timeout_sec):
+        deadline = time.monotonic() + timeout_sec
+        while time.monotonic() < deadline:
+            if pid not in cls._controller_server_pids():
+                return
+            time.sleep(0.1)
+        raise TimeoutError(
+            f"controller_server process {pid} did not exit after SIGTERM"
+        )
+
+    def wait_future(self, future, timeout_sec, description):
+        deadline = time.monotonic() + timeout_sec
+        while rclpy.ok() and not future.done():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.0:
+                raise TimeoutError(f"Timed out waiting for {description}")
+            rclpy.spin_once(self, timeout_sec=min(0.1, remaining))
+        if not future.done():
+            raise RuntimeError(f"ROS shutdown while waiting for {description}")
+        return future.result()
+
+    def run(self):
+        if not self.action_client.wait_for_server(timeout_sec=30.0):
+            raise TimeoutError("NavigateToPose action server did not appear")
+
+        goal = NavigateToPose.Goal()
+        goal.pose.header.frame_id = "map"
+        goal.pose.pose.position.x = 1.50
+        goal.pose.pose.position.y = 1.50
+        goal.pose.pose.orientation.w = 1.0
+
+        goal_handle = self.wait_future(
+            self.action_client.send_goal_async(goal),
+            20.0,
+            "node-exit goal acceptance",
+        )
+        if not goal_handle.accepted:
+            raise RuntimeError("Mock Nav2 rejected the node-exit test goal")
+
+        result_future = goal_handle.get_result_async()
+
+        movement_deadline = time.monotonic() + 12.0
+        while rclpy.ok() and not self.movement_seen:
+            remaining = movement_deadline - time.monotonic()
+            if remaining <= 0.0:
+                raise TimeoutError(
+                    "Mock base did not begin moving before controller_server exit"
+                )
+            rclpy.spin_once(self, timeout_sec=min(0.1, remaining))
+
+        pids = self._controller_server_pids()
+        if len(pids) != 1:
+            raise RuntimeError(
+                "Expected exactly one controller_server process before "
+                f"fault injection, found {pids}"
+            )
+
+        controller_pid = pids[0]
+        self.observe_stop = True
+        os.kill(controller_pid, signal.SIGTERM)
+        self._wait_for_controller_exit(controller_pid, 6.0)
+
+        remaining_pids = self._controller_server_pids()
+        if remaining_pids:
+            raise RuntimeError(
+                "controller_server unexpectedly respawned after process exit: "
+                f"{remaining_pids}"
+            )
+
+        wrapped_result = self.wait_future(
+            result_future,
+            45.0,
+            "NavigateToPose terminal result after controller_server exit",
+        )
+        status = wrapped_result.status
+        if status not in (
+            GoalStatus.STATUS_ABORTED,
+            GoalStatus.STATUS_CANCELED,
+        ):
+            raise RuntimeError(
+                "Expected a failed or canceled navigation result after "
+                f"controller_server exit, received status {status}"
+            )
+
+        stop_deadline = time.monotonic() + 6.0
+        while rclpy.ok() and self.zero_velocity_streak < 10:
+            remaining = stop_deadline - time.monotonic()
+            if remaining <= 0.0:
+                raise TimeoutError(
+                    "Mock base did not stop after controller_server exit; "
+                    f"latest vx={self.latest_linear_x:.4f}, "
+                    f"wz={self.latest_angular_z:.4f}, "
+                    f"zero_streak={self.zero_velocity_streak}"
+                )
+            rclpy.spin_once(self, timeout_sec=min(0.1, remaining))
+
+        status_name = (
+            "ABORTED"
+            if status == GoalStatus.STATUS_ABORTED
+            else "CANCELED"
+        )
+        print(
+            "Mock Nav2 node-exit test passed: controller_server process exited "
+            f"(pid {controller_pid}), goal ended with {status_name}, and the "
+            "Mock base produced 10 consecutive zero-velocity odometry samples."
+        )
+
+
+def main():
+    rclpy.init()
+    node = Nav2NodeExitSmoke()
+    try:
+        node.run()
+    except Exception as exc:
+        print(f"Mock Nav2 node-exit test failed: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

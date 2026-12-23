@@ -20,6 +20,7 @@ GOAL_LOG="$LOG_DIR/navigate_to_pose.log"
 LIFECYCLE_LOG="$LOG_DIR/lifecycle_states.log"
 CANCEL_LOG="$LOG_DIR/navigate_to_pose_cancel.log"
 DEADLINE_LOG="$LOG_DIR/navigate_to_pose_deadline.log"
+NODE_EXIT_LOG="$LOG_DIR/nav2_node_exit.log"
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
   >"$LAUNCH_LOG" 2>&1 &
@@ -54,6 +55,8 @@ fail_with_logs() {
   cat "$CANCEL_LOG" >&2 || true
   echo "===== application deadline log =====" >&2
   cat "$DEADLINE_LOG" >&2 || true
+  echo "===== Nav2 node exit log =====" >&2
+  cat "$NODE_EXIT_LOG" >&2 || true
   exit 1
 }
 
@@ -154,4 +157,9 @@ if ! timeout 45s python3 scripts/test_nav2_deadline_mock.py >"$DEADLINE_LOG" 2>&
 fi
 cat "$DEADLINE_LOG"
 
-echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancellation stopped the Mock base, and the application deadline canceled a goal safely."
+if ! timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2>&1; then
+  fail_with_logs "Nav2 controller_server exit did not terminate the active goal and stop the Mock base"
+fi
+cat "$NODE_EXIT_LOG"
+
+echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancellation and application deadline stopped the Mock base, and controller_server exit safely terminated an active goal."
