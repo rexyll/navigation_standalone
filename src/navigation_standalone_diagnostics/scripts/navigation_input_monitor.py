@@ -1,9 +1,9 @@
-"""Provenance: rexyll/robdog_nav2/nav @ 17e9daa399afbd11eb74288f5cfa777d8c7c7944
+#!/usr/bin/env python3
+"""Read-only monitor for Nav2 odometry, LaserScan, and TF input contracts.
+
+Provenance: rexyll/robdog_nav2/nav @ 17e9daa399afbd11eb74288f5cfa777d8c7c7944
 Original path: src/robodog_bringup/scripts/navigation_input_monitor.py
 """
-
-#!/usr/bin/env python3
-"""Read-only monitor for Nav2 odometry, LaserScan, and TF input contracts."""
 
 import math
 import time

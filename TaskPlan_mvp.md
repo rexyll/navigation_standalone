@@ -10,6 +10,35 @@
 
 ---
 
+## Guide（MVP阶段允许执行的工作）
+
+1. **唯一工作入口：** 当前只执行本文件中已开放的 Gate 和任务；具体实施顺序以第 11 节“当前执行队列”为准。完整产品的其他章节只保留规划，不得并行展开。
+2. **允许修改的内容：** 可以在 MVP 范围内新增、修改或删除必要的 ROS 2 package、C++/Python 源码、launch、配置、测试、CI、脚本和技术文档；删除或重构既有功能时必须保留行为和来源证据。
+3. **M0/M1允许行为：** 允许使用软件 Mock、合成地图/传感器数据、模拟器和 Mock command sink；允许修复构建、安装、launch、生命周期、Nav2 Action、diagnostics、命令安全核心及相应测试。
+4. **允许的代码复用：** 只迁移已审计的必要模块，并保留源 commit、路径、blob SHA 和许可证/权属信息；没有明确复用价值的旧仓库代码不引入。
+5. **允许的测试：** 必须按单元测试、ROS 集成、Mock runtime、bag 回放、只读硬件、台架和实机测试分级；优先通过自动化手段复现问题，并把失败日志和修复原因写入任务记录。
+6. **允许的硬件准备：** 可以核验机器人/传感器 SKU、固件、SDK 文档、网络和供电，采集只读状态及原始传感器数据；在对应 Gate 未通过前只能保持观察/采集，不得控制运动。
+7. **允许的真实运动活动：** 只有 M0、M1、M2、M3 的适用退出条件和厂商安全条件全部有证据、获得明确授权并有现场监护后，才可以执行 M3/M4 计划中的受控测试。
+8. **允许的计划维护：** 每次实际代码或文档变更后，更新任务状态、CI 运行号、提交 SHA、测试结果、剩余风险和下一项任务；状态只能依据可验证证据改变。
+9. **允许的提交方式：** 默认只在 main 分支提交；优先把相关文档、实现和测试按一个逻辑变更原子提交。每次推送后检查对应 CI，不把排队中或失败的任务标记为通过。
+10. **允许的范围调整：** 如果实现发现 HLD/SRS 存在缺口，可以提出并记录修订建议；改变 MVP 目标硬件、场地边界、真实运动策略或优先级，必须先取得用户明确指示并记录决策。
+
+## Limit（MVP阶段严格禁止的行为）
+
+1. **禁止跳过 Gate：** 不得因为软件包已构建、Mock 能运行或用户希望尽快演示，就提前进入真实传感器定位或真实运动阶段。
+2. **M0/M1禁止真实运动：** 当前阶段只允许软件 Mock 运动；禁止加载厂商运动 SDK、启动真实运动 Adapter、开放 real motion sink 或向真实本体发送运动命令。
+3. **禁止 Mock 冒充实机：** 禁止把差速 Mock 模型、合成 Odometry、合成 TF、LaserScan、地图或命令响应当作真实机器狗能力、实测定位或安全证据。
+4. **禁止绕过命令安全链：** 禁止将 Nav2 cmd_vel、遥操作输入或脚本输出直接 remap/桥接到厂商控制 topic；禁止绕过 Action Gateway、Coordinator、Arbiter、限幅、Collision Monitor、Motion Safety Gate 或 Adapter。
+5. **禁止触碰硬件安全保护：** 禁止屏蔽急停、watchdog、驱动器安全状态和厂商保护机制；MVP的软件停止逻辑不能替代实体急停。
+6. **禁止伪造定位输入：** 禁止使用猜测的本体字段构造 Odometry；禁止把未知 covariance 填为零；禁止在未确认时间戳、时钟域、frame、单位和外参前宣称定位输入可信。
+7. **禁止多重 TF 权威：** 禁止 Mock/真实定位同时发布 map→odom 或 odom→base_link；禁止真实硬件 bringup 加载 Mock Simulator/Mock TF。
+8. **禁止把 2D 导航扩展解释为全地形：** MVP 不实现或宣称楼梯、台阶越障、跳跃、攀爬、悬崖/负障碍识别或足端落点规划。
+9. **禁止扩大 MVP 交付范围：** 未经用户明确要求，不得开始 Web Fleet、云端平台、多机调度、自动回充、GNSS/RTK 多模式、双目 VIO、工业巡检 AI 或人形机器人功能。
+10. **禁止猜测硬件参数：** 不得自行设定生产限速、加速度、footprint、传感器外参、时间偏差、定位质量门限和停止距离；必须有厂商资料、测量或经批准的测试依据。
+11. **禁止无许可证迁移：** 不得将未确认权属或许可证的旧仓库、厂商或第三方代码/数据作为可分发功能提交；不得删除来源声明。
+12. **禁止不受控的仓库操作：** 不得未经用户指示创建分支、强制推送、重写 main 历史、删除任务记录或提交凭据/密钥/超大 rosbag 和固件。
+13. **禁止虚报测试状态：** 构建和单元测试通过不等于 runtime 通过；Mock runtime 通过不等于真实硬件通过；无相应等级证据不得将任务或 Gate 标记为已完成。
+14. **禁止无人监护实机测试：** 不得在没有明确测试区域、物理急停、底层 watchdog、操作者和现场监护的情况下启动真实机器人运动。
 ## 1. MVP目标、边界与交付定义
 
 ### 1.1 MVP目标
@@ -133,22 +162,24 @@
 
 ### 5.2 当前真实 CI 证据
 
-- 仓库当前基线：main，HEAD 为 fec209944756a416e12e5ff0ba0df671fc9319ea。
+- 本计划更新前的 main HEAD：d85246cbade9f7996cbf9c34720c3492dddd789b。
 - 2026-12-23 的 ROS 2 Jazzy CI 中，4 个 package 的 colcon build 通过；179 项测试结果为 0 errors、0 failures、0 skipped。
-- 最近一次 headless runtime smoke：失败。日志显示 launch 找不到 navigation_standalone_bringup 包的可执行文件 mock_base_simulator.py，因此 /navigate_to_pose Action Server 尚未启动。
-- 之前 AMENT_TRACE_SETUP_FILES 的 strict Bash 环境变量错误已通过加载 ROS setup 时暂时关闭 nounset 修复；当前 smoke 的实际阻塞已推进到脚本安装/launch 可执行路径。
+- 最新文档计划提交的 CI smoke：失败。日志显示 mock_base_simulator.py 在 Git 中是 100644；在 colcon --symlink-install 下，安装链接仍指向不可执行的源文件，launch 因此无法将其识别为可执行文件。
+- 进一步检查发现 navigation_input_monitor.py 虽由 CMake install(PROGRAMS) 安装，但 shebang 不在文件第一行，若只修复模拟器文件权限，诊断节点随后也可能无法执行。
+- 此次 M1-001 修复将同时修正两个脚本的 shebang/可执行权限；修复提交后的 CI 结果尚待验证。
+- 之前 AMENT_TRACE_SETUP_FILES 的 strict Bash 环境变量错误已通过加载 ROS setup 时暂时关闭 nounset 修复。
 - 179 tests passed 只证明当前 CI 单元测试，不代表 M1 Gate 已通过。
 - 当前没有真实机器人传感器、定位、运动或现场导航验收证据。
 
 CI记录：
-- [最近一次失败的 headless runtime smoke](https://github.com/rexyll/navigation_standalone/actions/runs/51268644603)
+- [计划文档提交后的失败 smoke（已定位文件权限问题）](https://github.com/rexyll/navigation_standalone/actions/runs/51273769145)
 - [前一次 build + unit tests 成功记录](https://github.com/rexyll/navigation_standalone/actions/runs/51267561361)
 
 ### 5.3 M1下一步任务（按顺序执行）
 
 | ID | 任务 | 优先级 | 状态 | 依赖 | 验收 |
 |---|---|---|---|---|---|
-| M1-001 | 修复 Mock Simulator 的 ROS 2 安装入口，确保 executable 安装到 package libexec 路径 | P0 | 进行中 | 当前 CI smoke 日志 | ros2 run navigation_standalone_bringup mock_base_simulator.py 可运行；launch 找到脚本 |
+| M1-001 | 修复 Mock Simulator 与输入诊断脚本的 ROS 2 可执行入口（首行 shebang、Git executable bit、symlink-install） | P0 | 进行中 | CI smoke 日志 | ros2 run/launch 能定位并执行两个脚本 |
 | M1-002 | 复跑 build、179项回归测试和 headless smoke | P0 | 待开始 | M1-001 | CI 全绿且保留运行日志 |
 | M1-003 | 验证 Mock bringup lifecycle、Map Server、TF、Costmap、Planner 和 Action Server | P0 | 待开始 | M1-002 | 节点进入 active，关键 topic/frame 连续有效 |
 | M1-004 | 修正 headless NavigateToPose 目标与场景，使其能重复到达 | P0 | 待开始 | M1-003 | Action 返回 SUCCEEDED，路径和终态有日志 |
@@ -322,7 +353,7 @@ CI记录：
 
 按以下顺序执行，不提前跳到 M2/M3：
 
-1. **先修复 M1-001：** 检查 navigation_standalone_bringup 的 CMake 安装规则，将 Mock Simulator 安装到 ROS 2 package libexec 目录；确认 launch 引用的 executable 名称与安装文件一致。
+1. **先完成 M1-001：** CMake 已包含 install(PROGRAMS) 规则；真正问题是 colcon --symlink-install 下源脚本未带 Git executable bit。将 mock_base_simulator.py 和 navigation_input_monitor.py 的 Git mode 设为 100755，并将 diagnostics monitor 的 shebang 移至第一行；确认 launch 使用的 executable 名称与安装路径一致。
 2. 复跑最新 ROS 2 Jazzy CI，要求 build、179 项回归测试和 headless smoke 同时通过。
 3. 若 smoke 继续失败，按 launch 日志逐项修复启动依赖、生命周期、Action Server、diagnostics 和目标点，不通过单纯放宽测试条件掩盖问题。
 4. 增加取消、超时、障碍和 stale-input 故障注入，完成 Mock-only Safety Gate。
