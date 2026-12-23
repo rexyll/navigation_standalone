@@ -21,6 +21,10 @@ if(BUILD_TESTING)
     test_pointcloud2_contract_core
     test/test_pointcloud2_contract_core.py
   )
+  ament_add_pytest_test(
+    test_livox_custommsg_contract_core
+    test/test_livox_custommsg_contract_core.py
+  )
 endif()
 
 ament_package()

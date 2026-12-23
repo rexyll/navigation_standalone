@@ -466,3 +466,144 @@ def validate_pointcloud2(
     )
     return ContractResult(FRESH, "pointcloud2_layout_valid", metrics)
 
+# Source-pinned contract for Livox-SDK/livox_ros_driver2.
+# Upstream message comments state only that offset_time is relative to
+# timebase. The pinned driver implementation derives it from nanosecond
+# per-point intervals and maps timebase to the ROS 2 nanosecond Time value.
+LIVOX_ROS_DRIVER2_REPOSITORY = "https://github.com/Livox-SDK/livox_ros_driver2"
+LIVOX_ROS_DRIVER2_PINNED_COMMIT = (
+    "21445540f0d100dc86a7e6df312dd70bbdb4afdf"
+)
+LIVOX_CUSTOMMSG_OFFSET_TIME_UNIT = "ns"
+_LIVOX_UINT8_MAX = 0xFF
+_LIVOX_UINT32_MAX = 0xFFFFFFFF
+_LIVOX_UINT64_MAX = 0xFFFFFFFFFFFFFFFF
+
+
+def validate_livox_custom_msg(
+    message,
+    expected_frame: str = "",
+    now_ros_ns: Optional[int] = None,
+    max_timebase_age_sec: float = 0.0,
+    future_tolerance_sec: float = 0.05,
+) -> ContractResult:
+    """Validate the source-pinned livox_ros_driver2 CustomMsg structure.
+
+    For commit 21445540f0d100dc86a7e6df312dd70bbdb4afdf, offset_time is a
+    nanosecond delta from timebase. Pass now_ros_ns only if the selected
+    timestamp source is known to be comparable with the ROS clock.
+    """
+    try:
+        frame_id = str(message.header.frame_id)
+        header_ns = _stamp_ns(message.header.stamp)
+        timebase_ns = int(message.timebase)
+        point_num = int(message.point_num)
+        lidar_id = int(message.lidar_id)
+        reserved = list(message.rsvd)
+        points = list(message.points)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return ContractResult(INVALID, "livox_custommsg_header_or_metadata_invalid")
+
+    if not frame_id.strip():
+        return ContractResult(INVALID, "livox_custommsg_frame_empty")
+    if expected_frame and frame_id != expected_frame:
+        return ContractResult(INVALID, "livox_custommsg_unexpected_frame")
+
+    if timebase_ns <= 0 or timebase_ns > _LIVOX_UINT64_MAX:
+        return ContractResult(INVALID, "livox_custommsg_timebase_invalid")
+    if header_ns <= 0:
+        return ContractResult(INVALID, "livox_custommsg_header_stamp_zero")
+    if header_ns != timebase_ns:
+        return ContractResult(INVALID, "livox_custommsg_header_timebase_mismatch")
+
+    if point_num <= 0 or point_num > _LIVOX_UINT32_MAX:
+        return ContractResult(INVALID, "livox_custommsg_point_num_invalid")
+    if len(points) != point_num:
+        return ContractResult(INVALID, "livox_custommsg_point_count_mismatch")
+    if lidar_id < 0 or lidar_id > _LIVOX_UINT8_MAX:
+        return ContractResult(INVALID, "livox_custommsg_lidar_id_invalid")
+    if len(reserved) != 3:
+        return ContractResult(INVALID, "livox_custommsg_reserved_length_invalid")
+    try:
+        reserved_values = [int(value) for value in reserved]
+    except (TypeError, ValueError, OverflowError):
+        return ContractResult(INVALID, "livox_custommsg_reserved_value_invalid")
+    if any(value < 0 or value > _LIVOX_UINT8_MAX for value in reserved_values):
+        return ContractResult(INVALID, "livox_custommsg_reserved_value_invalid")
+
+    if now_ros_ns is not None and int(now_ros_ns) > 0:
+        if (
+            not math.isfinite(max_timebase_age_sec)
+            or max_timebase_age_sec < 0.0
+            or not math.isfinite(future_tolerance_sec)
+            or future_tolerance_sec < 0.0
+        ):
+            return ContractResult(INVALID, "livox_custommsg_time_limits_invalid")
+        age_sec = (int(now_ros_ns) - timebase_ns) / 1e9
+        if age_sec < -future_tolerance_sec:
+            return ContractResult(
+                INVALID,
+                "livox_custommsg_timebase_in_future",
+                (("timebase_age_sec", f"{age_sec:.9f}"),),
+            )
+        if max_timebase_age_sec > 0.0 and age_sec > max_timebase_age_sec:
+            return ContractResult(
+                STALE,
+                "livox_custommsg_timebase_stale",
+                (("timebase_age_sec", f"{age_sec:.9f}"),),
+            )
+
+    max_offset_ns = 0
+    for index, point in enumerate(points):
+        try:
+            x = float(point.x)
+            y = float(point.y)
+            z = float(point.z)
+            raw_offset = point.offset_time
+            offset_ns = int(raw_offset)
+            reflectivity = int(point.reflectivity)
+            tag = int(point.tag)
+            line = int(point.line)
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return ContractResult(
+                INVALID, f"livox_custommsg_point[{index}]_field_invalid"
+            )
+
+        if not all(math.isfinite(value) for value in (x, y, z)):
+            return ContractResult(
+                INVALID, f"livox_custommsg_point[{index}]_xyz_not_finite"
+            )
+        if offset_ns != raw_offset or offset_ns < 0 or offset_ns > _LIVOX_UINT32_MAX:
+            return ContractResult(
+                INVALID, f"livox_custommsg_point[{index}]_offset_time_invalid"
+            )
+        if timebase_ns + offset_ns > _LIVOX_UINT64_MAX:
+            return ContractResult(
+                INVALID, f"livox_custommsg_point[{index}]_absolute_time_overflow"
+            )
+        if reflectivity < 0 or reflectivity > _LIVOX_UINT8_MAX:
+            return ContractResult(
+                INVALID, f"livox_custommsg_point[{index}]_reflectivity_invalid"
+            )
+        if tag < 0 or tag > _LIVOX_UINT8_MAX:
+            return ContractResult(
+                INVALID, f"livox_custommsg_point[{index}]_tag_invalid"
+            )
+        if line < 0 or line > _LIVOX_UINT8_MAX:
+            return ContractResult(
+                INVALID, f"livox_custommsg_point[{index}]_line_invalid"
+            )
+        max_offset_ns = max(max_offset_ns, offset_ns)
+
+    metrics = (
+        ("frame_id", frame_id),
+        ("timebase_ns", str(timebase_ns)),
+        ("timebase_unit", "ns"),
+        ("offset_time_unit", "ns"),
+        ("point_num", str(point_num)),
+        ("lidar_id", str(lidar_id)),
+        ("max_offset_time_ns", str(max_offset_ns)),
+        ("max_absolute_point_time_ns", str(timebase_ns + max_offset_ns)),
+    )
+    return ContractResult(FRESH, "livox_custommsg_layout_valid", metrics)
+
