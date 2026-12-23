@@ -227,3 +227,48 @@ Lite3 公开 SDK 审计指出可读到 IMU、关节和接触状态，但公开 R
 - 没有提供任何真实机器狗导航成功率或安全认证结论。
 
 后续每个模块迁移 PR 必须记录自己的构建和测试证据。
+
+
+## 9. 已执行的选择性迁移（2026-12-23）
+
+本节更新了前述审计的“尚未复制代码”状态。当前新仓库已经实际迁移 Mock 软件导航骨架和 ROS-independent 命令安全核心，但还没有迁移真实机器人驱动、定位后端或运动控制器。
+
+### 9.1 Mock Nav2 软件包
+
+新仓库新增：
+- `navigation_standalone_description`：只有 Mock URDF 与 robot_state_publisher launch；
+- `navigation_standalone_bringup`：Mock 底盘、地图、Nav2参数、启动文件、RViz配置和几何测试；
+- `ros2-jazzy-ci.yml`：Ubuntu 24.04 / ROS 2 Jazzy clean workspace build/test。
+
+Mock运动模型是差速底盘。Nav2输出最终只到 `/mock/cmd_vel`，由 Mock Simulator 消费。该代码只为软件集成回归服务，不是 Lite3 适配，也不是四足运动学模型。
+
+### 9.2 命令安全核心包
+
+新仓库新增 `navigation_standalone_safety_core`，迁移：
+- Action Gateway 操作槽和 goal UUID 绑定；
+- Command Coordinator 操作状态协调；
+- Coordinator protocol version/epoch/sequence/replay protection；
+- Dock/Undock feedback state helper；
+- NAV/DOCKING command arbitration；
+- command freshness 和 heartbeat lease；
+- protocol authority 与 velocity authority 联动；
+- 六组对应 pytest regression suites。
+
+逐文件源路径、源 blob SHA 和测试来源请见 [命令安全核心迁移记录](09_命令安全核心迁移记录.md)。
+
+### 9.3 当前未迁移
+
+- ROS Action Gateway/Command Coordinator/Arbiter wrappers；
+- Navigation Input Monitor；
+- 真实 Lite3 SDK；
+- 真实 MID-360 driver、LIO和localization backend；
+- 厂商运动命令 Adapter；
+- 硬件急停和物理 watchdog；
+- 全地形/足端规划。
+
+### 9.4 验收状态
+
+- 新 ROS 包源码已经提交；
+- GitHub Actions 正在进行/待最终复验，不能在 workflow success 前声明 build/test pass；
+- 本轮没有本地实体机器狗、真实传感器或机器人运动测试；
+- Gate 1 仍处于进行中，Mock launch 的运行级验证也须单独关闭。
