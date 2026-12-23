@@ -25,6 +25,7 @@ RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
 INPUT_FAULT_LOG="$LOG_DIR/navigation_input_fault_injection.log"
 GATE_LOG="$LOG_DIR/mock_motion_safety_gate.log"
 WRAPPERS_LOG="$LOG_DIR/safety_core_wrappers_runtime.log"
+BRIDGE_LOG="$LOG_DIR/nav2_action_gateway_bridge_runtime.log"
 COMMAND_PATH_LOG="$LOG_DIR/mock_command_path_probe.log"
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
@@ -70,6 +71,8 @@ fail_with_logs() {
   cat "$GATE_LOG" >&2 || true
   echo "===== Safety-core wrapper runtime log =====" >&2
   cat "$WRAPPERS_LOG" >&2 || true
+  echo "===== Nav2 Action Gateway bridge runtime log =====" >&2
+  cat "$BRIDGE_LOG" >&2 || true
   echo "===== Mock command path probe log =====" >&2
   cat "$COMMAND_PATH_LOG" >&2 || true
   exit 1
@@ -197,9 +200,14 @@ if ! timeout 90s python3 scripts/test_safety_core_ros_wrappers.py >"$WRAPPERS_LO
 fi
 cat "$WRAPPERS_LOG"
 
+if ! timeout 180s python3 scripts/test_nav2_action_gateway_bridge.py >"$BRIDGE_LOG" 2>&1; then
+  fail_with_logs "Nav2 NavigateToPose Action Gateway bridge failed lifecycle, authority, cancel, or zero-stop verification"
+fi
+cat "$BRIDGE_LOG"
+
 if ! timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2>&1; then
   fail_with_logs "Nav2 controller_server exit did not terminate the active goal and stop the Mock base"
 fi
 cat "$NODE_EXIT_LOG"
 
-echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancel/deadline/injected recovery failure/input diagnostics/Mock Safety Gate/controller_server exit were handled safely in the Mock runtime."
+echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancel/deadline/injected recovery failure/input diagnostics/Mock Safety Gate/Action Gateway bridge/controller_server exit were handled safely in the Mock runtime."

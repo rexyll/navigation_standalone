@@ -15,6 +15,7 @@ install(
     scripts/action_gateway_node.py
     scripts/command_coordinator_node.py
     scripts/cmd_vel_authority_node.py
+    scripts/navigate_to_pose_gateway_bridge.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
