@@ -1,6 +1,11 @@
+import sys
+from pathlib import Path
 import math
 
-from navigation_standalone_bringup_mock_import import ray_box
+SCRIPTS_DIR = Path(__file__).parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+from mock_geometry import ray_box
 
 
 def test_ray_hits_front_face():
