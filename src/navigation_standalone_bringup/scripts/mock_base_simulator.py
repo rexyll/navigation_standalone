@@ -19,6 +19,14 @@ from tf2_ros import TransformBroadcaster
 from mock_geometry import ray_box
 
 
+def _set_scan_stamp_from_transform(scan: LaserScan, transform_stamp) -> bool:
+    """Stamp a synthetic scan with an available base-frame TF timestamp."""
+    if transform_stamp is None:
+        return False
+    scan.header.stamp = transform_stamp
+    return True
+
+
 class MockBaseSimulator(Node):
     def __init__(self):
         super().__init__("mock_base_simulator")
@@ -62,6 +70,8 @@ class MockBaseSimulator(Node):
         self.w = 0.0
         self._last_update = time.monotonic()
         self._last_command = 0.0
+        # Sensor observations must use a timestamp covered by the dynamic TF.
+        self._last_transform_stamp = None
 
         self._obstacles = [(-0.35, -0.10, -0.75, 0.75)]
         self._world_bounds = (-2.45, 2.45, -2.45, 2.45)
@@ -147,11 +157,13 @@ class MockBaseSimulator(Node):
         transform.transform.rotation.z = math.sin(self.yaw / 2.0)
         transform.transform.rotation.w = math.cos(self.yaw / 2.0)
         self._tf_broadcaster.sendTransform(transform)
+        self._last_transform_stamp = stamp
 
     def _publish_scan(self):
-        stamp = self.get_clock().now().to_msg()
         scan = LaserScan()
-        scan.header.stamp = stamp
+        if not _set_scan_stamp_from_transform(scan, self._last_transform_stamp):
+            # Do not publish observations until odom->base_link TF exists.
+            return
         scan.header.frame_id = "base_link"
         scan.angle_min = -2.35619449
         scan.angle_max = 2.35619449

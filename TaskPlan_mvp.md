@@ -153,12 +153,12 @@
 |---|---|---|
 | ROS 2 workspace/CI | ROS 2 Jazzy、Ubuntu 24.04 容器、rosdep、colcon build/test 工作流 | CI 不等于本地设备或实机验证 |
 | Mock description | Mock quadruped URDF/Xacro | 仅可视化 fixture，不是实测本体模型 |
-| Mock simulator | 合成 Odometry、LaserScan 和 odom→base_link TF | 差速运动学模拟器，不代表四足真实运动 |
+| Mock simulator | 合成 Odometry、LaserScan 和 odom→base_link TF；LaserScan 使用最近一次已发布 TF 的时间戳 | 差速运动学模拟器，不代表四足真实运动 |
 | Mock Nav2 bringup | Map Server、Planner、Controller、BT Navigator、Costmap、Velocity Smoother、Collision Monitor、Lifecycle Manager | 只消费/输出 Mock topic，无真实硬件 sink |
 | Mock map/RViz | 固定场景地图、Nav2 参数和 RViz 配置 | 仅用于软件测试 |
 | Safety Core | Action Gateway、Command Coordinator、Protocol、Arbiter、Authority、Lease 核心和回归测试 | 纯逻辑，无 ROS wrapper、无厂商 SDK |
 | Diagnostics | Odometry/LaserScan/TF 输入合同 core、只读 monitor 和测试 | 不发布 TF/cmd_vel，不控制真实运动门；PointCloud2/Livox 扩展待做 |
-| Runtime smoke | headless 脚本检查诊断 freshness 与 NavigateToPose | 当前失败在 bringup 启动前，尚未证明运行时导航成功 |
+| Runtime smoke | headless 脚本检查诊断 freshness 与 NavigateToPose | 节点已进入 active，Action 可接收目标；当前因 LaserScan/TF 时间戳不一致导致 Costmap 更新超时并 ABORTED，尚未证明导航成功 |
 
 ### 5.2 当前真实 CI 证据
 
@@ -166,6 +166,9 @@
 - CI 运行 51275869417：4 个 package 构建成功，179 项测试全部通过；模拟器与诊断 monitor 均成功启动，证明 shebang/Git executable bit 修复生效。
 - 该次 headless runtime smoke 随后失败：Nav2 controller_server 创建 local_costmap 时，参数 `height` 类型不匹配（参数声明类型为 integer，YAML 覆盖值为 double），controller_server 以异常退出。该问题是 Mock Nav2 参数类型错误，不是脚本安装问题。
 - 当前修复将 local_costmap 的 `width` 和 `height` 设置为整数米值（4），保留 `resolution: 0.05` 为浮点数；后续由 CI 验证 Nav2 能否继续完成 lifecycle 和 NavigateToPose。
+- CI 运行 51276708783（提交 `dd8d4f50da572ac392f08fe35eea0f7ead7a719b`）：4 个 package 构建成功，179 项测试全部通过；Nav2 lifecycle manager 报告 managed nodes active，`/navigate_to_pose` 成功接收目标，但随后 Action 返回 `ABORTED`。
+- 该次 runtime 日志显示 `/scan` 在 Costmap 侧持续出现 TF message-filter 丢弃，Collision Monitor 报 TF extrapolation，最终 `controller_server` 报 `Costmap timed out waiting for update`。根因是 Mock LaserScan 使用独立的“当前时间”戳记，而 `odom→base_link` 动态 TF 只发布到上一个仿真更新时刻，扫描戳记可能领先可用 TF。
+- 本次修复让 Mock LaserScan 复用最近一次已发布 `odom→base_link` TF 的时间戳；在动态 TF 尚未产生前不发布扫描，并新增两项时间戳合同回归测试。该修复完成后仍须由下一轮 ROS 2 Jazzy CI 验证，不能仅凭单测判定运行时通过。
 - 之前 `AMENT_TRACE_SETUP_FILES` 的 strict Bash 环境变量错误已通过加载 ROS setup 时暂时关闭 nounset 修复。
 - 179 tests passed 只证明当前 CI 单元测试，不代表 M1 Gate 已通过。
 - 当前没有真实机器人传感器、定位、运动或现场导航验收证据。
@@ -179,7 +182,7 @@ CI记录：
 | ID | 任务 | 优先级 | 状态 | 依赖 | 验收 |
 |---|---|---|---|---|---|
 | M1-001 | 修复 Mock Simulator 与输入诊断脚本的 ROS 2 可执行入口（首行 shebang、Git executable bit、symlink-install） | P0 | 已完成 | CI smoke 日志 | 日志确认两个脚本均能启动 |
-| M1-002 | 修复 Mock Nav2 参数类型问题并复跑 build、179项回归测试和 headless smoke | P0 | 进行中 | M1-001 | controller_server 不再因参数类型退出；CI 全绿并保留运行日志 |
+| M1-002 | 修复 Mock Nav2 参数类型与 Scan/TF 时间戳一致性，并复跑 build、回归测试和 headless smoke | P0 | 进行中 | M1-001 | controller_server 正常运行；NavigateToPose 返回 SUCCEEDED；CI 全绿并保留运行日志 |
 | M1-003 | 验证 Mock bringup lifecycle、Map Server、TF、Costmap、Planner 和 Action Server | P0 | 待开始 | M1-002 | 节点进入 active，关键 topic/frame 连续有效 |
 | M1-004 | 修正 headless NavigateToPose 目标与场景，使其能重复到达 | P0 | 待开始 | M1-003 | Action 返回 SUCCEEDED，路径和终态有日志 |
 | M1-005 | 增加 NavigateToPose cancel 测试 | P0 | 待开始 | M1-003 | 取消后旧目标不再驱动，状态和命令链收敛 |
