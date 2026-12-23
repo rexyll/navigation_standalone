@@ -71,6 +71,23 @@ def test_non_fresh_input_fails_closed(bad_state):
     assert core.output(1.01) == ZERO_TWIST
 
 
+def test_ros_byte_diagnostic_ok_levels_are_normalized():
+    core = make_core()
+    statuses = fresh_statuses()
+    for item in statuses.values():
+        item["level"] = b"\\x00"
+    assert core.update_diagnostics(statuses, 1.0) is True
+    assert core.health_status(1.01)["health_ok"] is True
+
+
+def test_ros_byte_diagnostic_error_level_fails_closed():
+    core = make_core()
+    statuses = fresh_statuses()
+    statuses["odometry"]["level"] = b"\\x02"
+    assert core.update_diagnostics(statuses, 1.0) is False
+    assert core.output(1.01) == ZERO_TWIST
+
+
 def test_non_ok_diagnostic_level_fails_closed():
     core = make_core()
     statuses = fresh_statuses()

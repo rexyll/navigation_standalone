@@ -97,7 +97,17 @@ class MockMotionSafetyGateCore:
                 self._clear_command()
                 return False
 
-            if item.get("level") != 0:
+            # diagnostic_msgs/DiagnosticStatus.level is declared as
+            # ROS "byte". In rclpy this scalar may deserialize as a
+            # one-byte bytes object (for example b"\\x00"), not int(0).
+            level = item.get("level")
+            if isinstance(level, (bytes, bytearray)):
+                level = level[0] if len(level) == 1 else None
+            if (
+                not isinstance(level, int)
+                or isinstance(level, bool)
+                or level != 0
+            ):
                 self._health_ok = False
                 self._health_reason = f"diagnostic_level_not_ok:{name}"
                 self._clear_command()
