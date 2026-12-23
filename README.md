@@ -32,6 +32,25 @@
 - Commit date：2026-12-22
 - 说明：该仓库具有 Nav2 mock bringup、命令仲裁、Action Gateway、输入健康监控、Lite3 mock bridge、GNSS/时间同步和 Point-LIO 构建研究；但真实 Lite3 运动执行、真实 MID-360 定位和机器人端到端导航尚未通过实机验收。
 
+## 快速启动（Mock 软件仿真）
+
+当前仓库已增加 ROS 2 Jazzy 的软件仿真导航骨架。它使用合成里程计、LaserScan 和静态 Mock 地图，不连接任何实体机器狗或厂商 SDK。
+
+```bash
+source /opt/ros/jazzy/setup.bash
+cd navigation_standalone
+rosdep install --from-paths src --ignore-src --rosdistro jazzy -r -y
+colcon build --symlink-install
+source install/setup.bash
+ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=true
+```
+
+目标点可在 RViz2 中使用 Nav2 Goal 工具下发。Nav2 命令最终只发布至 `/mock/cmd_vel`，由 Mock Simulator 消费。
+
+详细说明：[Gate 1 Mock 导航软件基线](doc/08_Gate1_Mock导航软件基线.md)。
+
+**注意：** Mock 模型采用差速底盘运动学，不代表真实机器狗四足运动能力。真实运动适配、定位和安全链尚未完成。
+
 ## 文档
 
 从 [doc/README.md](doc/README.md) 开始阅读。
