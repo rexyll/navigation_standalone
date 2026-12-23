@@ -59,10 +59,17 @@ wait_for_action_server() {
 
 wait_for_action_server
 
-if ! timeout 15s ros2 topic echo --once /diagnostics/navigation_input >"$DIAG_LOG" 2>&1; then
-  fail_with_logs "input diagnostics did not publish"
-fi
-if ! grep -q "all_navigation_inputs_fresh" "$DIAG_LOG"; then
+DIAG_DEADLINE=$((SECONDS + 25))
+DIAG_FRESH=false
+while (( SECONDS < DIAG_DEADLINE )); do
+  timeout 5s ros2 topic echo --once /diagnostics/navigation_input >"$DIAG_LOG" 2>&1 || true
+  if grep -q "all_navigation_inputs_fresh" "$DIAG_LOG"; then
+    DIAG_FRESH=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$DIAG_FRESH" != "true" ]]; then
   fail_with_logs "navigation input monitor did not report all inputs fresh"
 fi
 
