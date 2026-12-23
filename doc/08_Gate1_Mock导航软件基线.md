@@ -16,6 +16,7 @@
 - Nav2 负责规划和局部控制；
 - Velocity Smoother 与 Collision Monitor 构成软件命令处理链；
 - 模拟器仅订阅 `/mock/cmd_vel`；
+- 只读监控发布 `/diagnostics/navigation_input`，不发布 TF 或 cmd_vel；
 - 不启动真实硬件驱动、Lite3 SDK、真实 LIO、GNSS、双目或厂商运动接口。
 
 ## 2. 新增包和关键文件
@@ -45,7 +46,7 @@ src/
     └── test/test_mock_base_simulator.py
 ```
 
-另有 `.github/workflows/ros2-jazzy-ci.yml` 用于在 Ubuntu 24.04 / ROS 2 Jazzy 容器中构建并运行测试。
+另外已新增 `navigation_standalone_safety_core`（命令安全纯逻辑库）和 `navigation_standalone_diagnostics`（只读输入健康监控），以及 `.github/workflows/ros2-jazzy-ci.yml` 用于在 Ubuntu 24.04 / ROS 2 Jazzy 容器中构建并运行测试。
 
 ## 3. 运行时数据流
 
@@ -198,7 +199,7 @@ ros2 run tf2_tools view_frames
 1. 确认 CI build/test 通过；
 2. 在 ROS 2 Jazzy 环境启动 Mock Bringup 并提交运行日志；
 3. 完成 NavigateToPose 到达、失败、取消和障碍绕行集成测试；
-4. 迁移 Action Gateway 和 Command Coordinator/Arbiter 的纯逻辑核心及测试；
-5. 迁移 Navigation Input Contract Monitor；
+4. 将已迁移的 Action Gateway/Command Coordinator/Arbiter纯逻辑核心接入 ROS wrappers；
+5. 将输入诊断扩展到 PointCloud2/Livox CustomMsg；
 6. 建立更严格的 Topic/TF contract test；
 7. Gate 1 通过后进入真实传感器和定位适配工作。
