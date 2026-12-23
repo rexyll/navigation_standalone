@@ -57,6 +57,8 @@ fail_with_logs() {
   cat "$DEADLINE_LOG" >&2 || true
   echo "===== Nav2 node exit log =====" >&2
   cat "$NODE_EXIT_LOG" >&2 || true
+  echo "===== Nav2 recovery failure log =====" >&2
+  cat "$RECOVERY_LOG" >&2 || true
   exit 1
 }
 
@@ -157,9 +159,16 @@ if ! timeout 45s python3 scripts/test_nav2_deadline_mock.py >"$DEADLINE_LOG" 2>&
 fi
 cat "$DEADLINE_LOG"
 
+RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
+
+if ! timeout 150s python3 scripts/test_nav2_recovery_failure_mock.py >"$RECOVERY_LOG" 2>&1; then
+  fail_with_logs "Nav2 BT recovery exhaustion did not abort the unreachable Mock goal safely"
+fi
+cat "$RECOVERY_LOG"
+
 if ! timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2>&1; then
   fail_with_logs "Nav2 controller_server exit did not terminate the active goal and stop the Mock base"
 fi
 cat "$NODE_EXIT_LOG"
 
-echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancellation and application deadline stopped the Mock base, and controller_server exit safely terminated an active goal."
+echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancel/deadline/recovery failure/controller_server exit were handled safely in the Mock runtime."
