@@ -158,7 +158,7 @@
 | Mock map/RViz | 固定场景地图、Nav2 参数和 RViz 配置 | 仅用于软件测试 |
 | Safety Core | Action Gateway、Command Coordinator、Protocol、Arbiter、Authority、Lease 核心和回归测试 | 纯逻辑，无 ROS wrapper、无厂商 SDK |
 | Diagnostics | Odometry/LaserScan/TF 输入合同 core、只读 monitor 和测试 | 不发布 TF/cmd_vel，不控制真实运动门；PointCloud2/Livox 扩展待做 |
-| Runtime smoke | headless 脚本检查诊断 freshness、Nav2 lifecycle、连续导航、cancel、application deadline、确定性 BT recovery 失败、节点退出和输入故障注入 | CI 51325813366：9 个 lifecycle active、输入 fresh、3 个目标成功，cancel/deadline/recovery failure/controller exit 均通过；M1-007 输入故障注入正在接入 |
+| Runtime smoke | headless 脚本检查诊断 freshness、Nav2 lifecycle、连续导航、cancel、application deadline、确定性 BT recovery 失败、节点退出和输入故障注入 | CI 51328658676：上述导航/故障场景及 M1-007 stale/invalid 输入诊断注入全部通过；M1-008 Safety Gate 尚待实现 |
 
 ### 5.2 当前真实 CI 证据
 
@@ -177,6 +177,7 @@
 - CI 运行 51322773375（提交 `1670e1607bf86a7c709bf8fc3a05fc5c9171e7ae`）：4 个 package 构建成功；181 项测试全部通过（0 errors、0 failures、0 skipped）；9 个 lifecycle 节点 `active`，诊断输入 fresh，三个连续目标全部 `SUCCEEDED`；cancel 和 1.5 秒应用层 deadline 测试分别获得 `CANCELED` 与 10 个连续零速度样本；随后在 Mock 运动期间终止 `controller_server`（PID 6895），NavigateToPose 返回 `ABORTED`，Mock 底盘连续 10 个零速度 Odometry 样本。以上均为 CI Mock 环境证据，不是实机安全证明。
 - CI 运行 51324609629（提交 `28b3725ec55aa18f640e89a3be409b2258d04d12`）：4 个 package 构建成功，181 项测试全部通过；常规三目标/cancel/deadline 测试通过，但 runtime smoke 在恢复失败测试处失败。地图外目标虽返回 `ABORTED`，但反馈 `number_of_recoveries=0`，不能证明 BT recovery 分支执行；该次运行不作为 M1-006 recovery 通过证据。
 - CI 运行 51325813366（提交 `b23ccd6db99f970e850aa05058daa5277d308b29`）：4 个 package 构建成功；181 项测试全部通过（0 errors、0 failures、0 skipped）；9 个 Nav2 lifecycle 节点 active，诊断 fresh，三个连续目标全部 SUCCEEDED；cancel 和 deadline 测试各自确认 CANCELED 与 10 个连续零速度样本；专用 BT fixture 的主节点失败后执行 `Wait(0.35s)` recovery 分支并失败，NavigateToPose 返回 ABORTED（elapsed 0.505s、feedback_count 42、successful_recoveries 1），Mock 底盘 10 个连续零速度样本；随后 `controller_server` 退出测试也返回 ABORTED 并观察到 10 个连续零速度样本。M1-006 的 deadline、节点退出和确定性 recovery 失败子项现均有 CI Mock 证据。
+- CI 运行 51328658676（提交 `bdcda6099cf81076727cd983bee21435f999816a`）：4 个 package 构建成功；181 项测试全部通过（0 errors、0 failures、0 skipped）；9 个 lifecycle 节点 active，三个连续目标成功，cancel/deadline/确定性 BT recovery 失败/controller_server 退出测试全部通过；新增独立 ROS 诊断故障注入覆盖缺失 TF、TF 过期、Odometry/Scan header stamp 过期、数据接收超时、错误 frame、Odometry NaN/Inf、LaserScan NaN/-Inf，并验证恢复后诊断回到 FRESH。所有注入仅使用合成输入和隔离 topic/TF namespace，不接入运动命令链。M1-007 已有 ROS runtime CI 证据。
 - 之前 `AMENT_TRACE_SETUP_FILES` 的 strict Bash 环境变量错误已通过加载 ROS setup 时暂时关闭 nounset 修复。
 - 179 tests passed 只证明当前 CI 单元测试，不代表 M1 Gate 已通过。
 - 当前没有真实机器人传感器、定位、运动或现场导航验收证据。
@@ -195,7 +196,7 @@ CI记录：
 | M1-004 | 修正 headless NavigateToPose 目标与场景，使其能重复到达 | P0 | 已完成 | M1-003 | CI 51289967687：三个连续目标均独立返回 SUCCEEDED，4 packages build、181 tests 全通过 |
 | M1-005 | 增加 NavigateToPose cancel 测试 | P0 | 已完成 | M1-004 | CI 51290945523：确认在途运动、cancel acknowledged、result CANCELED、取消后 10 个连续零速度 Odometry 样本 |
 | M1-006 | 增加目标超时、Nav2节点退出和恢复失败测试 | P0 | 已完成 | M1-005 | CI 51325813366：应用层 deadline、controller_server 退出、专用 BT recovery 分支执行后失败均通过，Action 终态与 10 个零速样本得到验证 |
-| M1-007 | 增加 stale Odometry、stale Scan、TF 丢失、frame错误和 NaN/Inf 故障注入 | P0 | 进行中 | Diagnostics monitor | 故障被识别为 STALE/INVALID，记录原因 |
+| M1-007 | 增加 stale Odometry、stale Scan、TF 丢失、frame错误和 NaN/Inf 故障注入 | P0 | 已完成 | Diagnostics monitor | CI 51328658676：上述输入故障均被识别为预期 STALE/INVALID，诊断恢复可回到 FRESH |
 | M1-008 | 将 Input Health 状态接入 Mock-only Motion Safety Gate 原型 | P0 | 待开始 | M1-007 | 输入失效时 Gate 拒绝 Mock 运动命令 |
 | M1-009 | 为 Action Gateway、Command Coordinator、Arbiter 增加 ROS wrapper | P0 | 待开始 | Safety Core 已迁移 | ROS 请求经过已测试的纯逻辑核心 |
 | M1-010 | 审计完整 cmd_vel remap 和命令流 | P0 | 进行中 | M1-009 | Nav2→Coordinator→Smoother→Collision Monitor→Mock Gate→Mock Sink 单一链路 |
@@ -354,7 +355,7 @@ CI记录：
 | 四足运动学与 Nav2 运动模型不完全匹配 | 路径可达但本体无法执行 | 与厂商确认侧移/转弯/速度包络，必要时自定义接口 | 待确认 |
 | 厂商控制状态机和 E-stop 未确认 | 运动控制风险 | 只读优先，运动 sink 默认关闭 | 阻断真实运动 |
 | 旧仓库缺少根 LICENSE | 代码再分发风险 | 确认权属并建立许可证/NOTICE清单 | 待处理 |
-| Mock runtime 故障覆盖尚未完成 | 基础导航、cancel、deadline、专用 BT recovery 失败和 controller_server 退出已通过；输入故障注入和 Mock-only Safety Gate 尚未通过 | 完成 M1-007 隔离 namespace 诊断注入，再接入 Motion Safety Gate | M1 阶段进行中 |
+| Mock runtime 故障覆盖尚未完成 | 基础导航、cancel、deadline、专用 BT recovery 失败、controller_server 退出和 M1-007 输入故障注入已通过；Mock-only Safety Gate 尚未通过 | 将只读 Input Health 接入 Mock-only Motion Safety Gate，验证异常时 Mock sink 收到持续零速度 | M1 阶段进行中 |
 | 本地 ROS 2 桌面/VM 未留存运行证据 | 不能只依赖 CI | 在目标 Jazzy 环境复验并归档 | 未验证 |
 
 ---
@@ -372,8 +373,9 @@ CI记录：
 7. **M1-006 节点退出子项已通过 CI 51322773375：** `scripts/test_nav2_node_exit_mock.py` 在观测到 Mock 底盘运动后终止 `controller_server`；进程确实退出，NavigateToPose 返回 `ABORTED`，Mock 底盘连续 10 个 Odometry 样本为零速度。
 8. **M1-006 恢复失败测试第一次尝试未通过（CI 51324609629）：** 地图外目标最终虽返回 `ABORTED`，但 `number_of_recoveries=0`，未能证明 BT recovery 分支真正执行；不得将该次测试记为通过。
 9. **M1-006 已完成（CI 51325813366）：** deadline、`controller_server` 进程退出和专用 BT recovery 分支失败三个子项均验证通过。Recovery 测试使用独立的 `mock_recovery_failure.xml`，主节点 `AlwaysFailure`，恢复子树执行 `Wait(0.35s)` 后 `AlwaysFailure`；Action 返回 `ABORTED`，测试确认 Wait 确实执行、feedback 有更新，并观察到 10 个连续零速度样本。它只验证确定性故障路径，不表示默认现场 BT 的全部恢复行为已覆盖。
-10. **当前执行 M1-007：** 新增 ROS 端到端诊断故障注入，单独启动只读 `navigation_input_monitor` 并使用隔离 topic/TF namespace；覆盖缺失 TF、TF 过期、Odometry/Scan 时间戳过期、接收超时、frame 错误、Odometry NaN/Inf 和 LaserScan NaN/-Inf。测试只发布合成传感器/TF，必须核对每项 DiagnosticStatus 的 state/reason，且不接触 Nav2 的真实或 Mock 运动命令链。
-11. 随后将 Input Health 状态接入 Mock-only Motion Safety Gate，验证输入异常时 Gate 阻断 Mock sink；再继续 ROS wrappers、cmd_vel 唯一链路审计和 PointCloud2/Livox 合同。
-12. 完成 M1 Gate 评审；只有 M1 全部 P0 通过后，才启动真实硬件/传感器资料冻结和 M2。
+10. **M1-007 已完成（CI 51328658676）：** 独立 ROS 端到端注入覆盖缺失/过期 TF、Odometry/Scan header stamp 过期、接收超时、错误 frame、Odometry NaN/Inf、LaserScan NaN/-Inf；逐项核对 `DiagnosticStatus.state/reason`，并确认恢复后 summary 回到 FRESH。测试使用合成输入和隔离 topic/TF namespace，不接触 Nav2 命令链。
+11. **当前执行 M1-008：** 实现 ROS-independent Mock Motion Safety Gate core 和只读 ROS wrapper；Gate 位于 Collision Monitor 输出与 Mock Simulator 输入之间。仅当 odometry、laser_scan、map→odom、odom→base_link 和 summary 五项诊断均 FRESH/OK，且诊断消息未超时、命令新鲜有效时才放行；任何缺失/无效/过期输入都清空命令缓存并持续向 Mock sink 发布零速度。增加单测和隔离 namespace runtime test，验证输入断流/异常后停止、恢复后必须收到新命令才允许再次输出。
+12. 随后完成 ROS wrappers、cmd_vel 唯一链路审计和 PointCloud2/Livox 合同；Gate 仍然仅用于 software Mock，不得将其解释为真实硬件安全保护。
+13. 完成 M1 Gate 评审；只有 M1 全部 P0 通过后，才启动真实硬件/传感器资料冻结和 M2。
 
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人，不得因 CI build/test 通过就宣称 MVP 完成。
