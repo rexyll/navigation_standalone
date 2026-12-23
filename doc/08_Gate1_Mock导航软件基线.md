@@ -138,10 +138,19 @@ RViz 中使用 Nav2 Goal/2D Goal Pose 工具设置目标点。Mock 初始位姿�
 ros2 topic list
 ros2 topic echo /odom
 ros2 topic echo /scan
+ros2 topic echo /diagnostics/navigation_input
 ros2 topic echo /mock/cmd_vel
 ros2 action list
 ros2 run tf2_tools view_frames
 ```
+
+可在已构建的 ROS 2 Jazzy 工作区中执行自动化无头冒烟测试（会启动 Mock 栈并向模拟器发送导航目标）：
+
+```bash
+bash scripts/smoke_test_mock_nav2.sh
+```
+
+该脚本只对 Mock Simulator 发送目标；不会连接真实机器狗。
 
 重点观察：
 - `/map`；
@@ -171,10 +180,9 @@ ros2 run tf2_tools view_frames
 
 ### 尚未验证
 
-- 当前工作流是否成功构建所有包；
-- Nav2 生命周期节点是否全部成功激活；
+- 当前最新工作流是否成功完成 runtime smoke test；
 - RViz 配置是否在实际桌面环境正常显示；
-- Nav2 的实际 action 目标是否可走到终点；
+- 手动在目标 ROS 2 Jazzy VM/桌面重复运行导航目标；
 - 障碍物绕行是否在当前模拟地图中稳定；
 - 取消目标时命令链是否立即归零；
 - 该软件闭环尚未在本地 ROS 2 Jazzy 环境实际运行。
@@ -196,9 +204,9 @@ ros2 run tf2_tools view_frames
 
 ## 7. 下一步 Gate 1 工作
 
-1. 确认 CI build/test 通过；
+1. 确认 CI build/test/runtime smoke 全部通过；
 2. 在 ROS 2 Jazzy 环境启动 Mock Bringup 并提交运行日志；
-3. 完成 NavigateToPose 到达、失败、取消和障碍绕行集成测试；
+3. 完成 NavigateToPose 取消、失败和 input stale 故障注入测试；
 4. 将已迁移的 Action Gateway/Command Coordinator/Arbiter纯逻辑核心接入 ROS wrappers；
 5. 将输入诊断扩展到 PointCloud2/Livox CustomMsg；
 6. 建立更严格的 Topic/TF contract test；
