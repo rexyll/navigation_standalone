@@ -8,8 +8,6 @@ No physical robot sink is connected.
 
 import os
 from pathlib import Path
-import signal
-import subprocess
 import sys
 import time
 
@@ -66,11 +64,6 @@ class Nav2GatewayBridgeIntegrationTest(Node):
         self._zero_velocity_streak = 0
         self._odom_motion_seen = False
         self._launch_process = None
-        self._log_handle = None
-        self._log_path = (
-            Path(os.environ.get("RUNNER_TEMP", "/tmp"))
-            / "nav2-gateway-bridge-runtime.log"
-        )
         self.create_subscription(
             String,
             STATE_TOPIC,
@@ -132,19 +125,10 @@ class Nav2GatewayBridgeIntegrationTest(Node):
                 self._zero_velocity_streak = 0
 
     def _start_launch(self):
-        command = [
-            "ros2",
-            "launch",
-            "navigation_standalone_bringup",
-            "mock_nav2_with_gateway.launch.py",
-        ]
-        self._log_handle = self._log_path.open("w")
-        self._launch_process = subprocess.Popen(
-            command,
-            stdout=self._log_handle,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-            env=os.environ.copy(),
+        """Attach to the already-running default Mock Nav2 bringup."""
+        self.get_logger().info(
+            "Attaching to the default smoke-test Nav2/Gateway bringup; "
+            "this test does not launch or own a second Nav2 process."
         )
 
     def _spin_until(self, predicate, description, timeout_sec=10.0):
@@ -155,8 +139,8 @@ class Nav2GatewayBridgeIntegrationTest(Node):
                 and self._launch_process.poll() is not None
             ):
                 raise RuntimeError(
-                    "mock_nav2_with_gateway.launch.py exited with code "
-                    f"{self._launch_process.returncode}; see {self._log_path}"
+                    "The parent default Mock Nav2 launch exited with code "
+                    f"{self._launch_process.returncode}"
                 )
             rclpy.spin_once(self, timeout_sec=0.05)
             if predicate():
@@ -463,26 +447,18 @@ class Nav2GatewayBridgeIntegrationTest(Node):
                 except subprocess.TimeoutExpired:
                     self._launch_process.kill()
                     self._launch_process.wait(timeout=2.0)
-            if self._log_handle is not None:
-                self._log_handle.close()
-                self._log_handle = None
-
     def dump_log(self):
-        if self._log_path.exists():
-            print(
-                "===== Nav2 Gateway bridge launch log =====",
-                file=sys.stderr,
-            )
-            print(
-                self._log_path.read_text(errors="replace")[-18000:],
-                file=sys.stderr,
-            )
+        print(
+            "The default Nav2 launch log is owned by the parent smoke-test "
+            "harness and is printed by smoke_test_mock_nav2.sh on failure.",
+            file=sys.stderr,
+        )
 
 
 def main():
-    # Keep this full combined Nav2 stack isolated from the long-running
-    # default-domain smoke stack.
-    os.environ["ROS_DOMAIN_ID"] = "85"
+    # Attach to the default Mock Nav2/Gateway stack started by the parent
+    # smoke-test harness after it verifies lifecycle and graph readiness.
+    os.environ["ROS_DOMAIN_ID"] = "84"
     rclpy.init()
     node = Nav2GatewayBridgeIntegrationTest()
     try:
