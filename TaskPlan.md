@@ -52,16 +52,27 @@
 - [x] 写入配套软件/交互设计、MVP任务验收计划、商业化/人形扩展和参考决策。
 - [x] 建立本任务台账。
 
-## G1 下一步具体任务
+## G1 已提交工作
 
-1. 创建 ROS 2 workspace：`src/`、`config/`、`launch/`、`test/`。
-2. 选择 Ubuntu/ROS 2版本并在 CI 中锁定容器镜像。
-3. 迁移 Mock Nav2 bringup、Mock simulator、Mock map和RViz配置。
-4. 迁移 Action Gateway纯逻辑和测试。
-5. 迁移 Command Coordinator/Arbiter纯逻辑和测试。
-6. 迁移 Input Contract Monitor和测试。
-7. 建立无真实设备的 clean build + colcon test CI。
-8. 写 Mock运行手册和故障注入测试手册。
+- [x] 创建 ROS 2 source workspace package 结构。
+- [x] 锁定 ROS 2 Jazzy / Ubuntu 24.04 CI 容器。
+- [x] 新建 Mock robot description fixture、Mock Base Simulator、Mock地图、Nav2参数和RViz配置。
+- [x] 新建 Mock Nav2 launch 和 Nav2 Velocity Smoother / Collision Monitor remap。
+- [x] 迁移 ROS-independent Action Gateway、Command Coordinator、Protocol、Lease 和 CmdVel Arbiter cores。
+- [x] 迁移上述安全核心的六组 regression test 文件。
+- [x] 迁移 Odometry/LaserScan/TF 输入合同 core、只读 ROS monitor 和测试。
+- [x] 在 Mock bringup 中启动 `/diagnostics/navigation_input`。
+- [x] 建立 Gate 1、命令安全核心和输入诊断迁移文档。
+
+## G1 下一步任务
+
+1. 完成 ROS 2 Jazzy GitHub Actions clean build + colcon test，并修复依赖/测试问题。
+2. 在真实 ROS 2 Jazzy VM/桌面执行 Mock bringup，验证 lifecycle、TF、map、costmap、Nav2 action。
+3. 实测 NavigateToPose 到达、障碍绕行、cancel、命令超时和 input stale 行为。
+4. 将 Action Gateway、Command Coordinator、Arbiter ROS wrappers 接入新包，仍保持 Mock motion sink。
+5. 将诊断状态接入受控的 Motion Safety Gate 原型；该 Gate 只管理 Mock命令，不接实体本体。
+6. 扩展 PointCloud2/Livox CustomMsg 输入合同。
+7. Gate 1 通过后再开始真实传感器和定位接入。
 
 ## 当前明确未完成
 
