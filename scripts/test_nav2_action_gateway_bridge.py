@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """End-to-end Nav2 NavigateToPose -> Gateway -> Coordinator bridge test.
 
-Runs the combined Mock Nav2 + wrapper stack in an isolated ROS domain. The
-Command Authority mirrors Nav2's /cmd_vel_nav commands to
-/navigation/cmd_vel/authorized, but that topic is NOT connected to the Mock
-base. The Mock's only active motion path remains Collision Monitor -> Mock
-Motion Safety Gate -> /mock/cmd_vel.
+Runs the default Mock Nav2 bringup in an isolated ROS domain with the full
+Nav2 -> Collision Monitor -> Command Authority -> Motion Safety Gate path.
+No physical robot sink is connected.
 """
 
 import os
@@ -26,7 +24,7 @@ from rclpy.action import ActionClient
 from rclpy.node import Node
 
 
-ACTION_NAME = "/navigation/gated_navigate_to_pose"
+ACTION_NAME = "/navigate_to_pose"
 STATE_TOPIC = "/navigation/action_gateway/state"
 PROTOCOL_TOPIC = "/navigation/coordinator/protocol"
 AUTHORIZED_TOPIC = "/navigation/cmd_vel/authorized"

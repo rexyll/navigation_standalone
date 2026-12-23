@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Runtime probe for the Nav2 -> Mock Safety Gate -> Mock simulator chain.
+"""Read-only graph audit for the complete software-only Mock velocity chain.
 
-The test publishes only to the Gate input topic, never to /mock/cmd_vel.
-A brief bounded command is used to prove that the Gate is healthy, is the
-single publisher of the Mock sink, and that the simulator receives its output.
+No velocity is published by this probe. Actual motion is verified by the
+Gateway-proxied NavigateToPose goals that run immediately afterwards.
 """
 
 import math
@@ -12,18 +11,18 @@ import time
 
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray
-from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 
 
-COMMAND_INPUT = "/mock/cmd_vel_collision"
-MOCK_OUTPUT = "/mock/cmd_vel"
 GATE_STATUS = "/diagnostics/mock_motion_safety_gate"
+AUTHORIZED_TOPIC = "/navigation/cmd_vel/authorized"
+MOCK_OUTPUT = "/mock/cmd_vel"
 COMMAND_TOPICS = (
     "/cmd_vel_nav",
     "/mock/cmd_vel_smoothed",
-    COMMAND_INPUT,
+    "/mock/cmd_vel_collision",
+    AUTHORIZED_TOPIC,
     MOCK_OUTPUT,
 )
 
@@ -31,27 +30,20 @@ COMMAND_TOPICS = (
 class MockCommandPathProbe(Node):
     def __init__(self):
         super().__init__("mock_command_path_probe")
-        self._command_pub = self.create_publisher(Twist, COMMAND_INPUT, 10)
-        self._odom_sub = self.create_subscription(
-            Odometry, "/odom", self._on_odom, 10
-        )
-        self._gate_sub = self.create_subscription(
+        self.create_subscription(Odometry, "/odom", self._on_odom, 10)
+        self.create_subscription(
             DiagnosticArray, GATE_STATUS, self._on_gate_status, 10
         )
         self._latest_odom_x = None
         self._latest_gate = {}
-        self._start_x = None
-        self._phase = "wait_health"
-        self._phase_started = time.monotonic()
-        self._pulse_duration_sec = 0.40
-        self._stop_started = None
+        self._graph = {}
+        self._authorized_publishers = []
+        self._mock_publishers = []
+        self._wait_started = None
+        self._stable_samples = 0
         self._finished = False
         self._failure = None
-        self._graph = {}
-        self._sink_publishers = []
-        self._graph_wait_started = None
-        self._graph_stable_samples = 0
-        self._timer = self.create_timer(0.05, self._tick)
+        self.create_timer(0.05, self._tick)
 
     def _on_odom(self, message):
         value = message.pose.pose.position.x
@@ -59,136 +51,95 @@ class MockCommandPathProbe(Node):
             self._latest_odom_x = value
 
     def _on_gate_status(self, message):
-        if not message.status:
-            return
-        status = message.status[0]
-        values = {item.key: item.value for item in status.values}
-        self._latest_gate = {
-            "health_ok": values.get("health_ok") == "true",
-            "command_fresh": values.get("command_fresh") == "true",
-            "enabled": values.get("enabled") == "true",
-            "reason": values.get("reason", status.message),
-            "level": status.level,
-        }
-
-    def _topic_graph(self):
-        result = {}
-        for topic in COMMAND_TOPICS:
-            result[topic] = {
-                "publishers": self.count_publishers(topic),
-                "subscribers": self.count_subscribers(topic),
+        for status in message.status:
+            if status.name != "mock_motion_safety_gate":
+                continue
+            values = {item.key: item.value for item in status.values}
+            self._latest_gate = {
+                "health_ok": values.get("health_ok") == "true",
+                "reason": values.get("reason", status.message),
+                "level": status.level,
             }
-        endpoints = self.get_publishers_info_by_topic(MOCK_OUTPUT)
-        self._sink_publishers = sorted(
+
+    @staticmethod
+    def _endpoint_names(endpoints):
+        return sorted(
             f"{info.node_namespace.rstrip('/')}/{info.node_name}"
             for info in endpoints
         )
-        return result
 
-    def _publish(self, linear_x):
-        message = Twist()
-        message.linear.x = linear_x
-        self._command_pub.publish(message)
+    def _read_graph(self):
+        graph = {}
+        for topic in COMMAND_TOPICS:
+            graph[topic] = {
+                "publishers": self.count_publishers(topic),
+                "subscribers": self.count_subscribers(topic),
+            }
+        self._authorized_publishers = self._endpoint_names(
+            self.get_publishers_info_by_topic(AUTHORIZED_TOPIC)
+        )
+        self._mock_publishers = self._endpoint_names(
+            self.get_publishers_info_by_topic(MOCK_OUTPUT)
+        )
+        return graph
 
     def _fail(self, reason):
-        self._publish(0.0)
         self._failure = reason
         self._finished = True
 
     def _tick(self):
-        if self._finished:
+        if self._finished or self._latest_odom_x is None:
             return
-
         now = time.monotonic()
-        elapsed = now - self._phase_started
+        if self._wait_started is None:
+            self._wait_started = now
+        self._graph = self._read_graph()
 
-        if self._phase == "wait_health":
-            if self._latest_odom_x is None:
-                return
-            self._graph = self._topic_graph()
-            if self._latest_gate.get("health_ok") is True:
-                if self._graph_wait_started is None:
-                    self._graph_wait_started = now
-                missing = [
-                    topic
-                    for topic, counts in self._graph.items()
-                    if counts["publishers"] < 1 or counts["subscribers"] < 1
-                ]
-                if missing:
-                    self._graph_stable_samples = 0
-                    if now - self._graph_wait_started > 6.0:
-                        self._fail(
-                            "command path graph did not converge within 6s; "
-                            f"missing={missing}; graph={self._graph}"
-                        )
-                    return
-
-                # ROS 2 discovery is asynchronous. Require the complete graph
-                # to be visible on several consecutive samples before using it.
-                self._graph_stable_samples += 1
-                if self._graph_stable_samples < 3:
-                    return
-
-                if self._sink_publishers != ["/mock_motion_safety_gate"]:
-                    self._fail(
-                        "Mock sink must have exactly one publisher "
-                        "'/mock_motion_safety_gate'; actual="
-                        f"{self._sink_publishers}"
-                    )
-                    return
-                self._start_x = self._latest_odom_x
-                self._phase = "pulse"
-                self._phase_started = now
-                print(
-                    "Gate health FRESH; command graph stable for "
-                    f"{self._graph_stable_samples} samples="
-                    f"{self._graph}; /mock/cmd_vel publishers="
-                    f"{self._sink_publishers}"
-                )
-            elif elapsed > 8.0:
+        if self._latest_gate.get("health_ok") is not True:
+            if now - self._wait_started > 8.0:
                 self._fail(
-                    "Gate did not report healthy Input Health within 8s; "
+                    "Motion Safety Gate did not report healthy Input Health; "
                     f"gate={self._latest_gate}; graph={self._graph}"
                 )
             return
 
-        if self._phase == "pulse":
-            self._publish(0.12)
-            if elapsed >= self._pulse_duration_sec:
-                self._publish(0.0)
-                self._phase = "verify_motion"
-                self._phase_started = now
-            return
-
-        if self._phase == "verify_motion":
-            self._publish(0.0)
-            delta = self._latest_odom_x - self._start_x
-            if delta >= 0.015:
-                self._phase = "verify_stop"
-                self._phase_started = now
-                self._stop_started = now
-                print(
-                    f"Mock sink movement observed: odom x delta={delta:.4f}m"
-                )
-            elif elapsed > 2.0:
+        missing = [
+            topic for topic, counts in self._graph.items()
+            if counts["publishers"] < 1 or counts["subscribers"] < 1
+        ]
+        if missing:
+            self._stable_samples = 0
+            if now - self._wait_started > 8.0:
                 self._fail(
-                    "Gate did not move the Mock simulator after a valid "
-                    f"0.12m/s pulse; odom_delta={delta:.4f}m; "
-                    f"gate={self._latest_gate}; graph={self._graph}; "
-                    f"sink_publishers={self._sink_publishers}"
+                    "command graph did not converge within 8s; "
+                    f"missing={missing}; graph={self._graph}"
                 )
             return
 
-        if self._phase == "verify_stop":
-            self._publish(0.0)
-            if elapsed >= 0.25:
-                self._finished = True
-                print(
-                    "Mock command path probe passed: Gate health was fresh, "
-                    "all expected topic endpoints existed, /mock/cmd_vel had "
-                    "only the Gate as publisher, the Gate pulse moved the Mock "
-                    "simulator, and zero command was restored."
-                )
+        self._stable_samples += 1
+        if self._stable_samples < 3:
+            return
+
+        if self._authorized_publishers != ["/cmd_vel_authority"]:
+            self._fail(
+                "authorized Twist must have one publisher /cmd_vel_authority; "
+                f"actual={self._authorized_publishers}"
+            )
+            return
+        if self._mock_publishers != ["/mock_motion_safety_gate"]:
+            self._fail(
+                "Mock sink must have one publisher /mock_motion_safety_gate; "
+                f"actual={self._mock_publishers}"
+            )
+            return
+
+        self._finished = True
+        print(
+            "Mock command path graph audit passed: five velocity topics had "
+            f"publisher/subscriber endpoints stable for {self._stable_samples} "
+            f"samples; authorized publisher={self._authorized_publishers}; "
+            f"Mock sink publisher={self._mock_publishers}. No command injected."
+        )
 
     def run(self):
         deadline = time.monotonic() + 20.0
@@ -196,10 +147,9 @@ class MockCommandPathProbe(Node):
             rclpy.spin_once(self, timeout_sec=0.05)
         if not self._finished:
             self._fail(
-                f"probe timed out in phase={self._phase}; "
-                f"gate={self._latest_gate}; graph={self._graph}"
+                f"command graph audit timed out; gate={self._latest_gate}; "
+                f"graph={self._graph}"
             )
-        self._publish(0.0)
         if self._failure:
             raise RuntimeError(self._failure)
 
@@ -210,10 +160,9 @@ def main():
     try:
         node.run()
     except Exception as exc:
-        print(f"Mock command path probe failed: {exc}", file=sys.stderr)
+        print(f"Mock command path graph audit failed: {exc}", file=sys.stderr)
         return 1
     finally:
-        node._publish(0.0)
         node.destroy_node()
         rclpy.try_shutdown()
     return 0

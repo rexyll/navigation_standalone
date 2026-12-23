@@ -29,6 +29,9 @@ def generate_launch_description():
             "navigation_nodes.launch.py",
         ]
     )
+    safety_wrappers_launch = PathJoinSubstitution(
+        [bringup_share, "launch", "safety_core_wrappers.launch.py"]
+    )
     params_file = PathJoinSubstitution(
         [bringup_share, "config", "nav2", "mock_nav2_params.yaml"]
     )
@@ -144,11 +147,35 @@ def generate_launch_description():
                     {
                         "diagnostics_topic": "/diagnostics/navigation_input",
                         "gate_diagnostics_topic": "/diagnostics/mock_motion_safety_gate",
-                        "command_input_topic": "/mock/cmd_vel_collision",
+                        "command_input_topic": "/navigation/cmd_vel/authorized",
                         "command_output_topic": "/mock/cmd_vel",
                         "diagnostics_timeout_sec": 0.5,
                         "command_timeout_sec": 0.25,
                         "publish_rate_hz": 20.0,
+                    }
+                ],
+            ),
+            # Full software-only command path:
+            # Nav2 -> smoother -> Collision Monitor -> Command Authority
+            # -> Mock-only Motion Safety Gate -> synthetic Mock simulator.
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(safety_wrappers_launch),
+                launch_arguments={
+                    "nav_command_topic": "/mock/cmd_vel_collision",
+                }.items(),
+            ),
+            Node(
+                package="navigation_standalone_bringup",
+                executable="navigate_to_pose_gateway_bridge.py",
+                name="navigate_to_pose_gateway_bridge",
+                output="screen",
+                parameters=[
+                    {
+                        "public_action_name": "/navigate_to_pose",
+                        "nav2_action_name": "/navigation/nav2/navigate_to_pose",
+                        "gateway_response_timeout_sec": 2.0,
+                        "protocol_timeout_sec": 5.0,
+                        "nav2_server_timeout_sec": 20.0,
                     }
                 ],
             ),

@@ -18,6 +18,12 @@ def generate_launch_description():
     log_level = LaunchConfiguration("log_level")
 
     remappings = [("/tf", "tf"), ("/tf_static", "tf_static")]
+    # The public NavigateToPose endpoint is owned by the Gateway proxy.
+    # Keep the native Nav2 BT action server on an internal endpoint.
+    bt_navigator_remappings = remappings + [
+        ("/navigate_to_pose", "/navigation/nav2/navigate_to_pose"),
+        ("/navigate_through_poses", "/navigation/nav2/navigate_through_poses"),
+    ]
     lifecycle_nodes = [
         "controller_server",
         "smoother_server",
@@ -75,7 +81,7 @@ def generate_launch_description():
                 output="screen",
                 parameters=[params_file],
                 arguments=["--ros-args", "--log-level", log_level],
-                remappings=remappings,
+                remappings=bt_navigator_remappings,
             ),
             Node(
                 package="nav2_waypoint_follower",

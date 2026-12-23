@@ -354,6 +354,8 @@ class SafetyCoreWrapperIntegrationTest(Node):
 
 
 def main():
+    # Run independently of the default Mock Nav2 stack in ROS domain 86.
+    os.environ["ROS_DOMAIN_ID"] = "86"
     rclpy.init()
     node = SafetyCoreWrapperIntegrationTest()
     try:
