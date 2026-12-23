@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="1" name="InjectedRecoveryFailure">
+      <AlwaysFailure name="InjectedPrimaryFailure"/>
+      <Sequence name="InjectedRecoveryActionFailure">
+        <Wait wait_duration="0.35"/>
+        <AlwaysFailure name="InjectedRecoveryFailure"/>
+      </Sequence>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

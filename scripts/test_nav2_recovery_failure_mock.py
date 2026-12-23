@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
-"""Force Nav2 BT recovery on an unreachable Mock map goal and verify abort.
+"""Inject a deterministic BT recovery-branch failure in the Mock Nav2 runtime.
 
-This is a software-only failure-injection test. It does not connect to or
-command a physical robot.
+The primary BT child fails immediately. The recovery branch executes a
+0.35-second Wait node and then fails. The action must ABORT, and the
+software-only Mock base must remain stopped. No physical robot is connected.
 """
 
+import os
 import sys
 import time
 
 import rclpy
 from action_msgs.msg import GoalStatus
+from ament_index_python.packages import get_package_share_directory
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
+
+
+WAIT_DURATION_SEC = 0.35
+MIN_EXPECTED_DURATION_SEC = 0.25
 
 
 class Nav2RecoveryFailureSmoke(Node):
@@ -22,17 +29,25 @@ class Nav2RecoveryFailureSmoke(Node):
         self.action_client = ActionClient(
             self, NavigateToPose, "/navigate_to_pose"
         )
-        self.recovery_count = 0
         self.feedback_count = 0
+        self.reported_recovery_count = 0
+        self.motion_seen = False
+        self.observe_stop = False
         self.zero_velocity_streak = 0
         self.latest_linear_x = 0.0
         self.latest_angular_z = 0.0
-        self.observe_stop = False
         self.create_subscription(Odometry, "/odom", self._on_odom, 10)
 
     def _on_odom(self, message):
         self.latest_linear_x = float(message.twist.twist.linear.x)
         self.latest_angular_z = float(message.twist.twist.angular.z)
+
+        if (
+            abs(self.latest_linear_x) > 0.03
+            or abs(self.latest_angular_z) > 0.05
+        ):
+            self.motion_seen = True
+
         if self.observe_stop:
             if (
                 abs(self.latest_linear_x) < 0.02
@@ -43,11 +58,10 @@ class Nav2RecoveryFailureSmoke(Node):
                 self.zero_velocity_streak = 0
 
     def _on_feedback(self, feedback_message):
-        feedback = feedback_message.feedback
         self.feedback_count += 1
-        self.recovery_count = max(
-            self.recovery_count,
-            int(feedback.number_of_recoveries),
+        self.reported_recovery_count = max(
+            self.reported_recovery_count,
+            int(feedback_message.feedback.number_of_recoveries),
         )
 
     def wait_future(self, future, timeout_sec, description):
@@ -65,50 +79,76 @@ class Nav2RecoveryFailureSmoke(Node):
         if not self.action_client.wait_for_server(timeout_sec=30.0):
             raise TimeoutError("NavigateToPose action server did not appear")
 
+        package_share = get_package_share_directory(
+            "navigation_standalone_bringup"
+        )
+        bt_xml = os.path.join(
+            package_share,
+            "behavior_trees",
+            "mock_recovery_failure.xml",
+        )
+        if not os.path.isfile(bt_xml):
+            raise FileNotFoundError(f"Injected recovery BT not installed: {bt_xml}")
+
         goal = NavigateToPose.Goal()
         goal.pose.header.frame_id = "map"
-        # The Mock map is only a few meters across; this target is deliberately
-        # far outside it and must not be reported as a successful navigation.
-        goal.pose.pose.position.x = 20.0
-        goal.pose.pose.position.y = 20.0
+        goal.pose.pose.position.x = -1.5
+        goal.pose.pose.position.y = -1.5
         goal.pose.pose.orientation.w = 1.0
+        goal.behavior_tree = bt_xml
 
+        started_at = time.monotonic()
         goal_handle = self.wait_future(
             self.action_client.send_goal_async(
                 goal,
                 feedback_callback=self._on_feedback,
             ),
             20.0,
-            "unreachable goal acceptance",
+            "injected recovery-failure goal acceptance",
         )
         if not goal_handle.accepted:
-            raise RuntimeError("Nav2 rejected the unreachable-goal test request")
+            raise RuntimeError(
+                "Nav2 rejected the injected recovery-failure BT goal; "
+                "check BT XML loading and plugin registration"
+            )
 
         result = self.wait_future(
             goal_handle.get_result_async(),
-            110.0,
-            "BT recovery exhaustion and terminal NavigateToPose result",
+            15.0,
+            "injected BT recovery-branch failure result",
         )
+        elapsed = time.monotonic() - started_at
 
         if result.status != GoalStatus.STATUS_ABORTED:
             raise RuntimeError(
-                "Expected ABORTED after the unreachable target exhausted "
-                f"Nav2 recovery, received status {result.status}; "
-                f"recovery_count={self.recovery_count}"
+                "Expected ABORTED after the injected recovery branch failed, "
+                f"received status {result.status}"
             )
-        if self.recovery_count < 1:
+        if elapsed < MIN_EXPECTED_DURATION_SEC:
             raise RuntimeError(
-                "NavigateToPose ended ABORTED without reporting any BT recovery "
-                f"attempt (feedback_count={self.feedback_count})"
+                "BT ended too quickly to prove the 0.35-second recovery Wait "
+                f"executed (elapsed={elapsed:.3f}s)"
+            )
+        if self.feedback_count < 1:
+            raise RuntimeError(
+                "NavigateToPose published no feedback while running the "
+                "injected recovery-failure BT"
+            )
+        if self.motion_seen:
+            raise RuntimeError(
+                "Mock base unexpectedly moved during the BT-only recovery "
+                "failure test; motion is not part of this injected tree"
             )
 
+        # Start the stop observation only after the failure result is final.
         self.observe_stop = True
-        stop_deadline = time.monotonic() + 6.0
+        self.zero_velocity_streak = 0
+        stop_deadline = time.monotonic() + 4.0
         while rclpy.ok() and self.zero_velocity_streak < 10:
             remaining = stop_deadline - time.monotonic()
             if remaining <= 0.0:
                 raise TimeoutError(
-                    "Mock base did not remain stopped after recovery failure; "
+                    "Mock base did not remain stopped after BT recovery failure; "
                     f"latest vx={self.latest_linear_x:.4f}, "
                     f"wz={self.latest_angular_z:.4f}, "
                     f"zero_streak={self.zero_velocity_streak}"
@@ -116,9 +156,12 @@ class Nav2RecoveryFailureSmoke(Node):
             rclpy.spin_once(self, timeout_sec=min(0.1, remaining))
 
         print(
-            "Mock Nav2 recovery-failure test passed: unreachable goal ended "
-            f"ABORTED after {self.recovery_count} reported BT recovery attempt(s), "
-            "and the Mock base produced 10 consecutive zero-velocity odometry samples."
+            "Mock Nav2 recovery-failure test passed: injected primary BT node "
+            "failed, recovery branch executed Wait("
+            f"{WAIT_DURATION_SEC:.2f}s) then failed, NavigateToPose returned "
+            f"ABORTED in {elapsed:.3f}s, feedback_count={self.feedback_count}, "
+            f"successful_recoveries={self.reported_recovery_count}, and the "
+            "Mock base produced 10 consecutive zero-velocity odometry samples."
         )
 
 

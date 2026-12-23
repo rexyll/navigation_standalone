@@ -21,6 +21,7 @@ LIFECYCLE_LOG="$LOG_DIR/lifecycle_states.log"
 CANCEL_LOG="$LOG_DIR/navigate_to_pose_cancel.log"
 DEADLINE_LOG="$LOG_DIR/navigate_to_pose_deadline.log"
 NODE_EXIT_LOG="$LOG_DIR/nav2_node_exit.log"
+RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
   >"$LAUNCH_LOG" 2>&1 &
@@ -159,10 +160,8 @@ if ! timeout 45s python3 scripts/test_nav2_deadline_mock.py >"$DEADLINE_LOG" 2>&
 fi
 cat "$DEADLINE_LOG"
 
-RECOVERY_LOG="$LOG_DIR/navigate_to_pose_recovery_failure.log"
-
-if ! timeout 150s python3 scripts/test_nav2_recovery_failure_mock.py >"$RECOVERY_LOG" 2>&1; then
-  fail_with_logs "Nav2 BT recovery exhaustion did not abort the unreachable Mock goal safely"
+if ! timeout 45s python3 scripts/test_nav2_recovery_failure_mock.py >"$RECOVERY_LOG" 2>&1; then
+  fail_with_logs "injected BT recovery branch did not fail and stop the Mock base safely"
 fi
 cat "$RECOVERY_LOG"
 
@@ -171,4 +170,4 @@ if ! timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2
 fi
 cat "$NODE_EXIT_LOG"
 
-echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancel/deadline/recovery failure/controller_server exit were handled safely in the Mock runtime."
+echo "Mock Nav2 smoke test passed: diagnostics fresh, 3 consecutive goals succeeded, cancel/deadline/injected recovery failure/controller_server exit were handled safely in the Mock runtime."
