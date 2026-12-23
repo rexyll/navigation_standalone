@@ -65,10 +65,9 @@ ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=true
 | [MVP实施计划](doc/05_MVP_实施任务与验收计划.md) | 任务顺序、阶段门禁、测试及验收条件 |
 | [扩展路线](doc/06_商业化与人形机器人扩展.md) | 商业版和人形机器人复用边界 |
 | [参考资料与决策](doc/07_参考资料与技术决策.md) | 固定版本、外部资料、风险和待确认事项 |
-| [命令安全核心迁移](doc/09_命令安全核心迁移记录.md) | Action admission、命令仲裁、lease、协议防重放 |
-| [输入健康监控迁移](doc/10_输入健康监控迁移记录.md) | Odometry、LaserScan、TF只读诊断与待扩展项 |
 | [Gate 1 Mock 基线](doc/08_Gate1_Mock导航软件基线.md) | Mock导航软件启动、数据流和验证边界 |
 | [命令安全核心迁移记录](doc/09_命令安全核心迁移记录.md) | 旧仓库安全核心迁移、来源SHA和回归测试 |
+| [输入健康监控迁移记录](doc/10_输入健康监控迁移记录.md) | Odometry、LaserScan、TF只读诊断与待扩展项 |
 
 ## 推荐的第一条可运行链路
 
@@ -97,11 +96,11 @@ LiDAR + IMU + Robot Odometry
 ## 当前优先级
 
 1. 完成 Mock Nav2 clean build/launch/导航验收；
-2. 已迁移 ROS-independent Action Gateway、Command Coordinator、Lease、Protocol 和 Arbiter core，下一步完成 ROS wrapper 与集成测试；
-3. 迁移健康监控并扩展 PointCloud2 输入合同；
-3. 冻结第一台机器狗和传感器方案；
-4. 接通真实 LiDAR 与可信里程计；
-5. 最后才接入厂商运动指令，并在隔离、受控环境中验证。
+2. 将已迁移的安全核心接入 ROS wrappers 并完成集成测试；
+3. 将输入健康监控扩展至 PointCloud2/Livox CustomMsg；
+4. 冻结第一台机器狗和传感器方案；
+5. 接通真实 LiDAR 与可信里程计；
+6. 最后才接入厂商运动指令，并在隔离、受控环境中验证。
 
 ## 研发约束
 
