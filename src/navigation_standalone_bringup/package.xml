@@ -33,6 +33,7 @@
   <exec_depend>rviz2</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>navigation_standalone_description</exec_depend>
+  <exec_depend>navigation_standalone_diagnostics</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-pytest</test_depend>
