@@ -49,6 +49,8 @@ class MockCommandPathProbe(Node):
         self._failure = None
         self._graph = {}
         self._sink_publishers = []
+        self._graph_wait_started = None
+        self._graph_stable_samples = 0
         self._timer = self.create_timer(0.05, self._tick)
 
     def _on_odom(self, message):
@@ -105,17 +107,28 @@ class MockCommandPathProbe(Node):
                 return
             self._graph = self._topic_graph()
             if self._latest_gate.get("health_ok") is True:
+                if self._graph_wait_started is None:
+                    self._graph_wait_started = now
                 missing = [
                     topic
                     for topic, counts in self._graph.items()
                     if counts["publishers"] < 1 or counts["subscribers"] < 1
                 ]
                 if missing:
-                    self._fail(
-                        "expected command path endpoints are missing: "
-                        f"{missing}; graph={self._graph}"
-                    )
+                    self._graph_stable_samples = 0
+                    if now - self._graph_wait_started > 6.0:
+                        self._fail(
+                            "command path graph did not converge within 6s; "
+                            f"missing={missing}; graph={self._graph}"
+                        )
                     return
+
+                # ROS 2 discovery is asynchronous. Require the complete graph
+                # to be visible on several consecutive samples before using it.
+                self._graph_stable_samples += 1
+                if self._graph_stable_samples < 3:
+                    return
+
                 if self._sink_publishers != ["/mock_motion_safety_gate"]:
                     self._fail(
                         "Mock sink must have exactly one publisher "
@@ -127,7 +140,8 @@ class MockCommandPathProbe(Node):
                 self._phase = "pulse"
                 self._phase_started = now
                 print(
-                    "Gate health FRESH; command graph="
+                    "Gate health FRESH; command graph stable for "
+                    f"{self._graph_stable_samples} samples="
                     f"{self._graph}; /mock/cmd_vel publishers="
                     f"{self._sink_publishers}"
                 )
@@ -177,7 +191,7 @@ class MockCommandPathProbe(Node):
                 )
 
     def run(self):
-        deadline = time.monotonic() + 13.0
+        deadline = time.monotonic() + 20.0
         while rclpy.ok() and not self._finished and time.monotonic() < deadline:
             rclpy.spin_once(self, timeout_sec=0.05)
         if not self._finished:

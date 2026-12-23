@@ -155,7 +155,7 @@ send_navigation_goal() {
 }
 
 # Consecutive goals exercise repeated planning, control, and goal completion.
-if ! timeout 20s python3 scripts/test_mock_nav2_gate_command_path.py >"$COMMAND_PATH_LOG" 2>&1; then
+if ! timeout 30s python3 scripts/test_mock_nav2_gate_command_path.py >"$COMMAND_PATH_LOG" 2>&1; then
   fail_with_logs "Mock Safety Gate command path probe failed: topic wiring, single sink publisher, or Mock movement check failed"
 fi
 cat "$COMMAND_PATH_LOG"
