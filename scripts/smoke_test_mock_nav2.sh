@@ -96,15 +96,30 @@ wait_for_action_server
 
 check_lifecycle_state() {
   local node="$1"
-  local state
-  if ! state="$(timeout 8s ros2 lifecycle get "$node" 2>&1)"; then
-    printf "%s: lifecycle query failed: %s\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
-    fail_with_logs "failed to query lifecycle state for $node"
-  fi
-  printf "%s: %s\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
-  if ! grep -qE '^active([[:space:]]|$)' <<<"$state"; then
-    fail_with_logs "$node is not active"
-  fi
+  local state=""
+  local deadline=$((SECONDS + 60))
+
+  # The public Action Gateway starts before Nav2 lifecycle nodes. Finding the
+  # proxy action server therefore does not mean map_server or Nav2 is ready.
+  # Retry discovery and activation instead of treating transient Node not
+  # found / inactive responses as a runtime failure.
+  while (( SECONDS < deadline )); do
+    if ! kill -0 "$LAUNCH_PID" 2>/dev/null; then
+      fail_with_logs "ros2 launch exited while waiting for $node to become active"
+    fi
+
+    if state="$(timeout 3s ros2 lifecycle get "$node" 2>&1)"; then
+      printf "%s: %s\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
+      if grep -qE '^active([[:space:]]|$)' <<<"$state"; then
+        return 0
+      fi
+    else
+      printf "%s: lifecycle service not ready yet: %s\n" "$node" "$state" | tee -a "$LIFECYCLE_LOG"
+    fi
+    sleep 1
+  done
+
+  fail_with_logs "$node did not become active within 60 seconds; last response: $state"
 }
 
 : >"$LIFECYCLE_LOG"
