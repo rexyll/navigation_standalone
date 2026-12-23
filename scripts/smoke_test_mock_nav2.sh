@@ -108,25 +108,34 @@ if [[ "$DIAG_FRESH" != "true" ]]; then
   fail_with_logs "navigation input monitor did not report all inputs fresh"
 fi
 
-GOAL_YAML='{
-  pose: {
-    header: {frame_id: map},
-    pose: {
-      position: {x: 1.50, y: 1.50, z: 0.0},
-      orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}
-    }
-  }
-}'
+send_navigation_goal() {
+  local label="$1"
+  local x="$2"
+  local y="$3"
+  local goal_yaml
 
-if ! timeout 100s ros2 action send_goal --feedback \
-  /navigate_to_pose \
-  nav2_msgs/action/NavigateToPose \
-  "$GOAL_YAML" >"$GOAL_LOG" 2>&1; then
-  fail_with_logs "NavigateToPose command failed or timed out"
-fi
+  GOAL_LOG="$LOG_DIR/navigate_to_pose_${label}.log"
+  goal_yaml="$(printf \
+    '{ pose: { header: {frame_id: map}, pose: { position: {x: %s, y: %s, z: 0.0}, orientation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0} } } }' \
+    "$x" "$y")"
 
-if ! grep -q "Goal finished with status: SUCCEEDED" "$GOAL_LOG"; then
-  fail_with_logs "NavigateToPose did not return SUCCEEDED"
-fi
+  if ! timeout 100s ros2 action send_goal --feedback \
+    /navigate_to_pose \
+    nav2_msgs/action/NavigateToPose \
+    "$goal_yaml" >"$GOAL_LOG" 2>&1; then
+    fail_with_logs "NavigateToPose goal '$label' command failed or timed out"
+  fi
 
-echo "Mock Nav2 smoke test passed: diagnostics fresh and NavigateToPose succeeded."
+  if ! grep -q "Goal finished with status: SUCCEEDED" "$GOAL_LOG"; then
+    fail_with_logs "NavigateToPose goal '$label' did not return SUCCEEDED"
+  fi
+
+  echo "NavigateToPose goal '$label' succeeded at ($x, $y)."
+}
+
+# Consecutive goals exercise repeated planning, control, and goal completion.
+send_navigation_goal north_east 1.50 1.50
+send_navigation_goal south_east 1.50 -1.50
+send_navigation_goal south_west -1.50 -1.50
+
+echo "Mock Nav2 smoke test passed: diagnostics fresh and 3 consecutive NavigateToPose goals succeeded."

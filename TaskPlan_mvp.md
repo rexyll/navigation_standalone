@@ -158,7 +158,7 @@
 | Mock map/RViz | 固定场景地图、Nav2 参数和 RViz 配置 | 仅用于软件测试 |
 | Safety Core | Action Gateway、Command Coordinator、Protocol、Arbiter、Authority、Lease 核心和回归测试 | 纯逻辑，无 ROS wrapper、无厂商 SDK |
 | Diagnostics | Odometry/LaserScan/TF 输入合同 core、只读 monitor 和测试 | 不发布 TF/cmd_vel，不控制真实运动门；PointCloud2/Livox 扩展待做 |
-| Runtime smoke | headless 脚本检查诊断 freshness 与 NavigateToPose | CI 51278085099 已通过单目标导航；正在增加全部关键生命周期节点 active 检查，多目标重复性仍待验证 |
+| Runtime smoke | headless 脚本检查诊断 freshness、Nav2 lifecycle 与 NavigateToPose | CI 51283576278：9 个关键节点全部 active，诊断 fresh，单目标 NavigateToPose 成功；当前扩展连续三目标回归 |
 
 ### 5.2 当前真实 CI 证据
 
@@ -170,6 +170,7 @@
 - 该次 runtime 日志显示 `/scan` 在 Costmap 侧持续出现 TF message-filter 丢弃，Collision Monitor 报 TF extrapolation，最终 `controller_server` 报 `Costmap timed out waiting for update`。根因是 Mock LaserScan 使用独立的“当前时间”戳记，而 `odom→base_link` 动态 TF 只发布到上一个仿真更新时刻，扫描戳记可能领先可用 TF。
 - 本次修复让 Mock LaserScan 复用最近一次已发布 `odom→base_link` TF 的时间戳；在动态 TF 尚未产生前不发布扫描，并新增两项时间戳合同回归测试。该修复完成后仍须由下一轮 ROS 2 Jazzy CI 验证，不能仅凭单测判定运行时通过。
 - CI 运行 51278085099（代码提交 `ef1733aedb37440a7a9c131d40fde21d676ce0c4`）：4 个 package 构建成功；181 项测试全部通过（0 errors、0 failures、0 skipped）；headless Mock Nav2 smoke 报告 `diagnostics fresh and NavigateToPose succeeded`。这证明该 CI 环境下单目标 Mock 导航闭环已成功，但不代表多目标重复性、取消/超时、障碍故障注入、真实传感器或实机运动通过。
+- CI 运行 51283576278：9 个关键节点（Map Server、Controller、Smoother、Planner、Behavior、BT Navigator、Waypoint Follower、Velocity Smoother、Collision Monitor）全部返回 `active`；输入诊断报告 `all_navigation_inputs_fresh`，单目标 NavigateToPose 返回 `SUCCEEDED`；181 项测试全部通过。
 - 之前 `AMENT_TRACE_SETUP_FILES` 的 strict Bash 环境变量错误已通过加载 ROS setup 时暂时关闭 nounset 修复。
 - 179 tests passed 只证明当前 CI 单元测试，不代表 M1 Gate 已通过。
 - 当前没有真实机器人传感器、定位、运动或现场导航验收证据。
@@ -184,8 +185,8 @@ CI记录：
 |---|---|---|---|---|---|
 | M1-001 | 修复 Mock Simulator 与输入诊断脚本的 ROS 2 可执行入口（首行 shebang、Git executable bit、symlink-install） | P0 | 已完成 | CI smoke 日志 | 日志确认两个脚本均能启动 |
 | M1-002 | 修复 Mock Nav2 参数类型与 Scan/TF 时间戳一致性，并复跑 build、回归测试和 headless smoke | P0 | 已完成 | M1-001 | CI 51278085099：4 packages build、181 tests、single-goal NavigateToPose smoke 全部通过 |
-| M1-003 | 验证 Mock bringup lifecycle、Map Server、TF、Costmap、Planner 和 Action Server | P0 | 进行中 | M1-002 | Smoke 显式检查 9 个关键 lifecycle 节点 active，输入诊断 fresh，导航 Action 成功 |
-| M1-004 | 修正 headless NavigateToPose 目标与场景，使其能重复到达 | P0 | 待开始 | M1-003 | Action 返回 SUCCEEDED，路径和终态有日志 |
+| M1-003 | 验证 Mock bringup lifecycle、Map Server、TF、Costmap、Planner 和 Action Server | P0 | 已完成 | M1-002 | CI 51283576278：9 个关键 lifecycle 节点 active、输入诊断 fresh、单目标 NavigateToPose SUCCEEDED，181 tests 全通过 |
+| M1-004 | 修正 headless NavigateToPose 目标与场景，使其能重复到达 | P0 | 进行中 | M1-003 | 三个连续目标均返回 SUCCEEDED；每个目标独立保存 Action 反馈和终态日志 |
 | M1-005 | 增加 NavigateToPose cancel 测试 | P0 | 待开始 | M1-003 | 取消后旧目标不再驱动，状态和命令链收敛 |
 | M1-006 | 增加目标超时、Nav2节点退出和恢复失败测试 | P0 | 待开始 | M1-003 | 进入明确失败状态，不保持旧非零命令 |
 | M1-007 | 增加 stale Odometry、stale Scan、TF 丢失、frame错误和 NaN/Inf 故障注入 | P0 | 进行中 | Diagnostics monitor | 故障被识别为 STALE/INVALID，记录原因 |
@@ -358,8 +359,8 @@ CI记录：
 
 1. **M1-001 已完成：** CMake 安装规则本来就存在；实际问题是 colcon --symlink-install 下源脚本缺少 Git executable bit。现已将 mock_base_simulator.py 和 navigation_input_monitor.py 的 Git mode 设为 100755，并将 diagnostics monitor 的 shebang 移至第一行；CI 日志确认两个脚本均已启动。
 2. **M1-002 已完成：** local_costmap `width`/`height` 参数类型已修复为整数，`resolution` 保持浮点；Mock LaserScan 使用最近一次已发布 `odom→base_link` TF 时间戳。CI 51278085099 在 ROS 2 Jazzy 环境中 4 个 package 构建成功、181 项测试全通过，headless smoke 的单次 NavigateToPose 返回 SUCCEEDED。
-3. **当前执行 M1-003：** 已在 smoke 脚本中加入 `/map_server`、`/controller_server`、`/smoother_server`、`/planner_server`、`/behavior_server`、`/bt_navigator`、`/waypoint_follower`、`/velocity_smoother`、`/collision_monitor` 的 lifecycle `active` 显式检查，并保留失败时日志。复跑 CI 后确认所有节点状态检查通过。
-4. 随后执行 M1-004：将单目标 smoke 扩展为多个连续 NavigateToPose 目标，验证重复规划、控制、到达和停止；之后再增加取消、超时、障碍和 stale-input 故障注入，完成 Mock-only Safety Gate。
+3. **M1-003 已完成：** CI 51283576278 确认 `/map_server`、`/controller_server`、`/smoother_server`、`/planner_server`、`/behavior_server`、`/bt_navigator`、`/waypoint_follower`、`/velocity_smoother`、`/collision_monitor` 全部 lifecycle `active`；诊断报告输入 fresh，单目标 NavigateToPose 返回 `SUCCEEDED`，181 项测试全部通过。
+4. **当前执行 M1-004：** 将 Smoke 扩展为按顺序到达 `(1.5, 1.5)`、`(1.5, -1.5)`、`(-1.5, -1.5)` 三个目标；每个 Action 独立保存日志且必须返回 `SUCCEEDED`。CI 通过后再加入取消、超时、障碍和 stale-input 故障注入，完成 Mock-only Safety Gate。
 5. 将已迁移纯逻辑安全核心接入 ROS wrappers，审计唯一 cmd_vel 命令流。
 6. 补充 PointCloud2/Livox 输入合同和测试，完成真实传感器 Gate 的接口准备。
 7. 完成 M1 Gate 评审；只有 M1 通过后，才启动真实硬件/传感器资料冻结和 M2。
