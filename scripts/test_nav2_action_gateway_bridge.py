@@ -20,8 +20,11 @@ from diagnostic_msgs.msg import DiagnosticArray
 from geometry_msgs.msg import Twist
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import Odometry
+from lifecycle_msgs.srv import GetState
 from rclpy.action import ActionClient
 from rclpy.node import Node
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformListener
 
 
 ACTION_NAME = "/navigate_to_pose"
@@ -40,6 +43,25 @@ class Nav2GatewayBridgeIntegrationTest(Node):
         self._protocols = []
         self._authorized = []
         self._latest_odom = (0.0, 0.0)
+        self._odom_received = False
+        self._tf_buffer = Buffer()
+        self._tf_listener = TransformListener(
+            self._tf_buffer, self, spin_thread=False
+        )
+        self._lifecycle_clients = {
+            name: self.create_client(GetState, f"/{name}/get_state")
+            for name in (
+                "map_server",
+                "controller_server",
+                "smoother_server",
+                "planner_server",
+                "behavior_server",
+                "bt_navigator",
+                "waypoint_follower",
+                "velocity_smoother",
+                "collision_monitor",
+            )
+        }
         self._cancel_monitoring = False
         self._zero_velocity_streak = 0
         self._odom_motion_seen = False
@@ -100,6 +122,7 @@ class Nav2GatewayBridgeIntegrationTest(Node):
         vx = float(message.twist.twist.linear.x)
         wz = float(message.twist.twist.angular.z)
         self._latest_odom = (vx, wz)
+        self._odom_received = True
         if abs(vx) > 0.03 or abs(wz) > 0.05:
             self._odom_motion_seen = True
         if self._cancel_monitoring:
@@ -156,6 +179,78 @@ class Nav2GatewayBridgeIntegrationTest(Node):
         if not future.done():
             raise RuntimeError(f"ROS shutdown while waiting for {description}")
         return future.result()
+
+    def _wait_for_nav2_ready(self, timeout_sec=75.0):
+        """Wait for active Nav2 nodes and available Mock base transforms."""
+        deadline = time.monotonic() + timeout_sec
+        last_states = {}
+        while rclpy.ok() and time.monotonic() < deadline:
+            if (
+                self._launch_process is not None
+                and self._launch_process.poll() is not None
+            ):
+                raise RuntimeError(
+                    "Mock Nav2 launch exited before lifecycle became active; "
+                    f"see {self._log_path}"
+                )
+
+            clients_ready = all(
+                client.service_is_ready()
+                for client in self._lifecycle_clients.values()
+            )
+            if clients_ready:
+                last_states = {}
+                all_active = True
+                for name, client in self._lifecycle_clients.items():
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0.0:
+                        all_active = False
+                        break
+                    try:
+                        response = self._wait_future(
+                            client.call_async(GetState.Request()),
+                            min(2.0, remaining),
+                            f"{name} lifecycle state",
+                        )
+                    except Exception:
+                        all_active = False
+                        break
+                    last_states[name] = {
+                        "id": response.current_state.id,
+                        "label": response.current_state.label,
+                    }
+                    if response.current_state.id != 3:
+                        all_active = False
+
+                transforms_ready = (
+                    self._tf_buffer.can_transform("map", "odom", Time())
+                    and self._tf_buffer.can_transform(
+                        "odom", "base_link", Time()
+                    )
+                )
+                if all_active and transforms_ready and self._odom_received:
+                    print(
+                        "PASS: all 9 Nav2 lifecycle nodes are active, Mock "
+                        "Odometry is received, and map->odom plus "
+                        "odom->base_link transforms are available"
+                    )
+                    return
+
+            rclpy.spin_once(self, timeout_sec=0.05)
+
+        transforms = {
+            "map_to_odom": self._tf_buffer.can_transform(
+                "map", "odom", Time()
+            ),
+            "odom_to_base_link": self._tf_buffer.can_transform(
+                "odom", "base_link", Time()
+            ),
+        }
+        raise TimeoutError(
+            "Nav2/Mock prerequisites were not ready before proxy goal; "
+            f"states={last_states}; odom_received={self._odom_received}; "
+            f"transforms={transforms}"
+        )
 
     @staticmethod
     def _make_goal(x, y):
@@ -237,6 +332,10 @@ class Nav2GatewayBridgeIntegrationTest(Node):
                 timeout_sec=12.0,
             )
             print("PASS: combined Nav2/Gateway stack starts fail-closed")
+
+            # The Gateway proxy can be ready before Nav2 lifecycle activation.
+            # Wait for all servers and both Mock TF links before sending a goal.
+            self._wait_for_nav2_ready(timeout_sec=75.0)
 
             # First, complete a real Nav2 goal through the public Gateway proxy.
             authorized_start = len(self._authorized)
