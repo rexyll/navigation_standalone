@@ -1,0 +1,333 @@
+# Navigation Standalone — MVP 开发实施计划
+
+- 项目：单台机器狗自主导航 MVP
+- 仓库：rexyll/navigation_standalone
+- 默认分支：main
+- 文档版本：1.0
+- 更新时间：2026-12-23
+- 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
+- 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
+
+---
+
+## 1. MVP目标、边界与交付定义
+
+### 1.1 MVP目标
+
+在一台指定型号的真实四足机器人上，使用一套确认过的传感器/计算平台配置，在受控、近似平坦的场地内实现可重复的单机自主导航：
+
+1. 启动真实传感器和可信局部定位；
+2. 加载已保存地图并建立唯一、可信的 TF 链；
+3. 接收 NavigateToPose 目标，完成全局规划、局部控制和基础障碍绕行；
+4. 支持导航取消、超时、故障停止和人工接管；
+5. 所有运动命令经过仲裁、限幅/平滑、碰撞监控、Motion Safety Gate 和厂商 Adapter；
+6. 急停、底层 watchdog 和厂商安全停止独立于 ROS 导航进程；
+7. 提供工程师可用的 RViz2、CLI、日志、rosbag 和输入/本体诊断。
+
+### 1.2 MVP范围
+
+- 单台机器人、一个型号/SKU、一套传感器和机载计算组合；
+- 受控平地、边界清晰的室内或封闭场地；
+- 一张已保存的 2D 导航地图；
+- 可信的局部 Odometry 和地图定位；
+- 至少一种真实障碍观测输入；
+- Nav2 Map Server、Planner、Controller、BT Navigator、Costmap、恢复行为；
+- NavigateToPose、反馈、取消、超时和基础重规划；
+- 命令仲裁、租约、限速、Collision Monitor 和独立安全门；
+- 真实本体状态只读采集，以及通过厂商和安全 Gate 后的运动 Adapter；
+- 输入健康监控、日志、rosbag、RViz2 项目配置；
+- CI、安装/启动说明、标定和现场验收记录。
+
+### 1.3 MVP明确不做
+
+- 楼梯、攀爬、跳跃、负障碍、悬崖、泥地、碎石、雪地和全地形运动；
+- 足端落点规划、步态生成、关节伺服和动态平衡算法；
+- 室内外无缝定位切换、复杂 GNSS/RTK 导航；
+- 双目 VIO、语义视觉、多传感器大规模融合；
+- 云端 Fleet、多机器人调度、自动回充、远程 OTA；
+- 工业巡检 AI、BIM/CAD 数字孪生、企业 SaaS；
+- 人形机器人双足导航与控制；
+- 尚未经过厂商和安全 Gate 的任何真实运动输出。
+
+### 1.4 目标硬件决策
+
+旧仓库曾记录的预选配置包括 DEEP Robotics Lite3 Venture、Livox MID-360、Jetson AGX Orin 和可选 GNSS/RTK/双目设备。这些信息只作为候选，不视为已采购、已安装或已验证。
+
+必须先通过现场设备铭牌、SKU、固件、SDK 文档、接口示例、实际安装、供电/网络和标定记录冻结最终配置。若本体无法提供可信 position/velocity/covariance，不得把缺失字段拼成伪 Odometry；需要评估独立 LIO/其他估计器。
+
+---
+
+## 2. 优先级与任务状态定义
+
+### 2.1 优先级
+
+- **P0：MVP阻断项**。缺少此项不能进入对应 Gate，或不能安全交付。
+- **P1：MVP可选增强**。在 P0 不受影响且硬件/场景需要时再做；不得拖延最小闭环。
+- **P2：不纳入 MVP**。留给 TaskPlan.md 后续阶段。
+
+### 2.2 状态
+
+- **已完成**：代码/文档已提交，且满足该任务自身的完成证据。
+- **进行中**：已有实现，但还有验收、集成或修复工作。
+- **待开始**：尚无足够实现。
+- **外部阻塞**：依赖采购、厂商资料、现场标定或安全批准。
+- **未验证**：实现存在，但没有相应层级的运行证据。
+
+---
+
+## 3. Gate 总览
+
+| Gate | 阶段 | 状态 | 主要目标 | 退出条件 |
+|---|---|---|---|---|
+| M0 | 需求、来源、硬件与工程基线 | 部分完成 | 冻结需求边界、代码来源和目标硬件 | 许可证/权属清单、硬件基线、运行平台和安全责任可追溯 |
+| M1 | Mock Nav2 软件闭环 | 进行中 | Mock bringup、诊断、命令核心和 headless runtime 测试 | 一键启动、NavigateToPose 成功/取消、障碍响应、输入失效和安全禁用均可重复验证 |
+| M2 | 真实传感器与可信定位 | 待开始 | 接入 LiDAR/IMU、外参/时间和定位 | 真实 bag、TF、Odometry 质量和独立真值评估通过 |
+| M3 | 本体只读与安全运动 Adapter | 待开始 | 本体状态、命令握手、E-stop、watchdog | 台架安全 Gate 通过，未授权/过期命令不能驱动本体 |
+| M4 | 单机封闭场地导航 | 待开始 | 真实定位、避障、命令与安全闭环 | 重复场地测试和故障注入达到冻结指标 |
+| M5 | MVP交付和运行手册 | 待开始 | 安装、配置、操作、日志和故障排查 | 另一名工程师可以按文档部署、运行、诊断和复现问题 |
+
+任何 Gate 不通过，不允许跳过失败项进入依赖它的真实硬件/运动阶段。
+
+---
+
+## 4. M0 — 需求、来源、硬件与工程基线
+
+### 任务清单
+
+| ID | 任务 | 优先级 | 状态 | 交付/验收 |
+|---|---|---|---|---|
+| M0-001 | 建立 PRD、SRS、HLD 和完整产品 TaskPlan | P0 | 已完成 | 文档互相引用，范围一致 |
+| M0-002 | 对 robdog_nav2/nav 固定 commit 做代码复用审计 | P0 | 已完成 | 固定 commit、文件来源和复用结论留档 |
+| M0-003 | 建立迁移代码来源、blob SHA 和测试映射 | P0 | 已完成 | 已迁移安全核心和诊断模块可追溯 |
+| M0-004 | 第三方依赖、许可证、NOTICE 和权属清单 | P0 | 待开始 | 源仓库缺失根 LICENSE 的风险被明确解决；未确认代码不得再分发 |
+| M0-005 | 冻结首发机器人型号/SKU、固件和 SDK 版本 | P0 | 外部阻塞 | 设备和厂商资料可核验 |
+| M0-006 | 冻结 LiDAR/IMU、机载主机、供电、网络和 ROS 版本 | P0 | 外部阻塞 | 硬件配置表、兼容矩阵和 BOM |
+| M0-007 | 定义运行场景、边界、速度限制来源和危险场景 | P0 | 进行中 | 项目风险清单和现场限制 |
+| M0-008 | 建立 ROS 2 Jazzy CI 和构建依赖基线 | P0 | 已完成 | CI 中依赖安装、构建和单元测试通过 |
+| M0-009 | 建立参数、地图、标定、rosbag 和日志的数据管理规则 | P1 | 待开始 | Git 不混入未管理的大型数据 |
+
+### Gate M0退出条件
+
+- 目标 SKU、固件、SDK 和传感器不再只是猜测或候选；
+- 代码迁移与第三方依赖权属有明确处理结论；
+- ROS 2/Ubuntu/计算平台兼容性已经确认；
+- 第一阶段场景和速度/安全限制有来源；
+- 风险未关闭项被列出，并明确哪些功能必须保持禁用。
+
+---
+
+## 5. M1 — Mock Nav2 软件闭环（当前正在执行）
+
+### 5.1 已提交的实现基线
+
+| 模块 | 已实现内容 | 当前边界 |
+|---|---|---|
+| ROS 2 workspace/CI | ROS 2 Jazzy、Ubuntu 24.04 容器、rosdep、colcon build/test 工作流 | CI 不等于本地设备或实机验证 |
+| Mock description | Mock quadruped URDF/Xacro | 仅可视化 fixture，不是实测本体模型 |
+| Mock simulator | 合成 Odometry、LaserScan 和 odom→base_link TF | 差速运动学模拟器，不代表四足真实运动 |
+| Mock Nav2 bringup | Map Server、Planner、Controller、BT Navigator、Costmap、Velocity Smoother、Collision Monitor、Lifecycle Manager | 只消费/输出 Mock topic，无真实硬件 sink |
+| Mock map/RViz | 固定场景地图、Nav2 参数和 RViz 配置 | 仅用于软件测试 |
+| Safety Core | Action Gateway、Command Coordinator、Protocol、Arbiter、Authority、Lease 核心和回归测试 | 纯逻辑，无 ROS wrapper、无厂商 SDK |
+| Diagnostics | Odometry/LaserScan/TF 输入合同 core、只读 monitor 和测试 | 不发布 TF/cmd_vel，不控制真实运动门；PointCloud2/Livox 扩展待做 |
+| Runtime smoke | headless 脚本检查诊断 freshness 与 NavigateToPose | 当前失败在 bringup 启动前，尚未证明运行时导航成功 |
+
+### 5.2 当前真实 CI 证据
+
+- 仓库当前基线：main，HEAD 为 fec209944756a416e12e5ff0ba0df671fc9319ea。
+- 2026-12-23 的 ROS 2 Jazzy CI 中，4 个 package 的 colcon build 通过；179 项测试结果为 0 errors、0 failures、0 skipped。
+- 最近一次 headless runtime smoke：失败。日志显示 launch 找不到 navigation_standalone_bringup 包的可执行文件 mock_base_simulator.py，因此 /navigate_to_pose Action Server 尚未启动。
+- 之前 AMENT_TRACE_SETUP_FILES 的 strict Bash 环境变量错误已通过加载 ROS setup 时暂时关闭 nounset 修复；当前 smoke 的实际阻塞已推进到脚本安装/launch 可执行路径。
+- 179 tests passed 只证明当前 CI 单元测试，不代表 M1 Gate 已通过。
+- 当前没有真实机器人传感器、定位、运动或现场导航验收证据。
+
+CI记录：
+- [最近一次失败的 headless runtime smoke](https://github.com/rexyll/navigation_standalone/actions/runs/51268644603)
+- [前一次 build + unit tests 成功记录](https://github.com/rexyll/navigation_standalone/actions/runs/51267561361)
+
+### 5.3 M1下一步任务（按顺序执行）
+
+| ID | 任务 | 优先级 | 状态 | 依赖 | 验收 |
+|---|---|---|---|---|---|
+| M1-001 | 修复 Mock Simulator 的 ROS 2 安装入口，确保 executable 安装到 package libexec 路径 | P0 | 进行中 | 当前 CI smoke 日志 | ros2 run navigation_standalone_bringup mock_base_simulator.py 可运行；launch 找到脚本 |
+| M1-002 | 复跑 build、179项回归测试和 headless smoke | P0 | 待开始 | M1-001 | CI 全绿且保留运行日志 |
+| M1-003 | 验证 Mock bringup lifecycle、Map Server、TF、Costmap、Planner 和 Action Server | P0 | 待开始 | M1-002 | 节点进入 active，关键 topic/frame 连续有效 |
+| M1-004 | 修正 headless NavigateToPose 目标与场景，使其能重复到达 | P0 | 待开始 | M1-003 | Action 返回 SUCCEEDED，路径和终态有日志 |
+| M1-005 | 增加 NavigateToPose cancel 测试 | P0 | 待开始 | M1-003 | 取消后旧目标不再驱动，状态和命令链收敛 |
+| M1-006 | 增加目标超时、Nav2节点退出和恢复失败测试 | P0 | 待开始 | M1-003 | 进入明确失败状态，不保持旧非零命令 |
+| M1-007 | 增加 stale Odometry、stale Scan、TF 丢失、frame错误和 NaN/Inf 故障注入 | P0 | 进行中 | Diagnostics monitor | 故障被识别为 STALE/INVALID，记录原因 |
+| M1-008 | 将 Input Health 状态接入 Mock-only Motion Safety Gate 原型 | P0 | 待开始 | M1-007 | 输入失效时 Gate 拒绝 Mock 运动命令 |
+| M1-009 | 为 Action Gateway、Command Coordinator、Arbiter 增加 ROS wrapper | P0 | 待开始 | Safety Core 已迁移 | ROS 请求经过已测试的纯逻辑核心 |
+| M1-010 | 审计完整 cmd_vel remap 和命令流 | P0 | 进行中 | M1-009 | Nav2→Coordinator→Smoother→Collision Monitor→Mock Gate→Mock Sink 单一链路 |
+| M1-011 | 将 PointCloud2 基础结构检查加入输入诊断 | P0 | 待开始 | Diagnostics | frame、stamp、字段、数据年龄及空数据检测 |
+| M1-012 | 加入 Livox CustomMsg 专项数据合同测试 | P0 | 待开始 | 驱动消息依赖和真实字段资料 | offset_time、单位、逐点时间、时钟语义明确；无真实数据时仅作结构测试 |
+| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 未验证 | M1-002~M1-010 | 独立运行记录，不能只引用 GitHub CI |
+| M1-014 | 完成 M1 Gate 评审和遗留问题清单 | P0 | 待开始 | 全部 M1 P0 | 明确 Gate 通过/不通过及下一阶段许可 |
+
+### M1退出验收矩阵
+
+| 测试 ID | 场景 | 通过条件 | 测试等级 |
+|---|---|---|---|
+| M1-T01 | clean colcon build | 所有 package 成功构建 | CI |
+| M1-T02 | 纯逻辑回归 | 当前安全核心和诊断单测全通过 | CI |
+| M1-T03 | Mock bringup | 一条命令启动，无真实设备依赖 | ROS集成 |
+| M1-T04 | 生命周期和 TF | 关键节点 active，frame 唯一发布者且无错误跳变 | ROS集成 |
+| M1-T05 | NavigateToPose | 在 Mock 场景内可重复 SUCCEEDED | runtime |
+| M1-T06 | 取消/超时 | 取消旧目标、撤销租约，超时进入安全状态 | runtime/故障注入 |
+| M1-T07 | 障碍绕行 | 静态障碍触发重规划或安全失败停止 | runtime |
+| M1-T08 | 输入过期/错误 | stale/invalid 数据被诊断，Mock Gate 关闭 | 故障注入 |
+| M1-T09 | 命令来源冲突 | 未授权命令无法通过仲裁核心 | 单测/集成 |
+| M1-T10 | Mock与真实隔离 | Mock launch 不启动任何厂商 SDK/真实运动发布者 | 静态审计/集成 |
+
+**M1通过仅表示 Mock 软件导航基线通过，不代表真实机器狗导航、真实定位或运动安全已经通过。**
+
+---
+
+## 6. M2 — 真实传感器、坐标和可信定位
+
+### 任务清单
+
+| ID | 任务 | 优先级 | 状态 | 交付/验收 |
+|---|---|---|---|---|
+| M2-001 | 冻结真实机器人、LiDAR、IMU、机载计算和固件组合 | P0 | 外部阻塞 | 铭牌、SKU、固件、接口和兼容矩阵 |
+| M2-002 | 完成传感器供电、网络、安装位置和视场检查 | P0 | 外部阻塞 | 接线/网络图和安装记录 |
+| M2-003 | 接入真实 LiDAR 驱动并记录原始 rosbag | P0 | 待开始 | 原始数据、QoS、时钟、丢包率记录 |
+| M2-004 | 接入 IMU 或可信本体 IMU 数据 | P0 | 待开始 | 角速度/加速度单位、轴向和时钟验证 |
+| M2-005 | 保留 Livox CustomMsg 原始逐点时间供 LIO | P0 | 待开始 | offset_time/单位/时钟域核验 |
+| M2-006 | 完成 LiDAR-IMU 与本体外参测量/标定 | P0 | 待开始 | 标定参数、方法、误差和版本记录 |
+| M2-007 | 建立时间同步和传感器数据年龄监控 | P0 | 待开始 | 设备时间、系统时间和 ROS 时间偏差证据 |
+| M2-008 | 选择可信 odom→base_link 来源 | P0 | 外部阻塞 | 厂商里程计或经过验证的 LIO/估计器 |
+| M2-009 | 对 Point-LIO/FAST-LIO/其他候选开展固定版本评估 | P0 | 待开始 | 目标平台构建、bag回放、资源与真值评估 |
+| M2-010 | 建立真实 Odometry 消息和协方差语义校验 | P0 | 待开始 | position/velocity/frame/covariance 有真实来源 |
+| M2-011 | 建立 map→odom 定位接口和唯一 TF authority | P0 | 待开始 | TF树审计和时间连续性记录 |
+| M2-012 | 建立 PointCloud2 障碍点云预处理 | P0 | 待开始 | 自体/地面/高度/距离滤波和真实场景检查 |
+| M2-013 | 接入 Nav2 Costmap 的真实障碍观测 | P0 | 待开始 | 标记/清除、TF和更新频率通过数据测试 |
+| M2-014 | 真实地图加载、初始定位和重定位检查 | P0 | 待开始 | map YAML、frame、地图版本和定位稳定 |
+| M2-015 | 建立独立真值或轨迹对比方法 | P0 | 待开始 | 定位误差和漂移阈值根据目标机型冻结 |
+| M2-016 | 完成真实数据回放、故障注入和资源评估 | P0 | 待开始 | 数据可重放，输入中断/退化可识别 |
+
+### M2硬性限制
+
+- 如果没有可靠的本体里程计字段，不得发布伪造的 nav_msgs/Odometry。
+- Point-LIO/FAST-LIO 的 build/CI 通过不能替代目标平台真实传感器 bag 回放和独立真值评估。
+- LIO 需要的原始逐点时间不得在预处理时被丢弃。
+- 传感器安装外参和时钟偏差不得使用未经测量的通用默认值。
+- 在 M2 完成前，真实输入只能用于只读观察和数据采集，不开放真实运动。
+
+### Gate M2退出条件
+
+真实传感器输入、时间/外参、数据合同、可信局部里程计、TF authority、Nav2障碍观测和定位质量已通过记录在案的测试。不能通过的定位来源必须替换或调整 MVP 硬件方案。
+
+---
+
+## 7. M3 — 本体只读 Adapter 与安全运动链
+
+### 任务清单
+
+| ID | 任务 | 优先级 | 状态 | 交付/验收 |
+|---|---|---|---|---|
+| M3-001 | 获取并审查厂商 SDK、接口文档、许可和固件兼容性 | P0 | 外部阻塞 | 正式资料和版本记录 |
+| M3-002 | 只读接入本体 IMU、关节、本体模式、电池和健康状态 | P0 | 待开始 | 消息语义和时效测试 |
+| M3-003 | 确认控制权限、运动模式切换和命令输入状态机 | P0 | 外部阻塞 | 厂商确认和台架观察 |
+| M3-004 | 确认急停、watchdog、ACK、命令超时和停止行为 | P0 | 外部阻塞 | 厂商文档与独立实测 |
+| M3-005 | 定义项目内部 Motion Adapter typed interface | P0 | 待开始 | 单位、坐标、模式、序号、状态和错误码 |
+| M3-006 | 实现 Mock Vendor Sink 和模拟协议回环 | P0 | 待开始 | 可测试正常、拒绝、超时、断链和过期命令 |
+| M3-007 | 实现速度/加速度/角速度/模式约束和命令限幅 | P0 | 待开始 | 参数来源明确并覆盖边界值 |
+| M3-008 | 集成 Command Coordinator、lease、protocol authority 和 safety Gate | P0 | 待开始 | 未授权/过期/冲突命令全部被拒绝 |
+| M3-009 | 接入真实本体 ACK、状态反馈和安全停止回执 | P0 | 外部阻塞 | 台架记录和错误处理测试 |
+| M3-010 | 建立物理 E-stop 测试和人工复位流程 | P0 | 外部阻塞 | 实体急停触发后运动命令确实停止 |
+| M3-011 | 建立机器人离地/固定台架及受控低速测试流程 | P0 | 待开始 | 风险评审批准的测试方案 |
+| M3-012 | 建立 real_motion_enabled 默认关闭和授权配置机制 | P0 | 待开始 | 未配置/未授权时真实 sink 不可启动 |
+| M3-013 | 代码审计真实命令唯一路径 | P0 | 待开始 | 不存在绕过 Gate 的 topic、service 或 SDK调用 |
+
+### Gate M3退出条件
+
+- 厂商协议、状态机和控制权切换已核验；
+- 本体 E-stop、底层 watchdog 和停止反馈经过台架/实机测试；
+- 运动命令经过完整 Coordinator→Smoother→Collision Monitor→Safety Gate→Adapter 链；
+- 真实运动输出有显式授权、默认关闭和可审计的 enable 条件；
+- 安全负责人批准进入受控低速运动测试。
+
+---
+
+## 8. M4 — 单机真实导航闭环
+
+### 任务清单
+
+| ID | 任务 | 优先级 | 状态 | 交付/验收 |
+|---|---|---|---|---|
+| M4-001 | 构建真实硬件 bringup，确保无 Mock 节点和 Mock TF | P0 | 待开始 | 启动图、节点清单和 TF authority 审计 |
+| M4-002 | 加载真实地图并启动可信定位 | P0 | 待开始 | 定位质量门限满足冻结值 |
+| M4-003 | 将真实障碍点云接入 Costmap | P0 | 待开始 | 障碍标记、清除和距离语义经过现场验证 |
+| M4-004 | 根据机器人能力冻结 Nav2 运动参数 | P0 | 待开始 | 最大速度、加速度、footprint、运动模型有来源 |
+| M4-005 | 低速直线、转弯、目标姿态和停止测试 | P0 | 待开始 | 受控场地测试记录 |
+| M4-006 | 开阔平地 NavigateToPose 重复测试 | P0 | 待开始 | 成功率、位置/姿态误差达到项目阈值 |
+| M4-007 | 静态障碍绕行和无法绕行安全停止测试 | P0 | 待开始 | 绕行/停止行为符合预期 |
+| M4-008 | 导航取消、人工接管和控制权切换测试 | P0 | 待开始 | 旧命令撤销且本体停止/接管状态可确认 |
+| M4-009 | LiDAR断流、IMU异常、定位退化和TF丢失故障注入 | P0 | 待开始 | Motion Gate关闭并有明确故障原因 |
+| M4-010 | 本体异常、低电量、网络断开和 Nav2 进程退出测试 | P0 | 待开始 | 机器人按本地安全策略停止/锁止 |
+| M4-011 | 重复运行、长时间运行和轨迹/资源分析 | P0 | 待开始 | 延迟、温度、CPU/内存、成功率达到冻结阈值 |
+| M4-012 | 归档 rosbag、日志、配置、软件/固件清单和视频证据 | P0 | 待开始 | 每次试验可以复盘和复现 |
+
+### Gate M4退出条件
+
+受控场地中的重复导航、障碍、取消、接管和故障注入全部达到事先冻结的验收标准；任何失败场景都进入可预测的安全状态。阈值必须来源于具体机器人、运行速度和风险评估。
+
+---
+
+## 9. M5 — MVP交付与运维基线
+
+| ID | 任务 | 优先级 | 状态 | 交付/验收 |
+|---|---|---|---|---|
+| M5-001 | 完成工程师 RViz2 配置和启动说明 | P0 | 进行中 | 地图、TF、RobotModel、点云、Costmap、Path 可查看 |
+| M5-002 | 完成 CLI、Action、地图加载和 rosbag 操作手册 | P0 | 待开始 | 新工程师按文档可执行 |
+| M5-003 | 完成设备/驱动/参数/地图/标定配置模板 | P0 | 待开始 | schema校验，缺少关键配置即拒绝启动 |
+| M5-004 | 完成 install/launch 部署脚本和依赖安装说明 | P0 | 待开始 | 干净环境可重复安装和启动 |
+| M5-005 | 完成统一 diagnostics、结构化日志和错误码说明 | P0 | 待开始 | 故障可定位，日志有版本和时间上下文 |
+| M5-006 | 完成 rosbag 录制、导出和故障回放流程 | P0 | 待开始 | 可以复现关键问题 |
+| M5-007 | 完成硬件/软件兼容矩阵和已知限制 | P0 | 待开始 | 发布版本与支持配置一致 |
+| M5-008 | 完成现场安装、标定、启动、停止和故障排查手册 | P0 | 待开始 | 可交付给部署工程师 |
+| M5-009 | 完成版本发布检查表和回滚说明 | P1 | 待开始 | 可追溯发布及恢复 |
+| M5-010 | MVP最终 Gate 评审与演示 | P0 | 待开始 | G0至G5证据齐备，MVP边界与未支持能力明确 |
+
+### MVP最终交付包
+
+1. ROS 2 workspace 源码、依赖清单和可重复构建流程；
+2. 单机真实 bringup、Nav2 配置和地图；
+3. 真实 Robot Adapter、Sensor Adapter 和定位输入；
+4. 命令仲裁、安全 Gate 和厂商 Motion Adapter；
+5. 急停、watchdog、故障锁止和人工接管流程；
+6. RViz2 配置、CLI/rosbag工具与诊断模块；
+7. CI、单元/集成/故障注入和实机测试报告；
+8. 安装、标定、运行、排障和升级文档；
+9. 硬件/软件版本、配置、许可证和来源清单。
+
+---
+
+## 10. MVP风险与决策清单
+
+| 风险/待决策 | 影响 | 处理动作 | 当前状态 |
+|---|---|---|---|
+| 真实本体/SDK能否提供可信位置和速度 | 可能无法直接使用本体 Odometry | 获取正式字段定义和样例；否则评估 LIO | 外部阻塞 |
+| MID-360 与目标计算平台兼容性 | 影响驱动、LIO和性能 | 确认驱动版本、ROS发行版、平台和网络 | 待确认 |
+| 真实安装外参和时间同步不确定 | 定位漂移、点云畸变 | 测量标定并保存报告 | 待确认 |
+| 四足运动学与 Nav2 运动模型不完全匹配 | 路径可达但本体无法执行 | 与厂商确认侧移/转弯/速度包络，必要时自定义接口 | 待确认 |
+| 厂商控制状态机和 E-stop 未确认 | 运动控制风险 | 只读优先，运动 sink 默认关闭 | 阻断真实运动 |
+| 旧仓库缺少根 LICENSE | 代码再分发风险 | 确认权属并建立许可证/NOTICE清单 | 待处理 |
+| 当前 Mock smoke 未通过 | 尚不能证明完整 Mock runtime | 修复 script 安装路径并复跑 CI | 当前首要任务 |
+| 本地 ROS 2 桌面/VM 未留存运行证据 | 不能只依赖 CI | 在目标 Jazzy 环境复验并归档 | 未验证 |
+
+---
+
+## 11. 当前执行队列（唯一工作入口）
+
+按以下顺序执行，不提前跳到 M2/M3：
+
+1. **先修复 M1-001：** 检查 navigation_standalone_bringup 的 CMake 安装规则，将 Mock Simulator 安装到 ROS 2 package libexec 目录；确认 launch 引用的 executable 名称与安装文件一致。
+2. 复跑最新 ROS 2 Jazzy CI，要求 build、179 项回归测试和 headless smoke 同时通过。
+3. 若 smoke 继续失败，按 launch 日志逐项修复启动依赖、生命周期、Action Server、diagnostics 和目标点，不通过单纯放宽测试条件掩盖问题。
+4. 增加取消、超时、障碍和 stale-input 故障注入，完成 Mock-only Safety Gate。
+5. 将已迁移纯逻辑安全核心接入 ROS wrappers，审计唯一 cmd_vel 命令流。
+6. 补充 PointCloud2/Livox 输入合同和测试，完成真实传感器 Gate 的接口准备。
+7. 完成 M1 Gate 评审；只有 M1 通过后，才启动真实硬件/传感器资料冻结和 M2。
+
+**当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人，不得因 CI build/test 通过就宣称 MVP 完成。
