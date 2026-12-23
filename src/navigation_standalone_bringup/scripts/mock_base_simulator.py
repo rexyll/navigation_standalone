@@ -16,30 +16,7 @@ from rclpy.node import Node
 from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import LaserScan
 from tf2_ros import TransformBroadcaster
-
-
-def ray_box(ox, oy, dx, dy, box):
-    """Return the first non-negative ray/axis-aligned-box intersection."""
-    xmin, xmax, ymin, ymax = box
-    tmin = -float("inf")
-    tmax = float("inf")
-
-    for origin, direction, low, high in (
-        (ox, dx, xmin, xmax),
-        (oy, dy, ymin, ymax),
-    ):
-        if abs(direction) < 1e-12:
-            if origin < low or origin > high:
-                return None
-            continue
-        a = (low - origin) / direction
-        b = (high - origin) / direction
-        tmin = max(tmin, min(a, b))
-        tmax = min(tmax, max(a, b))
-
-    if tmax < max(tmin, 0.0):
-        return None
-    return tmin if tmin >= 0.0 else tmax
+from mock_geometry import ray_box
 
 
 class MockBaseSimulator(Node):
