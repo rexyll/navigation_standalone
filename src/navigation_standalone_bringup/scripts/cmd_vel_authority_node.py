@@ -8,6 +8,7 @@ It is intentionally not remapped to /mock/cmd_vel, /cmd_vel, a vendor SDK,
 or any physical robot interface.
 """
 
+import json
 import time
 
 import rclpy
