@@ -32,6 +32,9 @@ class CommandCoordinatorNode(Node):
             "protocol_topic", "/navigation/coordinator/protocol"
         )
         self.declare_parameter(
+            "authority_ack_topic", "/navigation/coordinator/protocol_ack"
+        )
+        self.declare_parameter(
             "diagnostics_topic", "/diagnostics/command_coordinator"
         )
         self.declare_parameter("gateway_timeout_sec", 0.35)
@@ -40,6 +43,9 @@ class CommandCoordinatorNode(Node):
 
         gateway_topic = str(self.get_parameter("gateway_state_topic").value)
         protocol_topic = str(self.get_parameter("protocol_topic").value)
+        authority_ack_topic = str(
+            self.get_parameter("authority_ack_topic").value
+        )
         diagnostics_topic = str(
             self.get_parameter("diagnostics_topic").value
         )
@@ -53,6 +59,9 @@ class CommandCoordinatorNode(Node):
             coordinator_epoch=epoch or None,
             gateway_timeout_sec=timeout,
         )
+        # Do not publish an authorized operation until the receiving Arbiter
+        # confirms it has accepted a canonical idle bootstrap for this epoch.
+        self._authority_bootstrapped_epoch = None
         self._protocol_pub = self.create_publisher(
             String, protocol_topic, 10
         )
@@ -61,6 +70,9 @@ class CommandCoordinatorNode(Node):
         )
         self._gateway_sub = self.create_subscription(
             String, gateway_topic, self._on_gateway_snapshot, 10
+        )
+        self._authority_ack_sub = self.create_subscription(
+            String, authority_ack_topic, self._on_authority_ack, 10
         )
         self._timer = self.create_timer(
             1.0 / publish_rate, self._publish_protocol
@@ -80,15 +92,66 @@ class CommandCoordinatorNode(Node):
                 f"{self._core.last_error}"
             )
 
+    def _on_authority_ack(self, message):
+        """Track the receiver's canonical idle bootstrap for this epoch."""
+        try:
+            acknowledgement = json.loads(message.data)
+        except (TypeError, ValueError):
+            self._authority_bootstrapped_epoch = None
+            return
+        if not isinstance(acknowledgement, dict):
+            self._authority_bootstrapped_epoch = None
+            return
+
+        epoch = acknowledgement.get("coordinator_epoch")
+        sequence = acknowledgement.get("sequence")
+        accepted = acknowledgement.get("accepted")
+        bootstrapped = acknowledgement.get("bootstrapped")
+        valid_sequence = (
+            isinstance(sequence, int)
+            and not isinstance(sequence, bool)
+            and sequence >= 0
+        )
+        if (
+            epoch == self._core.coordinator_epoch
+            and valid_sequence
+            and accepted is True
+            and bootstrapped is True
+        ):
+            self._authority_bootstrapped_epoch = epoch
+        elif epoch == self._core.coordinator_epoch:
+            self._authority_bootstrapped_epoch = None
+
     def _publish_protocol(self):
         now = time.monotonic()
-        payload = self._core.protocol_message(now)
+        # Always advance the monotonic sequence. Until the Arbiter ACKs this
+        # epoch, force the published state to canonical idle. This makes a
+        # late DDS subscriber safe: its first received sample is never an
+        # already-authorized motion operation.
+        protocol = json.loads(self._core.protocol_message(now))
+        bootstrapped = (
+            self._authority_bootstrapped_epoch
+            == self._core.coordinator_epoch
+        )
+        if not bootstrapped:
+            protocol.update(
+                {
+                    "source": "none",
+                    "action_type": "none",
+                    "goal_uuid": "",
+                    "phase": "idle",
+                    "authorized": False,
+                }
+            )
+        payload = json.dumps(
+            protocol, separators=(",", ":"), sort_keys=True
+        )
         message = String()
         message.data = payload
         self._protocol_pub.publish(message)
-        self._publish_diagnostics(payload)
+        self._publish_diagnostics(payload, bootstrapped)
 
-    def _publish_diagnostics(self, payload):
+    def _publish_diagnostics(self, payload, authority_bootstrapped):
         try:
             protocol = json.loads(payload)
         except (TypeError, ValueError):
@@ -96,7 +159,7 @@ class CommandCoordinatorNode(Node):
         status = DiagnosticStatus()
         status.name = "navigation_standalone/command_coordinator"
         status.hardware_id = "ROS-independent CommandCoordinatorCore"
-        if self._core.gateway_fresh:
+        if self._core.gateway_fresh and authority_bootstrapped:
             status.level = DiagnosticStatus.OK
         else:
             status.level = DiagnosticStatus.WARN
@@ -109,6 +172,7 @@ class CommandCoordinatorNode(Node):
             KeyValue(key="goal_uuid", value=str(protocol.get("goal_uuid", ""))),
             KeyValue(key="coordinator_epoch", value=self._core.coordinator_epoch),
             KeyValue(key="sequence", value=str(protocol.get("sequence", ""))),
+            KeyValue(key="authority_bootstrapped", value=str(authority_bootstrapped).lower()),
             KeyValue(key="reason", value=self._core.last_error),
         ]
         message = DiagnosticArray()

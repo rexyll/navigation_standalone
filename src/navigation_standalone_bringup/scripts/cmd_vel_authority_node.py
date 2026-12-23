@@ -31,6 +31,9 @@ class CmdVelAuthorityNode(Node):
             "protocol_topic", "/navigation/coordinator/protocol"
         )
         self.declare_parameter(
+            "protocol_ack_topic", "/navigation/coordinator/protocol_ack"
+        )
+        self.declare_parameter(
             "nav_command_topic", "/navigation/cmd_vel/nav"
         )
         self.declare_parameter(
@@ -47,6 +50,9 @@ class CmdVelAuthorityNode(Node):
         self.declare_parameter("publish_rate_hz", 20.0)
 
         protocol_topic = str(self.get_parameter("protocol_topic").value)
+        protocol_ack_topic = str(
+            self.get_parameter("protocol_ack_topic").value
+        )
         nav_topic = str(self.get_parameter("nav_command_topic").value)
         docking_topic = str(self.get_parameter("docking_command_topic").value)
         output_topic = str(self.get_parameter("output_topic").value)
@@ -64,6 +70,9 @@ class CmdVelAuthorityNode(Node):
         self._output_pub = self.create_publisher(Twist, output_topic, 10)
         self._diagnostics_pub = self.create_publisher(
             DiagnosticArray, diagnostics_topic, 10
+        )
+        self._protocol_ack_pub = self.create_publisher(
+            String, protocol_ack_topic, 10
         )
         self._protocol_sub = self.create_subscription(
             String, protocol_topic, self._on_protocol, 10
@@ -113,6 +122,42 @@ class CmdVelAuthorityNode(Node):
         accepted, source, reason = self._core.accept_protocol(
             message.data, time.monotonic()
         )
+        try:
+            protocol = json.loads(message.data)
+        except (TypeError, ValueError):
+            protocol = {}
+        epoch = protocol.get("coordinator_epoch", "")
+        sequence = protocol.get("sequence", -1)
+        if (
+            not isinstance(epoch, str)
+            or isinstance(sequence, bool)
+            or not isinstance(sequence, int)
+            or sequence < 0
+        ):
+            epoch = ""
+            sequence = -1
+
+        # ACK every observed protocol frame. A canonical idle frame is
+        # accepted even when DDS discovery is late; the Coordinator waits for
+        # this ACK before exposing any authorized operation.
+        acknowledgement = {
+            "version": 1,
+            "coordinator_epoch": epoch,
+            "sequence": sequence,
+            "accepted": bool(accepted),
+            "bootstrapped": bool(
+                accepted
+                and epoch
+                and self._core.coordinator_epoch == epoch
+            ),
+            "reason": reason,
+        }
+        ack = String()
+        ack.data = json.dumps(
+            acknowledgement, separators=(",", ":"), sort_keys=True
+        )
+        self._protocol_ack_pub.publish(ack)
+
         if not accepted:
             self._publish_zero()
             self.get_logger().warning(
@@ -158,6 +203,7 @@ class CmdVelAuthorityNode(Node):
             KeyValue(key="input_fresh", value=str(state["input_fresh"]).lower()),
             KeyValue(key="output_enabled", value=str(state["output_enabled"]).lower()),
             KeyValue(key="coordinator_epoch", value=str(self._core.coordinator_epoch or "")),
+            KeyValue(key="protocol_bootstrapped", value=str(self._core.coordinator_epoch is not None).lower()),
             KeyValue(key="last_sequence", value=str(self._core.last_sequence)),
             KeyValue(key="active_operation", value=str(self._core.active_operation_identity)),
         ]

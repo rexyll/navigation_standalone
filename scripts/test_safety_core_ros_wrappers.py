@@ -43,7 +43,7 @@ class SafetyCoreWrapperIntegrationTest(Node):
         self._states = []
         self._protocols = []
         self._outputs = []
-        self._diagnostics = set()
+        self._diagnostics = {}
         self._process = None
         self._log_handle = None
         self._log_path = (
@@ -106,7 +106,9 @@ class SafetyCoreWrapperIntegrationTest(Node):
 
     def _on_diagnostics(self, message):
         for status in message.status:
-            self._diagnostics.add(status.name)
+            self._diagnostics[status.name] = {
+                entry.key: entry.value for entry in status.values
+            }
 
     def _start_launch(self):
         command = [
@@ -193,11 +195,19 @@ class SafetyCoreWrapperIntegrationTest(Node):
                 and bool(self._states)
                 and COORDINATOR_DIAGNOSTIC_STATUS in self._diagnostics
                 and AUTHORITY_DIAGNOSTIC_STATUS in self._diagnostics
+                and bool(
+                    self._diagnostics.get(
+                        AUTHORITY_DIAGNOSTIC_STATUS, {}
+                    ).get("coordinator_epoch")
+                )
+                and self._diagnostics.get(
+                    COORDINATOR_DIAGNOSTIC_STATUS, {}
+                ).get("authority_bootstrapped") == "true"
                 and self.count_subscribers(REQUEST_TOPIC) >= 1
                 and self.count_subscribers(NAV_COMMAND_TOPIC) >= 1
                 and self.count_publishers(AUTHORIZED_TOPIC) >= 1,
-                "wrapper startup, diagnostics, and ROS interface discovery",
-                timeout_sec=12.0,
+                "wrapper startup, Arbiter bootstrap ACK, and ROS interface discovery",
+                timeout_sec=15.0,
             )
             initial = self._protocols[-1]
             if (
