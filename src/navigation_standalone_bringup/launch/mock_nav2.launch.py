@@ -117,6 +117,25 @@ def generate_launch_description():
                 }.items(),
             ),
             Node(
+                package="navigation_standalone_diagnostics",
+                executable="navigation_input_monitor.py",
+                name="navigation_input_monitor",
+                output="screen",
+                parameters=[
+                    {
+                        "use_sim_time": use_sim_time,
+                        "odom_topic": "/odom",
+                        "scan_topic": "/scan",
+                        "map_frame": "map",
+                        "odom_frame": "odom",
+                        "base_frame": "base_link",
+                        "scan_frame": "base_link",
+                        "diagnostics_topic": "/diagnostics/navigation_input",
+                        "map_to_odom_max_age_sec": 0.0,
+                    }
+                ],
+            ),
+            Node(
                 package="rviz2",
                 executable="rviz2",
                 name="rviz2",
