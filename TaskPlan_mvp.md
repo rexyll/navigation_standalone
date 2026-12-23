@@ -346,7 +346,7 @@ CI记录：
 | 四足运动学与 Nav2 运动模型不完全匹配 | 路径可达但本体无法执行 | 与厂商确认侧移/转弯/速度包络，必要时自定义接口 | 待确认 |
 | 厂商控制状态机和 E-stop 未确认 | 运动控制风险 | 只读优先，运动 sink 默认关闭 | 阻断真实运动 |
 | 旧仓库缺少根 LICENSE | 代码再分发风险 | 确认权属并建立许可证/NOTICE清单 | 待处理 |
-| 当前 Mock smoke 未通过 | 尚不能证明完整 Mock runtime | 修复 script 安装路径并复跑 CI | 当前首要任务 |
+| 当前 Mock smoke 未通过 | 尚不能证明完整 Mock runtime | 修复 Scan/TF 时间戳一致性，并通过可重复的 NavigateToPose runtime 验收 | 当前首要任务 |
 | 本地 ROS 2 桌面/VM 未留存运行证据 | 不能只依赖 CI | 在目标 Jazzy 环境复验并归档 | 未验证 |
 
 ---
@@ -356,7 +356,7 @@ CI记录：
 按以下顺序执行，不提前跳到 M2/M3：
 
 1. **M1-001 已完成：** CMake 安装规则本来就存在；实际问题是 colcon --symlink-install 下源脚本缺少 Git executable bit。现已将 mock_base_simulator.py 和 navigation_input_monitor.py 的 Git mode 设为 100755，并将 diagnostics monitor 的 shebang 移至第一行；CI 日志确认两个脚本均已启动。
-2. **当前执行 M1-002：** 修复 local_costmap `width`/`height` 参数类型。Nav2 Jazzy 将这两个 costmap 尺寸声明为整数参数，配置应使用 `4` 而不是 `4.0`；resolution 仍使用浮点数。提交后复跑 build、179 项回归测试和 headless smoke。
+2. **当前执行 M1-002：** local_costmap `width`/`height` 参数类型已修复为整数，`resolution` 保持浮点；最新 CI 的 build 与 179 项回归测试通过，但 Mock 导航仍因 LaserScan 时间戳领先可用 TF 而触发 Costmap 更新超时。现已修复为 LaserScan 使用最近一次已发布 `odom→base_link` TF 的时间戳，并增加两项回归测试；提交后必须重跑 build、测试和 headless smoke，直到 NavigateToPose 返回 SUCCEEDED。
 3. 若 smoke 继续失败，按 launch 日志逐项修复生命周期、Action Server、diagnostics、costmap 和目标点，不通过放宽测试条件掩盖问题。
 4. 增加取消、超时、障碍和 stale-input 故障注入，完成 Mock-only Safety Gate。
 5. 将已迁移纯逻辑安全核心接入 ROS wrappers，审计唯一 cmd_vel 命令流。
