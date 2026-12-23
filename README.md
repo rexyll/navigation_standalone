@@ -45,7 +45,7 @@ source install/setup.bash
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=true
 ```
 
-目标点可在 RViz2 中使用 Nav2 Goal 工具下发。Nav2 命令最终只发布至 `/mock/cmd_vel`，由 Mock Simulator 消费。
+目标点可在 RViz2 中使用 Nav2 Goal 工具下发。Nav2 命令最终只发布至 `/mock/cmd_vel`，由 Mock Simulator 消费。构建后也可运行 `bash scripts/smoke_test_mock_nav2.sh` 做无头导航到达冒烟测试。
 
 详细说明：[Gate 1 Mock 导航软件基线](doc/08_Gate1_Mock导航软件基线.md)。
 
