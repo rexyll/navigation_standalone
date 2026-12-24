@@ -16,13 +16,14 @@ This document records the pre-review against current GitHub CI evidence. It is n
 | M1-011: PointCloud2 structural contract | CI 51375753544 and CI 51378122561 | 14 unit tests and synthetic ROS runtime fault injection pass |
 | M1-012: Livox CustomMsg structural contract | CI 51378122561 | 16 source-pinned schema tests pass |
 
-Latest workflow run: [CI 51380968651](https://github.com/rexyll/navigation_standalone/actions/runs/51380968651),
-commit `7ce077c15619853a9803b27228f4c929a3a738f8`. All job steps completed
-successfully, including dependency installation, workspace build, tests, the
-headless Mock Nav2 runtime smoke test, and test-result reporting. The preceding
-full test run [CI 51378122561](https://github.com/rexyll/navigation_standalone/actions/runs/51378122561)
-recorded 4 packages built and 243 tests passed with 0 errors/failures/skips.
-These are GitHub-hosted Jazzy container results, not a local desktop/VM run.
+Latest completed workflows:
+- [CI 51470250871](https://github.com/rexyll/navigation_standalone/actions/runs/51470250871), commit `08c96985bb6707457137e986b5939ce90835b550`: all steps passed, including runner Bash syntax validation, dependency installation, workspace build, tests, full headless Mock Nav2 runtime smoke and test-result reporting.
+- [CI 51380968651](https://github.com/rexyll/navigation_standalone/actions/runs/51380968651): prior full M1 mock workflow passed.
+- [CI 51378122561](https://github.com/rexyll/navigation_standalone/actions/runs/51378122561): 4 packages built and 243 tests passed with 0 errors/failures/skips.
+
+The new fail-closed preflight behaviour test initially failed in CI 51525455171 because it incorrectly depended on the caller's current directory being a Git worktree. The test was corrected to locate its sibling runner by script directory; the report step now skips `colcon test-result` when no build directory exists. In [rerun CI 51525585873](https://github.com/rexyll/navigation_standalone/actions/runs/51525585873), Bash syntax and both preflight cases have passed, and ROS development-tool installation completed. At the time of this review, rosdep dependency installation is still running; the build/test/runtime result is not yet known.
+
+All CI results are GitHub-hosted container evidence, not a local desktop/VM run.
 
 ## Remaining acceptance gaps
 
