@@ -456,9 +456,22 @@ class Nav2GatewayBridgeIntegrationTest(Node):
 
 
 def main():
-    # Attach to the default Mock Nav2/Gateway stack started by the parent
-    # smoke-test harness after it verifies lifecycle and graph readiness.
-    os.environ["ROS_DOMAIN_ID"] = "84"
+    # Attach to the exact ROS graph started by the parent smoke-test harness.
+    # Never reset ROS_DOMAIN_ID here; a different domain may expose stale
+    # Action Servers while hiding the current run's Nav2 and Gateway nodes.
+    domain_id = os.environ.get("ROS_DOMAIN_ID")
+    m1_domain_id = os.environ.get("M1_ROS_DOMAIN_ID")
+    if domain_id is None or not domain_id.isdecimal() or not 0 <= int(domain_id) <= 232:
+        print("ROS domain preflight failed: a valid inherited ROS_DOMAIN_ID is required.", file=sys.stderr)
+        return 2
+    if m1_domain_id is not None and m1_domain_id != domain_id:
+        print(
+            f"ROS domain preflight failed: ROS_DOMAIN_ID={domain_id} "
+            f"does not match M1_ROS_DOMAIN_ID={m1_domain_id}.",
+            file=sys.stderr,
+        )
+        return 2
+    print(f"Using inherited ROS_DOMAIN_ID={domain_id}", file=sys.stderr)
     rclpy.init()
     node = Nav2GatewayBridgeIntegrationTest()
     try:
