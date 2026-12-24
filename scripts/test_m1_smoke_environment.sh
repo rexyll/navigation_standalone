@@ -47,7 +47,8 @@ echo "PASS: each smoke run receives a fresh isolated log directory."
 for script in \
   "$SCRIPT_DIR/test_nav2_action_gateway_bridge.py" \
   "$SCRIPT_DIR/test_pointcloud2_contract.py"; do
-  if grep -Eq 'os\\.environ\\["ROS_DOMAIN_ID"\\][[:space:]]*=[[:space:]]*"(84|86)"' "$script"; then
+  if grep -Fq 'os.environ["ROS_DOMAIN_ID"] = "84"' "$script" \
+    || grep -Fq 'os.environ["ROS_DOMAIN_ID"] = "86"' "$script"; then
     echo "ERROR: integration test resets the inherited ROS domain: $script" >&2
     exit 1
   fi
@@ -57,7 +58,7 @@ for script in \
   fi
 done
 
-if grep -Eq 'os\\.environ\\["ROS_DOMAIN_ID"\\][[:space:]]*=[[:space:]]*"86"' \
+if grep -Fq 'os.environ["ROS_DOMAIN_ID"] = "86"' \
   "$SCRIPT_DIR/test_safety_core_ros_wrappers.py"; then
   echo "ERROR: safety wrapper test still uses the fixed ROS domain 86." >&2
   exit 1
