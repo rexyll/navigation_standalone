@@ -1,0 +1,130 @@
+# M0-004 直接依赖盘点与 SBOM 生成基线
+
+- 日期：2026-12-24
+- 仓库：`rexyll/navigation_standalone`
+- 分支：`main`
+- 范围：四个当前 ROS 2 package 的 `package.xml` 声明；不包含已安装系统包、Python 环境、ROS underlay、运行时动态加载库或完整传递依赖。
+- 状态：**直接依赖静态盘点完成；环境解析、版本锁定、SBOM 与许可证核验未完成。**
+- 关联审计：[M0_LICENSE_PROVENANCE_AUDIT.md](M0_LICENSE_PROVENANCE_AUDIT.md)
+
+## 1. 输入证据
+
+以下文件来自 main 分支本次读取结果：
+
+| Package | Manifest | Blob SHA | Version | License field |
+|---|---|---|---|---|
+| navigation_standalone_bringup | `src/navigation_standalone_bringup/package.xml` | `225b4c62c0cafb1d98476a1a58ddab976c5adadf` | 0.1.0 | UNSPECIFIED |
+| navigation_standalone_safety_core | `src/navigation_standalone_safety_core/package.xml` | `d2edae46d2cde7156d75b034807f59001ab48a93` | 0.1.0 | UNSPECIFIED |
+| navigation_standalone_diagnostics | `src/navigation_standalone_diagnostics/package.xml` | `42663a0ea9398181c4680811ed59e5dffe0994f7` | 0.1.0 | UNSPECIFIED |
+| navigation_standalone_description | `src/navigation_standalone_description/package.xml` | `22c98a8ac6dcac856d3c01decd64ab649483ae73` | 0.1.0 | UNSPECIFIED |
+
+## 2. 按包记录的直接声明依赖
+
+### 2.1 navigation_standalone_bringup
+
+- Build tool: `ament_cmake`
+- Exec dependencies:
+  - `ament_index_python`
+  - `launch`, `launch_ros`, `rclpy`
+  - `geometry_msgs`, `std_msgs`, `nav_msgs`, `sensor_msgs`
+  - `tf2_ros`, `diagnostic_msgs`, `action_msgs`, `lifecycle_msgs`
+  - `nav2_msgs`, `nav2_map_server`, `nav2_lifecycle_manager`
+  - `nav2_controller`, `nav2_smoother`, `nav2_planner`, `nav2_behaviors`
+  - `nav2_bt_navigator`, `nav2_waypoint_follower`, `nav2_velocity_smoother`
+  - `nav2_collision_monitor`, `nav2_costmap_2d`, `nav2_navfn_planner`
+  - `dwb_core`, `dwb_critics`, `dwb_plugins`, `rviz2`
+  - `navigation_standalone_description`
+  - `navigation_standalone_diagnostics`
+  - `navigation_standalone_safety_core`
+- Test dependencies: `ament_cmake_pytest`, `python3-pytest`
+- Note: `tf2_ros` appears twice in the manifest; remove duplication only in a separate reviewed cleanup, not as part of this inventory.
+
+### 2.2 navigation_standalone_safety_core
+
+- Build tool: `ament_cmake`
+- Build dependency: `ament_cmake_python`
+- Exec dependency: `python3`
+- Test dependencies: `ament_cmake_pytest`, `python3-pytest`
+
+### 2.3 navigation_standalone_diagnostics
+
+- Build tool: `ament_cmake`
+- Build dependency: `ament_cmake_python`
+- Exec dependencies: `python3`, `rclpy`, `diagnostic_msgs`, `nav_msgs`, `sensor_msgs`, `tf2_ros`
+- Test dependencies: `ament_cmake_pytest`, `python3-pytest`
+
+### 2.4 navigation_standalone_description
+
+- Build tool: `ament_cmake`
+- Exec dependencies: `xacro`, `robot_state_publisher`, `launch`, `launch_ros`
+
+## 3. 汇总与当前解释边界
+
+- 以上是从四个 manifest 读取的直接声明，不是按安装环境解析后的依赖闭包。
+- 包名/rosdep key 不一定等于 Ubuntu Debian 包名；必须通过目标 ROS 发行版对应的 rosdep 数据解析。
+- 当前清单没有提供依赖版本、源仓库 commit、APT repository snapshot、Python wheel hash 或传递依赖许可证。
+- `package.xml` 中的 `UNSPECIFIED` 是项目包自身的许可证元数据缺口，不应被依赖包许可证替代。
+- 不能仅凭 CI 成功或 `rosdep install` 成功就宣称许可证审计/SBOM 已完成。
+
+ROS 2 的依赖声明应完整，并按 build、build-export、exec、test 等用途正确区分。rosdep 根据 package manifest 中的 rosdep keys 解析平台包；因此，后续必须同时保存 manifest 输入和目标环境解析结果。
+
+## 4. 目标 VM 的可复现采集步骤
+
+在目标 Ubuntu 24.04 / ROS 2 Jazzy VM 的仓库根目录执行。以下步骤只读取环境，不启用真实运动：
+
+```bash
+set -Eeuo pipefail
+cd ~/workspace/navigation_standalone
+
+mkdir -p artifacts/m0/dependencies
+date -u +%Y-%m-%dT%H:%M:%SZ | tee artifacts/m0/dependencies/captured_at_utc.txt
+git rev-parse HEAD | tee artifacts/m0/dependencies/git_commit.txt
+git status --short | tee artifacts/m0/dependencies/git_status.txt
+find src -name package.xml -print0 | sort -z | xargs -0 sha256sum \
+  | tee artifacts/m0/dependencies/package_manifest_sha256.txt
+colcon list --base-paths src \
+  | tee artifacts/m0/dependencies/colcon_packages.txt
+rosdep keys --from-paths src --ignore-src --rosdistro jazzy \
+  | sort -u | tee artifacts/m0/dependencies/rosdep_keys.txt
+dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\n' \
+  | sort | tee artifacts/m0/dependencies/dpkg_inventory.tsv
+python3 -m pip list --format=json \
+  > artifacts/m0/dependencies/python_packages.json
+```
+
+注意：
+- `rosdep keys` 是声明 key 清单，不等于实际安装清单。
+- `dpkg-query` 和 `pip list` 是环境快照；它们可能包含与本项目无关的软件，后续必须通过依赖关系和构建输入进行归因。
+- 不要将完整 VM 环境快照直接宣称为项目 SBOM。
+- 生成文件需审查是否包含私有索引、内部路径或敏感环境信息后再提交。
+- 若命令缺失，先记录缺失工具及版本，不要静默跳过。
+
+## 5. SBOM 生成与验收流程
+
+1. 固定仓库 commit、ROS distro、Ubuntu image/digest、APT sources 状态和 Python interpreter。
+2. 从 package manifests、CMake、Python packaging metadata、系统依赖及构建产物分别提取组件。
+3. 解析直接/传递依赖，保留每个组件的来源、版本、包管理器标识和证据来源。
+4. 选择 SPDX 或 CycloneDX 格式的生成器，记录生成器名称/版本/参数；不要假设当前环境已安装特定工具。
+5. 对无法确定版本、来源或许可证的组件标记为 UNKNOWN/NOASSERTION，并进入人工复核队列；不得推测许可证。
+6. 将 SBOM 与人工核验后的 NOTICE、来源映射和发布清单交叉检查。
+7. 对相同 commit 和相同环境快照重复生成，比较差异并解释非确定性字段。
+
+交付物建议：
+- `artifacts/m0/dependencies/rosdep_keys.txt`
+- `artifacts/m0/dependencies/dpkg_inventory.tsv`
+- `artifacts/m0/dependencies/python_packages.json`
+- `artifacts/m0/dependencies/sbom.spdx.json` 或 `sbom.cdx.json`
+- `artifacts/m0/dependencies/sbom_generation_report.md`
+- `artifacts/m0/dependencies/license_review.csv`
+
+## 6. 下一步与关闭条件
+
+| ID | 工作 | 状态 | 关闭证据 |
+|---|---|---|---|
+| DEP-AUD-001 | 四个 package manifest 直接依赖静态盘点 | 已完成 | 本文第 1、2 节及 manifest blob SHA |
+| DEP-AUD-002 | 目标 VM 环境快照与 rosdep key 解析 | 待执行 | 原始采集文件、commit、环境信息 |
+| DEP-AUD-003 | 直接/传递依赖版本归因 | 待执行 | 组件级来源和版本清单 |
+| DEP-AUD-004 | SPDX/CycloneDX SBOM 生成 | 待执行 | SBOM 文件、生成器版本和报告 |
+| DEP-AUD-005 | 许可证表达式、NOTICE 和分发义务复核 | 待执行 | 人工审核记录与权利人确认 |
+
+**当前结论：** 直接声明依赖已经形成静态基线，但 M0-004 仍保持进行中。没有目标 VM 环境采集、完整依赖闭包、SBOM 和权利人授权证据前，不得宣称供应链审计完成或允许再分发。
