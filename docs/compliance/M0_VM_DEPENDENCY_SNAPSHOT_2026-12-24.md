@@ -36,11 +36,13 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 
 进一步检查结果：
 
-- `dpkg-query -S /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info/METADATA` 未找到该路径的 dpkg 所属包。
-- 该 `.dist-info` 目录当前仅列出 7 字节的 `INSTALLER` 文件，没有 `METADATA`。
+- `dpkg-query -S .../pybind11-2.11.1.dist-info/METADATA` 未找到该文件的 dpkg 所属包。
+- `dpkg-query -S .../pybind11-2.11.1.dist-info/INSTALLER` 确认该文件由 Ubuntu 包 `python3-pybind11` 管理。
+- `.dist-info` 目录仅列出 7 字节的 `INSTALLER`，没有 `METADATA`。
+- Python 可正常导入模块：`/usr/lib/python3/dist-packages/pybind11/__init__.py`，版本 `2.11.1`。
 - `python3 -m json.tool artifacts/m0/dependencies/python_packages.json` 验证通过。
 
-解释边界：这证明 pip 扫描遇到不完整的 pybind11 元数据目录，但不能单凭此告警认定 ROS 构建或运行受影响，也不能确定该目录的创建来源。暂不删除或修改系统目录；后续通过 dpkg 文件清单、Python import 路径和实际构建依赖进一步归因。
+解释边界：当前证据说明 `python3-pybind11` 的模块可导入，但对应 dist-info 元数据不完整，导致 pip 跳过该元数据目录。尚未执行 `dpkg -V python3-pybind11`，因此不能判断是包文件校验差异、发行版打包布局还是其他原因。暂不删除、手工补写或重装系统文件；先执行只读包完整性检查。
 
 ## 3. 采集文件 SHA256
 
@@ -71,7 +73,7 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 ```
 
 - `artifacts/` 是本地环境采集证据，未经敏感信息审查前不应整体提交。
-- `log/latest_list` 和 `log/latest_version-check` 尚未确认是 Colcon 符号链接还是普通文件；先在目标 VM 用 `ls -l` 和 `readlink` 检查，再决定是否纳入精确的 ignore 规则。不得直接扩大忽略范围。
+- `log/latest_list` 与 `log/latest_version-check` 已确认是 Colcon 自动生成的符号链接，分别指向本轮带时间戳的 `list_*`、`version-check_*` 日志目录；不应提交链接或删除其目标。已在 `.gitignore` 对这两个精确路径增加忽略规则。
 - 本报告基于用户提供的终端输出；原始清单未上传到仓库，因此版本归因仍需从目标 VM 的本地文件继续完成。
 
 ## 5. 下一步
@@ -83,3 +85,16 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 5. 继续完成逐文件代码来源、权属确认、NOTICE 和发布策略。M0-004 在上述工作完成前保持进行中。
 
 **结论：** 目标 VM 的基础依赖环境快照已采集并通过 Python JSON 完整性检查；它不是项目 SBOM，也不证明所有依赖均已识别或许可证合规。
+
+
+## 6. 后续只读检查补充（2026-12-24）
+
+目标 VM 检查确认：
+
+- `log/latest_list -> list_2026-12-24_20-45-48`。
+- `log/latest_version-check -> version-check_2026-12-24_20-46-51`。
+- 两者均为 Colcon 生成的符号链接，不是源文件。
+- `python3-pybind11` 拥有 `pybind11-2.11.1.dist-info/INSTALLER`；目录缺少 `METADATA`。
+- Python 实际导入模块路径为 `/usr/lib/python3/dist-packages/pybind11/__init__.py`，报告版本 `2.11.1`。
+
+尚未运行 dpkg 包完整性验证；下一步只读执行 `dpkg -V python3-pybind11`、`dpkg-query -L python3-pybind11`，并检查该包的 apt policy。不得在证据明确前删除、修改或重装该包。
