@@ -16,9 +16,13 @@ This document records the pre-review against current GitHub CI evidence. It is n
 | M1-011: PointCloud2 structural contract | CI 51375753544 and CI 51378122561 | 14 unit tests and synthetic ROS runtime fault injection pass |
 | M1-012: Livox CustomMsg structural contract | CI 51378122561 | 16 source-pinned schema tests pass |
 
-Latest full CI at this pre-review: 51378122561, commit
-606bf87d833f82b97d7a0cf1e1ac96cbf70b1c67; 4 packages built, 243 tests passed,
-0 errors/failures/skips, and full headless Mock runtime passed.
+Latest workflow run: [CI 51380968651](https://github.com/rexyll/navigation_standalone/actions/runs/51380968651),
+commit `7ce077c15619853a9803b27228f4c929a3a738f8`. All job steps completed
+successfully, including dependency installation, workspace build, tests, the
+headless Mock Nav2 runtime smoke test, and test-result reporting. The preceding
+full test run [CI 51378122561](https://github.com/rexyll/navigation_standalone/actions/runs/51378122561)
+recorded 4 packages built and 243 tests passed with 0 errors/failures/skips.
+These are GitHub-hosted Jazzy container results, not a local desktop/VM run.
 
 ## Remaining acceptance gaps
 
@@ -37,9 +41,13 @@ From a clean checkout on the target native Ubuntu/ROS 2 Jazzy desktop or VM:
     git pull --ff-only
     bash scripts/run_m1_local_validation.sh
 
-The script writes a timestamped directory under artifacts/m1-local/ containing
-report.md, run.log, environment.txt and ros2-doctor.txt. Review and archive the
-result; do not remove failures or edit a failing log to make it appear passed.
+The script first requires branch `main` and an empty `git status --short`;
+otherwise it writes a failed preflight report and exits without running tests.
+Generated evidence under `artifacts/m1-local/` is ignored by Git so a failed
+run can be repeated without deleting its evidence. The script writes a
+timestamped directory containing report.md, run.log, environment.txt and
+ros2-doctor.txt. Review and archive the result; do not edit a failing log to
+make it appear passed.
 
 ## Gate decision
 
