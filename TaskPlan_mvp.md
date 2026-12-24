@@ -216,7 +216,7 @@ CI记录：
 | M1-010 | 审计完整 cmd_vel remap 和命令流 | P0 | 已完成 | M1-009 | CI 51372921558：默认公开 `/navigate_to_pose` 由 Gateway proxy 接管；9 个 Nav2 lifecycle 节点 active；5 段速度图稳定；`/navigation/cmd_vel/authorized` 唯一发布者为 Command Authority，`/mock/cmd_vel` 唯一发布者为 Mock Motion Safety Gate；3 个目标成功，Action bridge success/cancel、UUID绑定、撤权、authorized Twist 与 Mock 底盘零速、controller_server 退出 10 个零速样本均通过 |
 | M1-011 | 将 PointCloud2 基础结构检查加入输入诊断 | P0 | 已完成 | Diagnostics | CI 51375753544：PointCloud2 可选只读订阅（默认关闭）及结构合同通过；13 项 PointCloud2 单测与 runtime 注入覆盖有效、空、frame/stamp、row_step/data、字段布局、datatype、越界、接收超时；整轮 226 tests、0 errors/failures/skipped |
 | M1-012 | 加入 Livox CustomMsg 专项数据合同测试 | P0 | 已完成（固定版本 schema/纯逻辑合同） | 官方固定版本源代码 | CI 51378122561：固定 `livox_ros_driver2` commit `21445540f0d100dc86a7e6df312dd70bbdb4afdf`；源代码链确认 `offset_time` 是相对 `timebase` 的 ns、ROS2 header stamp 来自同一 timebase；16 项 CustomMsg schema 单测通过；NoSync clock-domain 比较保持可选；不依赖厂商 ROS message 包，真实驱动/设备 bag 验证未包含 |
-| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 首轮本机运行失败；runner修复后待复验 | M1-002~M1-012 | 2026-12-24 本机 VM 已识别 Jazzy 并完成 4 个 package 构建；在 source install/setup.bash 时因 nounset 下 COLCON_TRACE 未定义退出，colcon test 和 Mock runtime 尚未执行；修复 runner 后必须重跑并归档成功证据 |
+| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 第二轮本机 build/243 tests 通过；Mock smoke 在 node-exit PID 检查失败；待第三轮复验 | M1-002~M1-012 | 第二轮已通过 setup source、4 个 package build/prefix、243 tests；Mock runtime 其他子项通过，但 node-exit 因全局 `/proc` 搜索发现两个 `controller_server` PID 而提前失败；已改为限定当前 launch 进程树，待 CI 和第三轮本机完整复验 |
 | M1-014 | 完成 M1 Gate 评审和遗留问题清单 | P0 | 预评审完成，Gate未通过 | 全部 M1 P0 | docs/validation/M1_GATE_REVIEW.md 已记录现有 CI 证据与限制；因 M1-013 本地复验缺失，当前结论 NOT PASSED/HOLD，不得进入 M2/M3或启用真实运动 |
 
 ### M1退出验收矩阵
