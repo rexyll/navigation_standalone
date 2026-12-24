@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-if [[ -z "$ROOT" ]]; then
-  echo "ERROR: run inside the navigation_standalone Git checkout." >&2
-  exit 2
-fi
-cd "$ROOT"
-
-SOURCE_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/run_m1_local_validation.sh"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SOURCE_SCRIPT="$SCRIPT_DIR/run_m1_local_validation.sh"
 if [[ ! -f "$SOURCE_SCRIPT" ]]; then
   echo "ERROR: run_m1_local_validation.sh not found beside this test." >&2
   exit 2
