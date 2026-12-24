@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.12
+- 文档版本：1.13
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -420,3 +420,5 @@ CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）完整工�
 **M0-004 目标 VM 基础依赖环境快照已采集（2026-12-24）：** 用户在 commit `c55347539e76c9b7bbfee47007a37a784c74fcae` 的 Ubuntu 24.04.5 / ROS 2 Jazzy VM 上生成 dpkg inventory（3,633 行）、Python inventory（376 项，JSON 有效）、4 个 Colcon workspace package 清单、rosdep key 清单（`python3`、`python3-pytest`）及工具链版本记录；所有九个采集文件均提供 SHA256。pip 扫描发现 `pybind11-2.11.1.dist-info` 在 Python 3.12 专属路径下仅含 INSTALLER；dpkg 文件清单同时列出 `/usr/lib/python3/dist-packages` 下完整 dist-info。`dpkg -V python3-pybind11` 无校验差异，apt Installed/Candidate 均为 2.11.1-2，Python 模块正常导入且版本 2.11.1。当前归类为发行版包双路径布局触发的 pip 扫描告警，不认定为包损坏，不重装或手工修改系统文件。Colcon 的 `log/latest_list` 与 `log/latest_version-check` 已确认是自动生成符号链接，并对这两个精确路径增加 ignore 规则。RMW_IMPLEMENTATION 为 unset。摘要及哈希记录在 `docs/compliance/M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md`。该快照不是项目 SBOM；依赖归因、传递闭包、SBOM、NOTICE 和权属确认仍未完成。
 
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人；M1 PASS 仅表示软件 Mock Gate 通过，不代表完整 MVP 已完成、实机已验证或获得真实运动授权。
+
+- M0-004 依赖审计补充：36 个 rosdep 解析出的 APT 包均为 installed；已核查 `python3` rosdep key 在 Ubuntu/Debian 映射到 `python3-dev`，但源码只据此确认需要 Python 解释器运行时，尚无证据证明需要 Python C 开发头文件。两个 manifest 的 `exec_depend python3` 暂时保留，待发布依赖策略审查；上游规则 `master` 尚未固定到不可变 commit。
