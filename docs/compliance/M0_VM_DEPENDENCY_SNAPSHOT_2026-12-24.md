@@ -218,3 +218,30 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 固定上游提交：`de2217b88638f7beb1e0758df07def9bceae1d83`。该提交的文件内容与 VM 首次下载的 master 文件逐字节一致。本轮 VM 的 `git rev-parse HEAD` 为 `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。
 
 **证据边界：** VM 中的 `rosdep_python.yaml` 与 `rosdep_python_pinned.yaml` 保留在本地 `artifacts/m0/dependencies/`，未上传到公共仓库。仓库文档记录固定上游 commit、文件 SHA256 和逐字节匹配结果；审计复现时可从该 commit 重新获取文件并核对哈希。
+
+
+## 13. Git 跟踪文件与来源归因初始盘点（2026-12-24）
+
+目标 VM 于 `2026-12-24T13:16:57Z` 采集，采集时本地 HEAD 为 `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`，远端配置为 SSH 地址 `git@github.com:rexyll/navigation_standalone.git`。
+
+`git ls-files` 共列出 90 个跟踪文件，扩展名分布：
+
+| 类型 | 数量 |
+|---|---:|
+| .md | 21 |
+| .py | 46 |
+| .sh | 5 |
+| .txt | 5 |
+| .xml | 5 |
+| .yaml | 2 |
+| .yml | 1 |
+| .pgm | 1 |
+| .rviz | 1 |
+| .xacro | 1 |
+| 无扩展名 | 2 |
+
+在仓库工作树中搜索 LICENSE/COPYING/NOTICE/AUTHORS/COPYRIGHT 候选时，没有发现项目根目录或源码目录中的许可证/声明文件；当时搜索命令的输出包含本次新建的未跟踪采集文件 `artifacts/m0/provenance/license_notice_candidates.txt`，因此不能将该输出简单解释为严格的“跟踪文件范围搜索”。此前已确认根目录没有 LICENSE/NOTICE。后续应以 `git ls-files` 范围复核许可证文件缺失情况。
+
+`git log --reverse` 的前 30 条提交显示仓库于 2026-12-23 初始化，随后逐步加入产品文档、设计文档、Mock机器人描述、差速模拟器、Nav2 Mock配置等。该输出只包含前 30 条提交，不能代替完整文件级来源追踪。
+
+采集文件及其哈希保留在目标 VM 本地 `artifacts/m0/provenance/`，未上传公共仓库。当前初步盘点仅能说明 Git 跟踪范围、文件类型和早期提交主题；**不能仅凭 Git 历史或文件扩展名确认每个文件的作者、版权归属、第三方来源或许可证**。下一步需逐路径核对首次引入提交、后续修改、可能的旧仓库来源及第三方内容。
