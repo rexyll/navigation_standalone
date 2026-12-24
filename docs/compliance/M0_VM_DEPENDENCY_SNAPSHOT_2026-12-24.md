@@ -36,13 +36,16 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 
 进一步检查结果：
 
-- `dpkg-query -S .../pybind11-2.11.1.dist-info/METADATA` 未找到该文件的 dpkg 所属包。
 - `dpkg-query -S .../pybind11-2.11.1.dist-info/INSTALLER` 确认该文件由 Ubuntu 包 `python3-pybind11` 管理。
-- `.dist-info` 目录仅列出 7 字节的 `INSTALLER`，没有 `METADATA`。
-- Python 可正常导入模块：`/usr/lib/python3/dist-packages/pybind11/__init__.py`，版本 `2.11.1`。
+- `dpkg-query -L python3-pybind11` 显示该包同时列出两处 dist-info 路径：
+  - `/usr/lib/python3/dist-packages/pybind11-2.11.1.dist-info/`，包含完整的 `METADATA`、`WHEEL`、`entry_points.txt`、`top_level.txt` 等文件。
+  - `/usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info/`，仅包含 7 字节的 `INSTALLER`。
+- `dpkg -V python3-pybind11` 没有报告校验差异。
+- `apt-cache policy python3-pybind11` 显示已安装版本与候选版本均为 `2.11.1-2`。
+- Python 实际导入模块路径为 `/usr/lib/python3/dist-packages/pybind11/__init__.py`，版本 `2.11.1`。
 - `python3 -m json.tool artifacts/m0/dependencies/python_packages.json` 验证通过。
 
-解释边界：当前证据说明 `python3-pybind11` 的模块可导入，但对应 dist-info 元数据不完整，导致 pip 跳过该元数据目录。尚未执行 `dpkg -V python3-pybind11`，因此不能判断是包文件校验差异、发行版打包布局还是其他原因。暂不删除、手工补写或重装系统文件；先执行只读包完整性检查。
+解释边界：现有证据表明系统包可正常导入、dpkg 校验无报告差异，且软件包清单本身列出上述双路径布局；pip 告警针对的是 Python 3.12 专属目录中只有 INSTALLER 的部分 dist-info。当前将其记录为发行版软件包文件布局触发的 pip 扫描告警，而非已证实的软件包损坏。不要删除、手工补写或重装系统文件。
 
 ## 3. 采集文件 SHA256
 
@@ -97,4 +100,16 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 - `python3-pybind11` 拥有 `pybind11-2.11.1.dist-info/INSTALLER`；目录缺少 `METADATA`。
 - Python 实际导入模块路径为 `/usr/lib/python3/dist-packages/pybind11/__init__.py`，报告版本 `2.11.1`。
 
-尚未运行 dpkg 包完整性验证；下一步只读执行 `dpkg -V python3-pybind11`、`dpkg-query -L python3-pybind11`，并检查该包的 apt policy。不得在证据明确前删除、修改或重装该包。
+后续只读检查结果：`dpkg -V python3-pybind11` 无校验差异输出；`apt-cache policy` 显示 Installed/Candidate 均为 `2.11.1-2`；`dpkg-query -L` 列出 `/usr/lib/python3/dist-packages` 下完整 dist-info 和 `/usr/lib/python3.12/dist-packages` 下仅含 INSTALLER 的 dist-info。该现象解释 pip 告警，不构成需要修复系统包的证据。
+
+
+## 7. pybind11 告警归因结论（2026-12-24）
+
+目标 VM 补充检查结果：
+
+- `dpkg -V python3-pybind11` 未报告校验差异。
+- 已安装版本和 apt 候选版本均为 `2.11.1-2`。
+- dpkg 文件清单确认同一软件包包含两套 dist-info 路径：`/usr/lib/python3/dist-packages/pybind11-2.11.1.dist-info/` 下元数据完整；`/usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info/` 下仅列出 `INSTALLER`。
+- Python 导入使用完整模块目录 `/usr/lib/python3/dist-packages/pybind11/`，版本为 2.11.1。
+
+**结论：** 当前证据支持将 pip 告警归因于 Ubuntu `python3-pybind11` 包的双路径文件布局及 Python 3.12 路径下的部分 dist-info，而不是已证实的包损坏。无需重装、升级、删除或手工补写系统文件。后续环境基线记录应保留 pip warning，避免把它误报成项目依赖故障。
