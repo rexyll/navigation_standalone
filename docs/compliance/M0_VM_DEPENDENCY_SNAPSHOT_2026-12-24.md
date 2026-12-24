@@ -245,3 +245,20 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 `git log --reverse` 的前 30 条提交显示仓库于 2026-12-23 初始化，随后逐步加入产品文档、设计文档、Mock机器人描述、差速模拟器、Nav2 Mock配置等。该输出只包含前 30 条提交，不能代替完整文件级来源追踪。
 
 采集文件及其哈希保留在目标 VM 本地 `artifacts/m0/provenance/`，未上传公共仓库。当前初步盘点仅能说明 Git 跟踪范围、文件类型和早期提交主题；**不能仅凭 Git 历史或文件扩展名确认每个文件的作者、版权归属、第三方来源或许可证**。下一步需逐路径核对首次引入提交、后续修改、可能的旧仓库来源及第三方内容。
+
+
+## 14. Git 跟踪文件首次引入记录（2026-12-24）
+
+目标 VM 同步到 `main` 后采集，HEAD 为 `9905ba45277c0015399cfe26b9fd8e5af6a73390`。按 Git 跟踪路径统计仍为 90 个文件；在跟踪文件范围内精确搜索 `LICENSE/COPYING/NOTICE/AUTHORS/COPYRIGHT` 候选，结果为空。
+
+逐文件记录当前 HEAD blob SHA、首次添加提交 SHA、Git author、提交日期和提交主题，共生成 90 条记录，未发现无法关联首次添加提交的路径。Git author 汇总为 `rexyll: 90`。
+
+**重要限制：** Git author 字段是提交元数据，可被配置或代提交，不等同于实际创作者、版权权利人或第三方来源证明；首次添加提交也不排除文件从其他仓库复制后再提交。当前空许可证候选只表示 Git 跟踪路径中未命中上述文件名，不代表不存在嵌入式许可证文本或外部许可条件。
+
+本轮本地证据文件：
+- `audit_head.txt`
+- `tracked_license_candidates.txt`
+- `per_file_first_introduction.tsv`
+- `provenance_audit_SHA256SUMS.txt`
+
+其中首次引入记录 SHA256：`d478a5f9bffd310de88f74ab48186c8766349883eb3754ab15fba681557bace4`；许可证候选清单 SHA256（空文件）：`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`。原始文件只保存在目标 VM 本地 `artifacts/m0/provenance/`。
