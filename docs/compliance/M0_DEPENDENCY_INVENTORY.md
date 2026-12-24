@@ -122,9 +122,24 @@ python3 -m pip list --format=json \
 | ID | 工作 | 状态 | 关闭证据 |
 |---|---|---|---|
 | DEP-AUD-001 | 四个 package manifest 直接依赖静态盘点 | 已完成 | 本文第 1、2 节及 manifest blob SHA |
-| DEP-AUD-002 | 目标 VM 环境快照与 rosdep key 解析 | 待执行 | 原始采集文件、commit、环境信息 |
+| DEP-AUD-002 | 目标 VM 环境快照与 rosdep key 解析 | **基础快照已采集** | 目标 VM 3,633 行 dpkg、376 项 Python 包、4 个 workspace packages、2 个 rosdep keys；摘要和哈希见 `M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md`；依赖归因仍待完成 |
 | DEP-AUD-003 | 直接/传递依赖版本归因 | 待执行 | 组件级来源和版本清单 |
 | DEP-AUD-004 | SPDX/CycloneDX SBOM 生成 | 待执行 | SBOM 文件、生成器版本和报告 |
 | DEP-AUD-005 | 许可证表达式、NOTICE 和分发义务复核 | 待执行 | 人工审核记录与权利人确认 |
 
 **当前结论：** 直接声明依赖已经形成静态基线，但 M0-004 仍保持进行中。没有目标 VM 环境采集、完整依赖闭包、SBOM 和权利人授权证据前，不得宣称供应链审计完成或允许再分发。
+
+
+## 7. 目标 VM 基础环境快照（2026-12-24）
+
+目标 VM 已执行本文件第 4 节的采集工作，并补充采集 dpkg 与 Python 包清单。基础结果如下：
+
+- 捕获 commit：`c55347539e76c9b7bbfee47007a37a784c74fcae`。
+- Ubuntu 24.04.5 LTS / ROS 2 Jazzy / Python 3.12.3 / pip 24.0 / rosdep 0.27.0。
+- Colcon 识别 4 个 workspace packages；rosdep key 输出为 `python3`、`python3-pytest`。
+- dpkg 清单 3,633 行；Python 包清单 376 项，JSON 解析通过。
+- pip 对 `pybind11-2.11.1.dist-info` 发出缺少有效 `name` 元数据的告警；该目录仅含 `INSTALLER`，dpkg 未找到其 `METADATA` 文件的归属包。此项待归因，不据此判定构建失败。
+- `RMW_IMPLEMENTATION` 在采集时为 `unset`，不将其推断为某个具体 RMW。
+- 摘要、文件哈希和完整限制见 [M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md](M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md)。
+
+原始系统清单保留在目标 VM 的 `artifacts/m0/dependencies/`，未经审查不提交公共仓库。基础快照完成不等于依赖归因、传递依赖闭包或 SBOM 完成；DEP-AUD-003 至 DEP-AUD-005 仍待执行。
