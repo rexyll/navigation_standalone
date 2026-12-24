@@ -1,7 +1,12 @@
 # ROS 2 / colcon
 /build/
 /install/
-#/log/
+# Colcon manages these "latest" symlinks on every local build/test run.
+# Keep them local; preserve tracked validation evidence such as log/log1.txt.
+/log/latest
+/log/latest_build
+/log/latest_test
+/log/latest_test-result
 /.colcon/
 .ros/
 
