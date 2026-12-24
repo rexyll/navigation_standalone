@@ -173,3 +173,27 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 - `resolved_apt_packages.tsv`: `cab5e208a67e3323c9cca9ccb5194b072660083cd5b65b6686df3cee95584220`
 
 **证据边界：** dpkg 的 `installed` 状态证明包管理数据库将这些包标记为已安装，不等于逐包文件完整性校验、运行时加载验证或安全审计。该结果也只覆盖当前 rosdep 解析出的 36 个直接声明映射包，不是完整的 APT 传递依赖闭包。特别是 `python3` 映射为 `python3-dev` 的原因仍需核实。
+
+
+## 11. `python3` rosdep key 映射核查（2026-12-24）
+
+目标 VM 返回的 `rosdep where-defined python3` 指向：
+
+`https://raw.githubusercontent.com/ros/rosdistro/master/rosdep/python.yaml`
+
+目标 VM 的 `rosdep resolve --rosdistro jazzy python3` 输出 `#apt\npython3-dev`；`python3-dev` key 本身也解析为 `python3-dev`。本轮上游 `rosdep/python.yaml` 查询显示，`python3` 条目将 Debian 和 Ubuntu 映射到 `python3-dev`；`python3-dev` 条目的 Ubuntu 映射同样为 `python3-dev`。
+
+仓库当前两个 Python 包的 manifest 均声明 `<exec_depend>python3</exec_depend>`：
+- `navigation_standalone_safety_core`
+- `navigation_standalone_diagnostics`
+
+代码核查确认项目实际包含 Python 模块及 Python 可执行脚本；例如 diagnostics 的 `navigation_input_monitor.py` 使用 `#!/usr/bin/env python3`。因此 Python 解释器属于实际运行需求。另一方面，rosdep key 的 Ubuntu 映射会带入 `python3-dev`，它包含开发用途组件；不能仅凭 key 名称或映射结果推断项目源码本身需要 Python C 开发头文件。
+
+**当前处理决定：** 暂时保留两个 manifest 中语义正确的 Python 运行时依赖声明，不将其机械替换成 `python3-dev`，也不因开发包映射而删除运行时依赖。是否在未来发布包元数据中改用更精确的平台依赖表达，留待发布策略与跨平台兼容性审查时决定。
+
+本轮 VM 输出文件哈希：
+- `python3_rosdep_definition.txt`: `d8fe0ad09bf53d638a9f11281dea22a2db1f4f85661f83f745b8d7889d193785`
+- `python3_rosdep_resolution.txt`: `036ae3e10cc12ef9dcb354a91679a5e762dcc97e3adde85b470d1a116b0fb185`
+- `python3_dev_rosdep_resolution.txt`: `036ae3e10cc12ef9dcb354a91679a5e762dcc97e3adde85b470d1a116b0fb185`
+
+**证据边界：** `rosdep where-defined` 仅标识规则文件来源 URL；URL 指向上游 `master`，不是不可变版本快照。当前记录的哈希覆盖 VM 生成的输出文本，不是上游 YAML 文件内容。后续如需审计复现，应保存具体 rosdep 规则文件内容或对应 rosdistro commit。
