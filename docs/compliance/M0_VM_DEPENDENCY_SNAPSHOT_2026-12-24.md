@@ -262,3 +262,19 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 - `provenance_audit_SHA256SUMS.txt`
 
 其中首次引入记录 SHA256：`d478a5f9bffd310de88f74ab48186c8766349883eb3754ab15fba681557bace4`；许可证候选清单 SHA256（空文件）：`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`。原始文件只保存在目标 VM 本地 `artifacts/m0/provenance/`。
+
+
+## 15. 旧仓库迁移源 Blob 核验（2026-12-24）
+
+针对新仓库迁移记录中明确列出的命令安全核心和输入诊断文件，读取旧仓库 `rexyll/robdog_nav2` 的固定提交 `17e9daa399afbd11eb74288f5cfa777d8c7c7944`。该提交对应 Git tree：`6cc6c08f4ad12caa484a0a36f4dd860103c4625e`。由于旧仓库固定快照含大型内核源码归档，递归总树响应被 GitHub API 截断；审计改为读取固定提交根树中的 `src` 子树，子树递归结果完整（272 entries，truncated=false）。
+
+在固定 `src` 子树中，确认以下迁移记录列出的旧源路径和 Git blob SHA 均存在且匹配：
+- 命令安全核心：8 个 Python core 文件；
+- 命令安全回归测试：6 个测试文件；
+- 输入健康诊断：2 个 Python 实现文件和 1 个测试文件。
+
+合计 **17 个源文件**。对应 SHA 与新仓库迁移记录中的来源 Blob SHA 一致。这证明迁移文档所列的旧仓库路径/blob 在固定快照中存在；不单独证明新仓库文件与旧源逐字节相同（迁移过程明确调整了 import/package 布局），也不证明所有权或第三方许可证。
+
+旧仓库 GitHub API 元数据的 `license` 字段为 null，固定快照根目录未发现通用 LICENSE/COPYING 文件。该结论不能替代对每个源文件的版权声明、贡献者和第三方片段审查。公开仓库可访问不构成通用再分发许可。
+
+旧仓库当前 `main` 与 `nav` 分支在固定快照之后继续变化；本审计以迁移文档声明的固定 commit 为准，不以当前分支头替代历史来源。
