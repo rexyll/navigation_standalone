@@ -113,3 +113,18 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 - Python 导入使用完整模块目录 `/usr/lib/python3/dist-packages/pybind11/`，版本为 2.11.1。
 
 **结论：** 当前证据支持将 pip 告警归因于 Ubuntu `python3-pybind11` 包的双路径文件布局及 Python 3.12 路径下的部分 dist-info，而不是已证实的包损坏。无需重装、升级、删除或手工补写系统文件。后续环境基线记录应保留 pip warning，避免把它误报成项目依赖故障。
+
+
+## 8. ROS 包清单与项目包安装前缀补充（2026-12-24）
+
+终端恢复后，用户在 `main` 分支（`git pull --ff-only` 显示已是最新）及 ROS 2 Jazzy 工作空间环境下执行只读采集：
+
+- `ros2 pkg list | sort`：429 行。
+- 四个项目包均存在于清单。
+- `ros2 pkg prefix` 对四个项目包均返回当前工作空间的 `install/<package>` 路径。
+- 用户随后回传 `project_package_xml.txt` 原始 XML。四份声明与当前 main 分支 manifest 内容核对一致；manifest blob SHA 分别为 bringup `225b4c62c0cafb1d98476a1a58ddab976c5adadf`、description `22c98a8ac6dcac856d3c01decd64ab649483ae73`、diagnostics `42663a0ea9398181c4680811ed59e5dffe0994f7`、safety_core `d2edae46d2cde7156d75b034807f59001ab48a93`。
+- 原始 XML 证实四个 package 的 license 字段仍全部为 `UNSPECIFIED`；直接依赖类别和清单详见 `M0_DEPENDENCY_INVENTORY.md`。
+
+**采集时间/commit 限制：** 原有 `captured_at_utc.txt`（12:45:47Z）和 `git_commit.txt`（`c55347539e76c9b7bbfee47007a37a784c74fcae`）属于基础快照。恢复终端后新增的 `ros2_installed_packages.txt` 与 `project_package_xml.txt` 没有独立的采集时间和 HEAD SHA 记录；虽然当时 `main` 与远端同步，且 manifest 内容与当前 main blob 一致，但不能将旧元数据冒充为这两个文件的精确采集元数据。
+
+429 行 ROS package list 仅说明当时 ROS package index 可见的包；prefix 仅说明四个项目包在当前 overlay 中可发现。二者均不能替代依赖解析、版本锁定、传递依赖闭包或 SBOM。
