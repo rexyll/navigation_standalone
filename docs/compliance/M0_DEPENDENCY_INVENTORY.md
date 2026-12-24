@@ -151,3 +151,24 @@ Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` �
 ## 8. pybind11 环境告警归因补充
 
 目标 VM 的 `python3-pybind11` 包校验未报告差异，apt Installed/Candidate 均为 `2.11.1-2`。dpkg 文件清单显示 `/usr/lib/python3/dist-packages` 下存在完整 dist-info，而 `/usr/lib/python3.12/dist-packages` 下的同名 dist-info 仅含 INSTALLER；Python 模块从前一路径正常导入，版本 2.11.1。当前将 pip warning 归类为系统包文件布局触发的环境扫描告警，不视为已证实的依赖损坏；不执行系统目录清理或重装。
+
+
+## 9. 目标 VM ROS 包清单与 package.xml 二次核对（2026-12-24）
+
+用户在恢复终端并确认 `main` 与 `origin/main` 同步、ROS 2 Jazzy 工作空间可加载后，补充执行了 ROS 包清单和四个项目包的 XML 导出：
+
+- `ros2 pkg list` 输出共 429 行。
+- 四个项目包均出现在该清单中，且 `ros2 pkg prefix` 均解析到当前工作空间的 `install/<package>`：
+  - `navigation_standalone_bringup`
+  - `navigation_standalone_description`
+  - `navigation_standalone_diagnostics`
+  - `navigation_standalone_safety_core`
+- `project_package_xml.txt` 的原始内容已由用户回传；逐包声明与本文第 2 节一致，并与当前 `main` 分支对应 manifest 内容核对一致。当前 manifest blob SHA：
+  - bringup: `225b4c62c0cafb1d98476a1a58ddab976c5adadf`
+  - description: `22c98a8ac6dcac856d3c01decd64ab649483ae73`
+  - diagnostics: `42663a0ea9398181c4680811ed59e5dffe0994f7`
+  - safety_core: `d2edae46d2cde7156d75b034807f59001ab48a93`
+
+**证据边界：** `captured_at_utc.txt` 和 `git_commit.txt` 是此前基础环境快照的元数据（12:45:47Z、commit `c55347539e76c9b7bbfee47007a37a784c74fcae`），而 `project_package_xml.txt` 与 `ros2_installed_packages.txt` 是终端恢复后追加生成的文件。追加采集时虽确认 `main` 与远端同步，但没有单独记录追加采集的时间戳和 `git rev-parse HEAD`；因此不得把旧元数据直接当作这两个新增文件的精确采集时间/commit 证明。已通过当前 main manifest blob SHA 对照确认四个项目包的声明内容一致。
+
+**当前解释：** 429 行是该 VM 当时 ROS 2 package index 可见包名清单，不等于项目依赖闭包。四个 prefix 证明当前 overlay 中可发现对应安装包，不证明所有依赖版本、传递依赖来源、运行时动态库或许可证已核验。DEP-AUD-003 至 DEP-AUD-005 继续保持待执行。
