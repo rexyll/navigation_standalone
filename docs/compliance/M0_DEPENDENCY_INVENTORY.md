@@ -185,3 +185,10 @@ Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` �
 本轮采集 HEAD 与 `origin/main` 均为 `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。四份 manifest 的文件 SHA256 记录在 VM 本地 `artifacts/m0/dependencies/current_manifest_sha256.txt`；采集时间和 commit 分别记录在 `ros_package_capture_time_utc.txt`、`ros_package_capture_commit.txt`。
 
 **解释边界：** 这确认 rosdep 对当前四份 manifest 的系统依赖检查通过，模拟安装没有待安装项；它不是 apt/dpkg/Python/ROS 的完整传递依赖闭包，不证明所有运行时动态库、插件、版本来源或许可证均已识别。M0-004 继续进行中。
+
+
+## 11. rosdep APT 映射包安装状态核验（2026-12-24）
+
+目标 VM 对 rosdep 解析得到的 36 个 APT 包执行逐项 `dpkg-query -W`。结果为 36 个包均返回 dpkg 状态 `installed`，未发现未安装或其他状态的软件包。状态清单保存在 VM 本地 `artifacts/m0/dependencies/resolved_apt_package_status.tsv`，SHA256 为 `91ca19097b9c2f0ed56420eac333a2d6f11ba43b0d736730452c01db4dc36c09`，采集时间 `2026-12-24T13:10:42Z`，仓库 HEAD `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。
+
+该结果仅证明 dpkg 数据库状态为 installed，不代表包文件完整性、运行时可用性或传递依赖闭包已完整审计。另需单独核实 `python3` rosdep key 解析为 `python3-dev` 的规则来源和适用条件。
