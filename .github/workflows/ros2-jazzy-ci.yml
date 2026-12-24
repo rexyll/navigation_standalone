@@ -40,6 +40,10 @@ jobs:
         shell: bash
         run: bash -n scripts/run_m1_local_validation.sh
 
+      - name: Test local M1 runner preflight guards
+        shell: bash
+        run: bash scripts/test_m1_local_validation_preflight.sh
+
       - name: Install ROS development tools
         shell: bash
         run: |
