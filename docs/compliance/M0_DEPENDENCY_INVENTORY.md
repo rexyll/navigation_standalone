@@ -138,8 +138,11 @@ python3 -m pip list --format=json \
 - Ubuntu 24.04.5 LTS / ROS 2 Jazzy / Python 3.12.3 / pip 24.0 / rosdep 0.27.0。
 - Colcon 识别 4 个 workspace packages；rosdep key 输出为 `python3`、`python3-pytest`。
 - dpkg 清单 3,633 行；Python 包清单 376 项，JSON 解析通过。
-- pip 对 `pybind11-2.11.1.dist-info` 发出缺少有效 `name` 元数据的告警；该目录仅含 `INSTALLER`，dpkg 未找到其 `METADATA` 文件的归属包。此项待归因，不据此判定构建失败。
+- pip 对 `pybind11-2.11.1.dist-info` 发出缺少有效 `name` 元数据的告警；dpkg 确认 `INSTALLER` 由 `python3-pybind11` 管理，但目录缺少 `METADATA`；模块仍可按版本 2.11.1 导入。待执行 dpkg 完整性验证，不据此判定构建失败。
 - `RMW_IMPLEMENTATION` 在采集时为 `unset`，不将其推断为某个具体 RMW。
 - 摘要、文件哈希和完整限制见 [M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md](M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md)。
 
 原始系统清单保留在目标 VM 的 `artifacts/m0/dependencies/`，未经审查不提交公共仓库。基础快照完成不等于依赖归因、传递依赖闭包或 SBOM 完成；DEP-AUD-003 至 DEP-AUD-005 仍待执行。
+
+
+Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` 已确认是指向时间戳日志目录的符号链接，仓库对这两个精确路径增加了 ignore 规则；不忽略整个 `log/` 目录。
