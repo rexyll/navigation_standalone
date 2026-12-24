@@ -1,0 +1,85 @@
+# M0-004 目标 VM 依赖环境快照记录
+
+- 采集日期：2026-12-24
+- 采集 commit：`c55347539e76c9b7bbfee47007a37a784c74fcae`
+- 平台：Ubuntu 24.04.5 LTS / x86_64 / VMware
+- ROS 发行版：ROS 2 Jazzy
+- 采集范围：目标 VM 的 dpkg 安装清单、pip 可见 Python 包、ROS workspace package 清单、rosdep key 和工具链版本
+- 证据位置：目标 VM 本地 `artifacts/m0/dependencies/`
+- 状态：**基础环境快照采集完成；项目依赖归因和 SBOM 尚未完成。**
+
+## 1. 采集结果
+
+| 项目 | 结果 |
+|---|---|
+| 捕获时间（UTC） | 2026-12-24T12:45:47Z |
+| Git commit | `c55347539e76c9b7bbfee47007a37a784c74fcae` |
+| Colcon workspace packages | 4 个：bringup、description、diagnostics、safety_core |
+| rosdep keys（`--ignore-src`） | `python3`、`python3-pytest` |
+| dpkg inventory | 3,633 行 |
+| Python package inventory | 376 项；JSON 解析验证通过 |
+| ROS_DISTRO | `jazzy` |
+| RMW_IMPLEMENTATION | `unset`；本次快照没有从环境变量确认 RMW |
+| Python | 3.12.3 |
+| pip | 24.0（系统路径 `/usr/lib/python3/dist-packages/pip`） |
+| rosdep | 0.27.0 |
+
+Colcon 版本检查结果中，`colcon-core 0.21.3` 和 `colcon-parallel-executor 0.2.10`（以目标 VM 输出为准）提示存在较新版本；`colcon-cd 0.2.1` 显示本地版本高于其检测到的 latest release。其余列出的插件显示 up-to-date。该输出只是版本比较，不构成升级要求；当前基线保持不变。
+
+## 2. Python 元数据告警
+
+pip 输出：
+
+```text
+WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info due to invalid metadata entry 'name'
+```
+
+进一步检查结果：
+
+- `dpkg-query -S /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info/METADATA` 未找到该路径的 dpkg 所属包。
+- 该 `.dist-info` 目录当前仅列出 7 字节的 `INSTALLER` 文件，没有 `METADATA`。
+- `python3 -m json.tool artifacts/m0/dependencies/python_packages.json` 验证通过。
+
+解释边界：这证明 pip 扫描遇到不完整的 pybind11 元数据目录，但不能单凭此告警认定 ROS 构建或运行受影响，也不能确定该目录的创建来源。暂不删除或修改系统目录；后续通过 dpkg 文件清单、Python import 路径和实际构建依赖进一步归因。
+
+## 3. 采集文件 SHA256
+
+以下哈希来自目标 VM 本轮终端输出：
+
+| 文件 | SHA256 |
+|---|---|
+| `captured_at_utc.txt` | `fad6e76b11df96ecfc13937203e810ffa4585e6dc1a1dce34ff0f4644d778f0b` |
+| `colcon_packages.txt` | `75ad0707fd7fc0d8517fdec80fd359d683551ff5b580be5572577466b6ce4673` |
+| `dpkg_inventory.tsv` | `da102f2c03ffab884f3a937f5926e60de51518f273af9514f9cb57226bc7ee84` |
+| `git_commit.txt` | `08c71c35f68117b2f46c222dec35a17375c819d7e997b48387f440c4a921fb72` |
+| `package_manifest_sha256.txt` | `d2b64e278626e882340ffa8af9cdb61fd1e0b39114d90866eabe3d68d51d11ec` |
+| `pip_warnings.log` | `8e14f0c56bae575aab6e27913edbac8466b534ff7b498c55440b5a6187b7426c` |
+| `python_packages.json` | `9c5da6634032bb5a903dbf1960a133637f7965e8f264d31cac5e3311fbdf5e8c` |
+| `rosdep_keys.txt` | `667d134b7c89c2576823691f396fc8b104dd375970057844b31589c90285d6d0` |
+| `toolchain_versions.txt` | `5186055dbc3c798de4889804cc7262a190248c35c648537d04fbdb1ddcb19992` |
+
+原始 dpkg/Python 清单保留在目标 VM 本地 artifacts 目录；本报告只记录摘要和哈希，不复制整份系统软件包清单到公共仓库。
+
+## 4. 工作树状态与证据边界
+
+本轮 `git status --short` 显示：
+
+```text
+?? artifacts/
+?? log/latest_list
+?? log/latest_version-check
+```
+
+- `artifacts/` 是本地环境采集证据，未经敏感信息审查前不应整体提交。
+- `log/latest_list` 和 `log/latest_version-check` 尚未确认是 Colcon 符号链接还是普通文件；先在目标 VM 用 `ls -l` 和 `readlink` 检查，再决定是否纳入精确的 ignore 规则。不得直接扩大忽略范围。
+- 本报告基于用户提供的终端输出；原始清单未上传到仓库，因此版本归因仍需从目标 VM 的本地文件继续完成。
+
+## 5. 下一步
+
+1. 对 dpkg inventory 与 Python inventory 做去重、名称规范化和依赖关系归因；区分 OS 基础包、ROS underlay、项目直接依赖和无关环境包。
+2. 结合 Jazzy rosdep 数据、package manifests、CMake/launch/Python import 和运行时依赖，解析直接及传递依赖。当前仅有两个 rosdep keys 的输出必须原样记录，不得扩写成完整依赖闭包。
+3. 确认 pybind11 残留目录来源及影响；不做无证据的系统清理。
+4. 选择并固定 SPDX 或 CycloneDX 生成器版本，生成 SBOM 和人工许可证审查表。
+5. 继续完成逐文件代码来源、权属确认、NOTICE 和发布策略。M0-004 在上述工作完成前保持进行中。
+
+**结论：** 目标 VM 的基础依赖环境快照已采集并通过 Python JSON 完整性检查；它不是项目 SBOM，也不证明所有依赖均已识别或许可证合规。
