@@ -153,3 +153,23 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 **结论：** 在上述 commit、Ubuntu 24.04.5 / ROS 2 Jazzy 目标 VM 和当前 rosdep 数据环境下，四个项目 manifest 声明的 rosdep 系统依赖检查通过，模拟安装没有报告待安装项。该结论仅覆盖 manifest 可解析的 rosdep 系统依赖，不等于完整构建/运行时传递依赖闭包，不提供所有组件版本/来源/许可证，也不替代 SBOM。
 
 本轮 `git status --short` 仅显示 `?? artifacts/`；原始采集材料继续保留在 VM 本地，未将整个目录提交公共仓库。此前 12:45:47Z 基础快照和本轮 13:06:36Z rosdep 复核是两个不同采集时点，必须分别引用各自 commit/元数据。
+
+
+## 10. rosdep 解析出的 APT 包安装状态（2026-12-24）
+
+本轮在目标 VM 对 `resolved_apt_packages.tsv` 中的 36 个包逐项执行 `dpkg-query -W`，并将数据库状态和版本写入 `artifacts/m0/dependencies/resolved_apt_package_status.tsv`。
+
+- 解析包数量：36
+- dpkg 状态为 `installed`：36
+- 未找到或其他状态：0
+- 采集时间：`2026-12-24T13:10:42Z`
+- 仓库 HEAD：`3b61fcb5e29bb1db4d1370a724405498ae64a4a4`
+- 状态清单 SHA256：`91ca19097b9c2f0ed56420eac333a2d6f11ba43b0d736730452c01db4dc36c09`
+
+此前 rosdep key、解析结果和 APT 包映射文件哈希分别为：
+
+- `declared_dependency_keys.txt`: `f77f3df9a07d687734da03edba42d98a67970e949f4f0543fd496a4f054b797f`
+- `rosdep_resolve.txt`: `19e9c2a317d64e4691f727003217aacc2e34beb89af3449e577afeb0e3104dad`
+- `resolved_apt_packages.tsv`: `cab5e208a67e3323c9cca9ccb5194b072660083cd5b65b6686df3cee95584220`
+
+**证据边界：** dpkg 的 `installed` 状态证明包管理数据库将这些包标记为已安装，不等于逐包文件完整性校验、运行时加载验证或安全审计。该结果也只覆盖当前 rosdep 解析出的 36 个直接声明映射包，不是完整的 APT 传递依赖闭包。特别是 `python3` 映射为 `python3-dev` 的原因仍需核实。
