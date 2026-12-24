@@ -197,3 +197,24 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 - `python3_dev_rosdep_resolution.txt`: `036ae3e10cc12ef9dcb354a91679a5e762dcc97e3adde85b470d1a116b0fb185`
 
 **证据边界：** `rosdep where-defined` 仅标识规则文件来源 URL；URL 指向上游 `master`，不是不可变版本快照。当前记录的哈希覆盖 VM 生成的输出文本，不是上游 YAML 文件内容。后续如需审计复现，应保存具体 rosdep 规则文件内容或对应 rosdistro commit。
+
+
+## 12. rosdep Python 规则文件固定版本核验（2026-12-24）
+
+目标 VM 分别下载了 ros/rosdistro 的可变 `master` 路径和固定 commit 路径：
+
+- 可变路径：`https://raw.githubusercontent.com/ros/rosdistro/master/rosdep/python.yaml`
+- 固定 commit：`de2217b88638f7beb1e0758df07def9bceae1d83`
+- 固定路径：`https://raw.githubusercontent.com/ros/rosdistro/de2217b88638f7beb1e0758df07def9bceae1d83/rosdep/python.yaml`
+
+两份文件经 `cmp -s` 比较结果为 `MATCH`，SHA256 完全一致：
+
+`4052ed055e35b30104be5a1c4a8f4aa581acd381d045f3d3528f8d82caa4a4bf`
+
+固定版本文件中：
+- `python3` 的 Debian 映射为 `python3-dev`，Ubuntu 映射为 `python3-dev`。
+- `python3-dev` 的 Debian 映射为 `python3-dev`，Ubuntu 映射为 `python3-dev`。
+
+固定上游提交：`de2217b88638f7beb1e0758df07def9bceae1d83`。该提交的文件内容与 VM 首次下载的 master 文件逐字节一致。本轮 VM 的 `git rev-parse HEAD` 为 `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。
+
+**证据边界：** VM 中的 `rosdep_python.yaml` 与 `rosdep_python_pinned.yaml` 保留在本地 `artifacts/m0/dependencies/`，未上传到公共仓库。仓库文档记录固定上游 commit、文件 SHA256 和逐字节匹配结果；审计复现时可从该 commit 重新获取文件并核对哈希。
