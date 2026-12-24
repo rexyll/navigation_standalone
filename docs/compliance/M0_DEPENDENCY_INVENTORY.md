@@ -192,3 +192,12 @@ Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` �
 目标 VM 对 rosdep 解析得到的 36 个 APT 包执行逐项 `dpkg-query -W`。结果为 36 个包均返回 dpkg 状态 `installed`，未发现未安装或其他状态的软件包。状态清单保存在 VM 本地 `artifacts/m0/dependencies/resolved_apt_package_status.tsv`，SHA256 为 `91ca19097b9c2f0ed56420eac333a2d6f11ba43b0d736730452c01db4dc36c09`，采集时间 `2026-12-24T13:10:42Z`，仓库 HEAD `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。
 
 该结果仅证明 dpkg 数据库状态为 installed，不代表包文件完整性、运行时可用性或传递依赖闭包已完整审计。另需单独核实 `python3` rosdep key 解析为 `python3-dev` 的规则来源和适用条件。
+
+
+## 12. `python3` 运行时声明与 rosdep 开发包映射（2026-12-24）
+
+目标 VM 的 rosdep 规则来源为 `rosdep/python.yaml`。查询结果显示 Ubuntu/Debian 的 `python3` key 映射到 `python3-dev`；`python3-dev` key 在 Ubuntu 上也映射到同一包。仓库的 `navigation_standalone_safety_core` 和 `navigation_standalone_diagnostics` 均声明 `exec_depend python3`，代码中存在 Python 模块和以 `python3` 为解释器的脚本。
+
+据此区分：项目需要 Python 解释器运行时；rosdep 当前规则解析出的 APT 开发包则是规则映射结果，不足以证明源码需要 Python C 开发头文件。现阶段保留正确表达运行时需求的 manifest 声明，不将其机械改成 `python3-dev`，也不删除。发布依赖策略审查时再评估是否采用更精确的平台表达。
+
+规则来源 URL 指向上游可变的 `master`；本次 VM 哈希是 rosdep 查询输出文件的哈希，不是规则 YAML 的内容哈希。可复现审计仍需固定具体规则文件版本。
