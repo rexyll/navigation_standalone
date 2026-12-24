@@ -146,3 +146,8 @@ python3 -m pip list --format=json \
 
 
 Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` 已确认是指向时间戳日志目录的符号链接，仓库对这两个精确路径增加了 ignore 规则；不忽略整个 `log/` 目录。
+
+
+## 8. pybind11 环境告警归因补充
+
+目标 VM 的 `python3-pybind11` 包校验未报告差异，apt Installed/Candidate 均为 `2.11.1-2`。dpkg 文件清单显示 `/usr/lib/python3/dist-packages` 下存在完整 dist-info，而 `/usr/lib/python3.12/dist-packages` 下的同名 dist-info 仅含 INSTALLER；Python 模块从前一路径正常导入，版本 2.11.1。当前将 pip warning 归类为系统包文件布局触发的环境扫描告警，不视为已证实的依赖损坏；不执行系统目录清理或重装。
