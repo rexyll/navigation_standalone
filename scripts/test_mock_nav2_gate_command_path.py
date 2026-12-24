@@ -74,8 +74,8 @@ class MockCommandPathProbe(Node):
     @staticmethod
     def _endpoint_details(endpoints):
         return sorted(
-            f"${info.node_namespace.rstrip('/')}/${info.node_name} "
-            f"gid=${info.endpoint_gid!r} type=${info.topic_type}"
+            f"{info.node_namespace.rstrip('/')}/{info.node_name} "
+            f"gid={info.endpoint_gid!r} type={info.topic_type}"
             for info in endpoints
         )
 
