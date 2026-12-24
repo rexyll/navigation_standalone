@@ -1,6 +1,8 @@
 # M1 Gate pre-review
 
-**Current decision: NOT PASSED — local M1-013 evidence is still missing.**
+**Current decision: M1 MOCK SOFTWARE GATE PASSED — M1-013 target-VM validation passed on 2026-12-24.**
+
+This decision closes the M1 software/Mock validation scope only. It does not authorize M2/M3, vendor SDK integration, a real motion sink, or physical robot movement. M0 hardware, provenance/licensing, and site-safety prerequisites remain separate blockers.
 
 This document records the pre-review against current GitHub CI evidence. It is not an authorization to enter M2/M3 or enable real motion.
 
@@ -159,9 +161,13 @@ through the full Mock Nav2 runtime smoke. M1-013 remains open because the
 fifth local invocation did not get past preflight and the target-VM node-exit
 verification is still outstanding.
 
-## Remaining acceptance gaps
+## Sixth local M1-013 validation (2026-12-24)
 
-1. **M1-013 is not done.** The first run failed at workspace setup sourcing; the second passed build and 243 tests but stopped before node-exit because of the host-wide controller PID check; the third failed the graph audit in shared Domain 84; the fourth passed most runtime subtests but the Gateway bridge reset its domain and failed before node-exit; the fifth invocation stopped at clean-worktree preflight because Colcon-managed symlinks were tracked. CI 51575881818 now passes the complete headless smoke after the Domain/PointCloud2 fixes. The Colcon symlinks are removed from Git and ignored. A sixth full target-VM invocation must now reach and pass all runtime subtests, especially controller-server node-exit. GitHub-hosted CI is not a substitute.
+The sixth target-VM run used `main` commit `4399e2e092bf4ae5a20327e78d677429c4321793` at 2026-12-24 12:35:12Z. The user first restored only the four Colcon-generated `log/latest*` symlink paths, fast-forwarded `main`, and confirmed the resulting commit. The repository was clean at runner preflight. Environment: Ubuntu 24.04.5 LTS, VMware, Linux 7.0.0-44-generic, x86_64, 8 vCPU, 11 GiB RAM; ROS 2 Jazzy with `rmw_fastrtps_cpp`; runner selected isolated `ROS_DOMAIN_ID=67`.
+
+All local runner stages passed: domain/log-isolation regression checks; four-package `colcon build`; all four installed package prefixes; `colcon test-result --verbose` reported 243 tests, 0 errors, 0 failures and 0 skipped; and the complete headless Mock runtime smoke. Runtime evidence includes the five-topic command graph audit with unique `/cmd_vel_authority` authorized publisher and unique `/mock_motion_safety_gate` Mock sink publisher; three sequential NavigateToPose successes; cancel and 1.5-second deadline cancellation with ten consecutive zero-velocity Odometry samples; deterministic BT recovery failure returning ABORTED with ten zero-velocity samples; navigation-input and PointCloud2 contract fault injection; Mock Motion Safety Gate fail-closed/stale/recovery/diagnostics-timeout behavior; isolated safety-core wrapper integration; Gateway reserve/bind/execute/success and Gateway-first cancel/revoke/zero-output integration; and PID-tree-scoped `controller_server` termination returning ABORTED with ten consecutive zero-velocity samples.
+
+The runner ended with the exact acceptance marker `M1 local validation result: PASS`. Evidence is in the target VM at `artifacts/m1-local/20261224T123512Z/`, with summary `report.md` and full `run.log`. This is target-VM software/Mock evidence. It is not physical HIL, real sensor validation, quadruped dynamics, or a safety certification.
 2. The simulator is a differential-drive software Mock, not a four-legged robot dynamics model.
 3. PointCloud2 validation has been tested with synthetic ROS messages only. No actual LiDAR data bag or hardware QoS/network behaviour is included.
 4. Livox validation is pinned to upstream source commit 21445540f0d100dc86a7e6df312dd70bbdb4afdf and uses Python fixtures matching its message schema. The generated vendor ROS message package, actual driver, device firmware and sensor bag have not been integrated.
@@ -184,10 +190,19 @@ timestamped directory containing report.md, run.log, environment.txt and
 ros2-doctor.txt. Review and archive the result; do not edit a failing log to
 make it appear passed.
 
+## Remaining acceptance gaps
+
+1. M1 Mock software scope is complete, but the simulator remains a differential-drive software Mock, not a four-legged robot dynamics model.
+2. PointCloud2 validation uses synthetic ROS messages only. No actual LiDAR data bag or hardware QoS/network behaviour is included.
+3. Livox validation is pinned to upstream source commit `21445540f0d100dc86a7e6df312dd70bbdb4afdf` and uses schema fixtures. The generated vendor ROS message package, actual driver, device firmware and sensor bag have not been integrated.
+4. Livox NoSync timebase semantics depend on the platform `high_resolution_clock`; the validator intentionally avoids comparing that timebase with ROS time unless the caller has confirmed clock-domain comparability.
+5. No physical robot motion sink, vendor motion SDK, physical E-stop, base watchdog or HIL test is part of these results.
+6. M0 external prerequisites remain open: target robot/SKU, firmware/SDK, sensor/compute configuration, licensing/provenance closure, and site-specific risk/safety limits require independent evidence and approval.
+
 ## Gate decision
 
-- M1-001 through M1-012: GitHub CI Mock/software evidence recorded.
-- M1-013: pending local verification.
-- M1-014: final Gate decision pending M1-013.
+- M1-001 through M1-012: CI Mock/software evidence recorded.
+- M1-013: **PASS** — complete target-VM runner passed on commit `4399e2e092bf4ae5a20327e78d677429c4321793`; 243 tests and all Mock runtime subtests passed, including Gateway bridge and controller-server node-exit.
+- M1-014: **PASS** — this review accepts M1 as a completed Mock software validation gate, with the limitations and external blockers above explicitly retained.
 
-**Gate outcome: NOT PASSED / HOLD. Do not begin M2/M3 and do not enable real motion.**
+**Gate outcome: M1 MOCK SOFTWARE GATE PASSED.** This is not authorization to start M2/M3 or enable real motion. Keep the real motion sink disabled. M2 requires a separately reviewed hardware/source baseline and explicit authorization; M3 requires its own read-only and safety/bench gates. No physical motion is permitted by this M1 result.
