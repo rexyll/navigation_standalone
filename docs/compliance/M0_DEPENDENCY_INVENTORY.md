@@ -172,3 +172,16 @@ Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` �
 **证据边界：** `captured_at_utc.txt` 和 `git_commit.txt` 是此前基础环境快照的元数据（12:45:47Z、commit `c55347539e76c9b7bbfee47007a37a784c74fcae`），而 `project_package_xml.txt` 与 `ros2_installed_packages.txt` 是终端恢复后追加生成的文件。追加采集时虽确认 `main` 与远端同步，但没有单独记录追加采集的时间戳和 `git rev-parse HEAD`；因此不得把旧元数据直接当作这两个新增文件的精确采集时间/commit 证明。已通过当前 main manifest blob SHA 对照确认四个项目包的声明内容一致。
 
 **当前解释：** 429 行是该 VM 当时 ROS 2 package index 可见包名清单，不等于项目依赖闭包。四个 prefix 证明当前 overlay 中可发现对应安装包，不证明所有依赖版本、传递依赖来源、运行时动态库或许可证已核验。DEP-AUD-003 至 DEP-AUD-005 继续保持待执行。
+
+
+## 10. rosdep 依赖检查退出码复核（2026-12-24）
+
+在目标 VM 将 `main` fast-forward 同步至 `3b61fcb5e29bb1db4d1370a724405498ae64a4a4` 后，于 `2026-12-24T13:06:36Z` 重新记录四份 package manifest 文件 SHA256，并使用 Bash `PIPESTATUS[0]` 获取每条命令的真实退出码：
+
+- `rosdep check --from-paths src --ignore-src --rosdistro jazzy`：输出 `All system dependencies have been satisfied`，退出码 0。
+- `rosdep install --from-paths src --ignore-src --rosdistro jazzy --simulate`：无待安装项输出，退出码 0。
+- `rosdep keys --from-paths src --ignore-src --rosdistro jazzy`：输出仍为 `python3`、`python3-pytest`，退出码 0。
+
+本轮采集 HEAD 与 `origin/main` 均为 `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。四份 manifest 的文件 SHA256 记录在 VM 本地 `artifacts/m0/dependencies/current_manifest_sha256.txt`；采集时间和 commit 分别记录在 `ros_package_capture_time_utc.txt`、`ros_package_capture_commit.txt`。
+
+**解释边界：** 这确认 rosdep 对当前四份 manifest 的系统依赖检查通过，模拟安装没有待安装项；它不是 apt/dpkg/Python/ROS 的完整传递依赖闭包，不证明所有运行时动态库、插件、版本来源或许可证均已识别。M0-004 继续进行中。
