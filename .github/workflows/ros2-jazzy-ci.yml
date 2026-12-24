@@ -36,9 +36,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate local M1 runner shell syntax
+      - name: Validate M1 validation and smoke scripts
         shell: bash
-        run: bash -n scripts/run_m1_local_validation.sh
+        run: |
+          bash -n scripts/run_m1_local_validation.sh
+          bash -n scripts/smoke_test_mock_nav2.sh
+          bash -n scripts/m1_smoke_environment.sh
+          bash -n scripts/test_m1_smoke_environment.sh
+
+      - name: Test ROS domain and smoke log isolation
+        shell: bash
+        run: bash scripts/test_m1_smoke_environment.sh
 
       - name: Test local M1 runner preflight guards
         shell: bash

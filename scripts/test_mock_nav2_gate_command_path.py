@@ -6,6 +6,7 @@ Gateway-proxied NavigateToPose goals that run immediately afterwards.
 """
 
 import math
+import os
 import sys
 import time
 
@@ -39,6 +40,8 @@ class MockCommandPathProbe(Node):
         self._graph = {}
         self._authorized_publishers = []
         self._mock_publishers = []
+        self._authorized_endpoint_details = []
+        self._mock_endpoint_details = []
         self._wait_started = None
         self._stable_samples = 0
         self._finished = False
@@ -68,6 +71,14 @@ class MockCommandPathProbe(Node):
             for info in endpoints
         )
 
+    @staticmethod
+    def _endpoint_details(endpoints):
+        return sorted(
+            f"${info.node_namespace.rstrip('/')}/${info.node_name} "
+            f"gid=${info.endpoint_gid!r} type=${info.topic_type}"
+            for info in endpoints
+        )
+
     def _read_graph(self):
         graph = {}
         for topic in COMMAND_TOPICS:
@@ -75,12 +86,12 @@ class MockCommandPathProbe(Node):
                 "publishers": self.count_publishers(topic),
                 "subscribers": self.count_subscribers(topic),
             }
-        self._authorized_publishers = self._endpoint_names(
-            self.get_publishers_info_by_topic(AUTHORIZED_TOPIC)
-        )
-        self._mock_publishers = self._endpoint_names(
-            self.get_publishers_info_by_topic(MOCK_OUTPUT)
-        )
+        authorized_endpoints = self.get_publishers_info_by_topic(AUTHORIZED_TOPIC)
+        mock_endpoints = self.get_publishers_info_by_topic(MOCK_OUTPUT)
+        self._authorized_publishers = self._endpoint_names(authorized_endpoints)
+        self._mock_publishers = self._endpoint_names(mock_endpoints)
+        self._authorized_endpoint_details = self._endpoint_details(authorized_endpoints)
+        self._mock_endpoint_details = self._endpoint_details(mock_endpoints)
         return graph
 
     def _fail(self, reason):
@@ -123,13 +134,17 @@ class MockCommandPathProbe(Node):
         if self._authorized_publishers != ["/cmd_vel_authority"]:
             self._fail(
                 "authorized Twist must have one publisher /cmd_vel_authority; "
-                f"actual={self._authorized_publishers}"
+                f"actual={self._authorized_publishers}; "
+                f"endpoint_details={self._authorized_endpoint_details}; "
+                f"ROS_DOMAIN_ID={os.environ.get('ROS_DOMAIN_ID', 'unset')}"
             )
             return
         if self._mock_publishers != ["/mock_motion_safety_gate"]:
             self._fail(
                 "Mock sink must have one publisher /mock_motion_safety_gate; "
-                f"actual={self._mock_publishers}"
+                f"actual={self._mock_publishers}; "
+                f"endpoint_details={self._mock_endpoint_details}; "
+                f"ROS_DOMAIN_ID={os.environ.get('ROS_DOMAIN_ID', 'unset')}"
             )
             return
 

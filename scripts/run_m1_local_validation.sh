@@ -26,7 +26,7 @@ WORKTREE_STATUS="$(git status --short)"
 INHERITED_ROS_DISTRO="${ROS_DISTRO:-}"
 unset ROS_DISTRO
 RMW_IMPLEMENTATION="rmw_fastrtps_cpp"
-ROS_DOMAIN_ID="84"
+ROS_DOMAIN_ID="not-selected"
 OS_PRETTY_NAME="unknown"
 
 exec > >(tee -a "$RUN_LOG") 2>&1
@@ -143,8 +143,13 @@ command -v colcon >/dev/null 2>&1 || {
   exit 2
 }
 
-# Isolate the run from other ROS graphs for reproducibility.
-export ROS_DOMAIN_ID=84
+# Select an isolated DDS domain for this run. Set M1_ROS_DOMAIN_ID explicitly
+# to reproduce a particular domain when diagnosing a failure.
+source scripts/m1_smoke_environment.sh
+FAILED_COMMAND="ROS domain selection"
+ROS_DOMAIN_ID="$(m1_select_ros_domain_id)"
+M1_ROS_DOMAIN_ID="$ROS_DOMAIN_ID"
+export ROS_DOMAIN_ID M1_ROS_DOMAIN_ID
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
 {
@@ -164,6 +169,7 @@ export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
   echo "===== ROS ====="
   echo "ROS_DISTRO=$ROS_DISTRO"
   echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+  echo "M1_ROS_DOMAIN_ID=$M1_ROS_DOMAIN_ID"
   echo "RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION"
   echo "--- nav2_bringup (base ROS installation) ---"
   ros2 pkg prefix nav2_bringup 2>&1 || true

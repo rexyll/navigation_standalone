@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.4
+- 文档版本：1.5
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -216,7 +216,7 @@ CI记录：
 | M1-010 | 审计完整 cmd_vel remap 和命令流 | P0 | 已完成 | M1-009 | CI 51372921558：默认公开 `/navigate_to_pose` 由 Gateway proxy 接管；9 个 Nav2 lifecycle 节点 active；5 段速度图稳定；`/navigation/cmd_vel/authorized` 唯一发布者为 Command Authority，`/mock/cmd_vel` 唯一发布者为 Mock Motion Safety Gate；3 个目标成功，Action bridge success/cancel、UUID绑定、撤权、authorized Twist 与 Mock 底盘零速、controller_server 退出 10 个零速样本均通过 |
 | M1-011 | 将 PointCloud2 基础结构检查加入输入诊断 | P0 | 已完成 | Diagnostics | CI 51375753544：PointCloud2 可选只读订阅（默认关闭）及结构合同通过；13 项 PointCloud2 单测与 runtime 注入覆盖有效、空、frame/stamp、row_step/data、字段布局、datatype、越界、接收超时；整轮 226 tests、0 errors/failures/skipped |
 | M1-012 | 加入 Livox CustomMsg 专项数据合同测试 | P0 | 已完成（固定版本 schema/纯逻辑合同） | 官方固定版本源代码 | CI 51378122561：固定 `livox_ros_driver2` commit `21445540f0d100dc86a7e6df312dd70bbdb4afdf`；源代码链确认 `offset_time` 是相对 `timebase` 的 ns、ROS2 header stamp 来自同一 timebase；16 项 CustomMsg schema 单测通过；NoSync clock-domain 比较保持可选；不依赖厂商 ROS message 包，真实驱动/设备 bag 验证未包含 |
-| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 第二轮本机 build/243 tests 通过；Mock smoke 在 node-exit PID 检查失败；待第三轮复验 | M1-002~M1-012 | 第二轮已通过 setup source、4 个 package build/prefix、243 tests；Mock runtime 其他子项通过，但 node-exit 因全局 `/proc` 搜索发现两个 `controller_server` PID 而提前失败；已改为限定当前 launch 进程树，待 CI 和第三轮本机完整复验 |
+| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 第三轮本机 build/243 tests 通过；smoke 因共享 ROS domain 中重复 authority publisher 而失败；隔离修复后待第四轮复验 | M1-002~M1-012 | 第三轮（commit `b7eee670...`）已通过 setup、4 个 package build/prefix、243 tests；首个 command graph audit发现 `/navigation/cmd_vel/authorized` 有两个同名 `/cmd_vel_authority` publisher，拒绝继续；node-exit 子项本轮未执行，日志还混入了前轮残留内容。已改为每轮独立 ROS_DOMAIN_ID、唯一 smoke log dir，并输出 endpoint GID/type 诊断；须 CI 和第四轮 VM 完整验证 |
 | M1-014 | 完成 M1 Gate 评审和遗留问题清单 | P0 | 预评审完成，Gate未通过 | 全部 M1 P0 | docs/validation/M1_GATE_REVIEW.md 已记录现有 CI 证据与限制；因 M1-013 本地复验缺失，当前结论 NOT PASSED/HOLD，不得进入 M2/M3或启用真实运动 |
 
 ### M1退出验收矩阵
@@ -369,7 +369,7 @@ CI记录：
 | 四足运动学与 Nav2 运动模型不完全匹配 | 路径可达但本体无法执行 | 与厂商确认侧移/转弯/速度包络，必要时自定义接口 | 待确认 |
 | 厂商控制状态机和 E-stop 未确认 | 运动控制风险 | 只读优先，运动 sink 默认关闭 | 阻断真实运动 |
 | 旧仓库缺少根 LICENSE | 代码再分发风险 | 确认权属并建立许可证/NOTICE清单 | 待处理 |
-| Mock runtime 故障覆盖尚未完成 | M1-006~M1-012 已取得 GitHub CI Mock/结构合同证据；M1-013 第二轮本机已完成构建和 243 项测试，但 smoke 在 node-exit 子项发现宿主机范围内 2 个 `controller_server` PID 后失败；真实 Livox 驱动/传感器时钟模式、数据包与设备 bag 未验证 | 已将 node-exit PID 发现限定为本轮 smoke-test `ros2 launch` 进程树，避免把其他 ROS 会话进程混入或误发 SIGTERM；恢复本地验收 runner executable bit；需本机完整重跑。CI/结构 fixture 不能替代目标硬件实际数据、时钟与实机安全验证 | M1 阶段进行中 |
+| Mock runtime 故障覆盖尚未完成 | M1-006~M1-012 已取得 GitHub CI Mock/结构合同证据；第三轮本机已通过 build/243 tests，但 `/navigation/cmd_vel/authorized` 图审计发现两个同名 publisher，疑似不同 ROS 会话共用固定 Domain 84；smoke 先于 node-exit 测试失败，固定 `/tmp` log dir 还混入旧 node-exit 日志 | 已改为每次 run 使用独立 ROS_DOMAIN_ID（可通过 `M1_ROS_DOMAIN_ID` 显式复现）和唯一日志目录；图审计继续严格要求唯一 publisher，并补充 endpoint GID/type 和 Domain 诊断；CI 通过且第四轮本机完整 smoke 通过后再关闭 M1-013 | M1 阶段进行中 |
 | 本地 ROS 2 桌面/VM 未留存运行证据 | 不能只依赖 CI | 在目标 Jazzy 环境复验并归档 | 未验证 |
 
 ---
@@ -403,9 +403,11 @@ CI记录：
 脚本会预检 ROS_DISTRO=jazzy，记录 commit/branch/working tree、OS/kernel/CPU/RAM/disk、ROS package prefixes、ros2 doctor；然后执行 colcon build、colcon test、colcon test-result 和完整 smoke_test_mock_nav2.sh。结果写入 artifacts/m1-local/<timestamp>/：report.md、run.log、environment.txt、ros2-doctor.txt。
 CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）完整工作流全部成功。随后 CI 51470250871（提交 `08c96985bb6707457137e986b5939ce90835b550`）增加本地验收 runner 的 Bash 语法检查，并再次通过依赖安装、workspace build、tests 和完整 headless Mock runtime smoke。
 新增 `scripts/test_m1_local_validation_preflight.sh`，在临时 Git 仓库中验证非 `main` 分支和 dirty worktree 均会 fail-closed 且生成准确失败报告。首次 CI 51525455171 暴露测试脚本错误依赖调用者工作目录的 Git 根；已由提交 `b09e86000b428349671903034c9a0e5f6395a2f8` 修复为按脚本目录定位，并由 `cf2306b28b4b9c5e810bc27b3413739ad473c335` 避免在 build 尚未创建时产生二次 test-result 错误。重跑 CI 51525585873（提交 `cf2306b28b4b9c5e810bc27b3413739ad473c335`）已完整结束并全部成功：Bash 语法检查通过；非 `main` 分支和 dirty worktree 两项 fail-closed preflight 行为测试通过；ROS 开发工具与 rosdep 依赖安装通过；4 个 ROS package 构建通过；`colcon test` 汇总为 243 项、0 errors、0 failures、0 skipped；headless Mock Nav2 smoke 覆盖连续目标导航、cancel、1.5 秒应用层 deadline、BT recovery 故障注入、输入诊断、PointCloud2 结构合同、Mock Safety Gate、Action Gateway bridge 和 controller_server 退出，全部通过。日志还确认最终 `colcon test-result --verbose` 汇总为 243 tests、0 errors、0 failures、0 skipped。CI 51525585873 是 GitHub-hosted runner 证据，不代替本地 Jazzy 桌面/VM 复验；该工作流提交 `cf2306b...` 位于当前 main HEAD 的祖先历史中。
-2026-12-24 用户提供了目标 VM 的两轮本机验证输出。目标环境为 Ubuntu 24.04.5 LTS / VMware，Linux 7.0.0-44-generic，x86_64，8 vCPU，11 GiB RAM；ROS 2 Jazzy，RMW 为 rmw_fastrtps_cpp，ROS_DOMAIN_ID=84。
-第一轮使用 commit `8651aac6e7101459ef1ab33781363c8b8e921c8c`：预检与 4 个 package 构建通过，但在 source `install/setup.bash` 时因 Bash nounset 下 `COLCON_TRACE` 未定义而退出；colcon tests 和 runtime smoke 未执行。提交 `dd1bfa1ec3d9ab2f55298414ef2c009c96cd41c9` 已修复 setup sourcing、清理 ROS_DISTRO 占位值并增加 workspace package discovery 检查。
-第二轮使用 commit `dd1bfa1ec3d9ab2f55298414ef2c009c96cd41c9`（2026-12-24 07:11:26Z）：setup sourcing 成功，4 个 package 构建成功，4 个 package prefix 均正确解析；`colcon test-result --verbose` 汇总为 243 tests、0 errors、0 failures、0 skipped。Mock Nav2 runtime 已通过连续目标导航、cancel、deadline、BT recovery failure、输入诊断、PointCloud2 contract、Mock Safety Gate、ROS safety-core wrappers、Action Gateway bridge 和命令路径 graph audit；但最后 node-exit 子项失败，原因是测试全局扫描宿主机 `/proc`，发现两个 `controller_server` PID（`222808`、`1164645`），未限定本轮 launch 进程树。失败发生在 SIGTERM 前，没有向这两个进程发信号。当前修复将 PID 发现/退出检查限定到本轮 smoke-test `ros2 launch` 进程树（通过 `M1_NAV2_LAUNCH_PID` 传入根 PID），避免误统计或终止其他 ROS 会话进程，并恢复 local-validation runner 的 Git executable mode 为 100755。必须通过 CI 并完成第三轮目标 VM 完整复验，才能更新 M1-013 状态。
+2026-12-24 用户提供了目标 VM 的三轮本机验证输出。目标环境为 Ubuntu 24.04.5 LTS / VMware，Linux 7.0.0-44-generic，x86_64，8 vCPU，11 GiB RAM；ROS 2 Jazzy，RMW 为 rmw_fastrtps_cpp。
+第一轮使用 commit `8651aac6e7101459ef1ab33781363c8b8e921c8c`：预检与 4 个 package 构建通过，但 source `install/setup.bash` 时因 Bash nounset 下 `COLCON_TRACE` 未定义而退出；colcon tests 和 runtime smoke 未执行。提交 `dd1bfa1ec3d9ab2f55298414ef2c009c96cd41c9` 已修复 setup sourcing。
+第二轮使用 commit `dd1bfa1ec3d9ab2f55298414ef2c009c96cd41c9`（07:11:26Z）：setup sourcing 成功，4 个 package 构建与 prefix 检查成功，243 tests、0 errors、0 failures、0 skipped；runtime smoke 通过连续导航、cancel、deadline、recovery、diagnostics、PointCloud2、Safety Gate、Gateway bridge 等子项，但 node-exit 检查全局扫描 `/proc`，发现两个 `controller_server` PID（`222808`、`1164645`），在 SIGTERM 前退出。提交 `dd3a571c1913c714d2b774bba4b57a006704bdb3` 将 PID 查找限制为当前 smoke `ros2 launch` 进程树；CI 51534911662 全流程成功。
+第三轮使用 commit `b7eee67039ac85563c44f6fdbb6fbdee19774db9`（07:27:42Z）：setup、4 个 package build/prefix、243 tests 全部通过；但 smoke 在最前面的 command-path graph audit 失败，提示 `/navigation/cmd_vel/authorized` 有两个同名 `/cmd_vel_authority` publisher。该测试本轮在 node-exit 阶段之前退出，因此不能认定新的 PID-scoped node-exit 测试已在本机通过。失败输出中的 node-exit 日志是固定 `/tmp/navigation-standalone-smoke` 目录残留的上轮日志，并非本轮再次执行的结果。runner 固定使用共享 `ROS_DOMAIN_ID=84`，同一 VM 的其他 ROS 会话可污染 DDS graph。当前修复为每轮选择独立 ROS domain（自动选择 20..219，可通过 `M1_ROS_DOMAIN_ID` 显式复现）、每轮创建唯一 smoke 日志目录，并在 publisher 数量异常时输出 endpoint GID/type 和 domain 诊断；仍严格拒绝重复 publisher，不通过去重隐藏异常。CI 与第四轮目标 VM 完整 smoke 通过后，方可关闭 M1-013。
+
 17. **M1-014 预评审已完成但 Gate 未通过：** docs/validation/M1_GATE_REVIEW.md 汇总 M1-006~M1-012 的 CI 软件证据与实际限制；缺少 M1-013 本地证据，结论明确为 NOT PASSED / HOLD。M1-013 本地复验通过并归档后，重新进行 M1 Gate 评审；在正式 Gate 通过前，不进入 M2/M3、不启用真实运动 sink.
 
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人，不得因 CI build/test 通过就宣称 MVP 完成。

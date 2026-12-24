@@ -18,6 +18,7 @@ This document records the pre-review against current GitHub CI evidence. It is n
 
 Latest completed workflows:
 - [CI 51470250871](https://github.com/rexyll/navigation_standalone/actions/runs/51470250871), commit `08c96985bb6707457137e986b5939ce90835b550`: all steps passed, including runner Bash syntax validation, dependency installation, workspace build, tests, full headless Mock Nav2 runtime smoke and test-result reporting.
+- [CI 51534911662](https://github.com/rexyll/navigation_standalone/actions/runs/51534911662), commit `dd3a571c1913c714d2b774bba4b57a006704bdb3`: all steps passed after the node-exit test was scoped to the active `ros2 launch` process tree.
 - [CI 51380968651](https://github.com/rexyll/navigation_standalone/actions/runs/51380968651): prior full M1 mock workflow passed.
 - [CI 51378122561](https://github.com/rexyll/navigation_standalone/actions/runs/51378122561): 4 packages built and 243 tests passed with 0 errors/failures/skips.
 
@@ -68,9 +69,32 @@ descendants of the current smoke-test `ros2 launch` PID, passed as
 local validation runner executable bit is restored to mode 100755. A third
 full target-VM run is required; M1-013 remains open.
 
+## Third local M1-013 attempt (2026-12-24)
+
+The third target-VM run used commit `b7eee67039ac85563c44f6fdbb6fbdee19774db9`
+on Ubuntu 24.04.5 / ROS 2 Jazzy. Workspace setup and package-prefix checks
+passed; all four packages built, and `colcon test-result --verbose` reported
+243 tests, 0 errors, 0 failures and 0 skipped.
+
+The smoke test stopped at its first command-path graph audit. It reported two
+publisher endpoint entries with the same node name
+`/cmd_vel_authority` on `/navigation/cmd_vel/authorized`. The node-exit
+test was not reached on this run. The failure output also included a stale
+node-exit log from the previous attempt because the smoke script reused the
+fixed `/tmp/navigation-standalone-smoke` directory. The runner used fixed
+`ROS_DOMAIN_ID=84`, allowing other ROS sessions on the VM to be visible in
+the same DDS graph. The graph audit is intentionally not weakened or
+deduplicated: multiple publishers remain a hard failure.
+
+The remediation gives each run a dedicated ROS domain (automatic selection
+in 20..219, with `M1_ROS_DOMAIN_ID` as an explicit reproducibility override),
+a fresh `mktemp` log directory, and richer endpoint GID/type/domain details
+on duplicate-publisher errors. A fourth full target-VM run is required;
+M1-013 remains open.
+
 ## Remaining acceptance gaps
 
-1. **M1-013 is not done.** The first target-VM run failed while sourcing `install/setup.bash` because Bash nounset exposed unset `COLCON_TRACE`. The second run on commit `dd1bfa1ec3d9ab2f55298414ef2c009c96cd41c9` passed build, workspace package discovery and all 243 tests, but the full Mock runtime smoke failed at the node-exit test's host-wide controller PID count (`[222808, 1164645]`). A third full target-VM run is required after scoping PID discovery to the active smoke-test launch process tree. GitHub-hosted CI is not a substitute.
+1. **M1-013 is not done.** The first run failed at workspace setup sourcing; the second passed build and 243 tests but failed its host-wide controller PID check; the third passed build and 243 tests but failed the first command graph audit after finding two `/cmd_vel_authority` publishers in fixed Domain 84. Its node-exit subtest was not reached. A fourth full target-VM run is required after unique-domain and per-run log isolation. GitHub-hosted CI is not a substitute.
 2. The simulator is a differential-drive software Mock, not a four-legged robot dynamics model.
 3. PointCloud2 validation has been tested with synthetic ROS messages only. No actual LiDAR data bag or hardware QoS/network behaviour is included.
 4. Livox validation is pinned to upstream source commit 21445540f0d100dc86a7e6df312dd70bbdb4afdf and uses Python fixtures matching its message schema. The generated vendor ROS message package, actual driver, device firmware and sensor bag have not been integrated.

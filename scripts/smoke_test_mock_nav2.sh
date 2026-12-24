@@ -9,11 +9,15 @@ source install/setup.bash
 set -u
 set -o pipefail
 
-export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-84}"
+source scripts/m1_smoke_environment.sh
+ROS_DOMAIN_ID="$(m1_select_ros_domain_id)"
+M1_ROS_DOMAIN_ID="$ROS_DOMAIN_ID"
+export ROS_DOMAIN_ID M1_ROS_DOMAIN_ID
 export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
 
-LOG_DIR="${RUNNER_TEMP:-/tmp}/navigation-standalone-smoke"
-mkdir -p "$LOG_DIR"
+LOG_DIR="$(m1_create_smoke_log_dir)"
+echo "Mock Nav2 smoke ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+echo "Mock Nav2 smoke log directory=$LOG_DIR"
 LAUNCH_LOG="$LOG_DIR/mock_nav2_launch.log"
 DIAG_LOG="$LOG_DIR/navigation_diagnostics.log"
 GOAL_LOG="$LOG_DIR/navigate_to_pose.log"
@@ -28,6 +32,14 @@ POINTCLOUD_LOG="$LOG_DIR/pointcloud2_contract.log"
 WRAPPERS_LOG="$LOG_DIR/safety_core_wrappers_runtime.log"
 BRIDGE_LOG="$LOG_DIR/nav2_action_gateway_bridge_runtime.log"
 COMMAND_PATH_LOG="$LOG_DIR/mock_command_path_probe.log"
+
+for log_path in \
+  "$LAUNCH_LOG" "$DIAG_LOG" "$GOAL_LOG" "$LIFECYCLE_LOG" "$CANCEL_LOG" \
+  "$DEADLINE_LOG" "$NODE_EXIT_LOG" "$RECOVERY_LOG" "$INPUT_FAULT_LOG" \
+  "$GATE_LOG" "$POINTCLOUD_LOG" "$WRAPPERS_LOG" "$BRIDGE_LOG" \
+  "$COMMAND_PATH_LOG"; do
+  : >"$log_path"
+done
 
 ros2 launch navigation_standalone_bringup mock_nav2.launch.py start_rviz:=false \
   >"$LAUNCH_LOG" 2>&1 &
@@ -125,7 +137,6 @@ check_lifecycle_state() {
   fail_with_logs "$node did not become active within 60 seconds; last response: $state"
 }
 
-: >"$LIFECYCLE_LOG"
 for node in \
   /map_server \
   /controller_server \
