@@ -12,12 +12,12 @@
 
 | ROS package | package.xml blob SHA | 声明许可证 | 结论 |
 |---|---|---|---|
-| `navigation_standalone_bringup` | 待后续自动化盘点 | UNSPECIFIED | 必须核实本仓库自有代码权属及每个复制/改写文件来源 |
-| `navigation_standalone_safety_core` | `41b059fe1f6c0150fc5cebe07aa8973ddeb0e7fe`（CMakeLists；manifest 已读取） | UNSPECIFIED | 迁移自旧仓库的安全核心必须逐文件关联源 commit/path/blob 和许可证 |
+| `navigation_standalone_bringup` | `225b4c62c0cafb1d98476a1a58ddab976c5adadf` | UNSPECIFIED | 必须核实本仓库自有代码权属及每个复制/改写文件来源 |
+| `navigation_standalone_safety_core` | `d2edae46d2cde7156d75b034807f59001ab48a93` | UNSPECIFIED | 迁移自旧仓库的安全核心必须逐文件关联源 commit/path/blob 和许可证 |
 | `navigation_standalone_diagnostics` | `42663a0ea9398181c4680811ed59e5dffe0994f7` | UNSPECIFIED | 迁移的输入诊断代码必须保留逐文件来源与权属 |
 | `navigation_standalone_description` | `22c98a8ac6dcac856d3c01decd64ab649483ae73` | UNSPECIFIED | 当前是非物理 demo fixture；仍需明确本仓库自有文件的许可证声明 |
 
-> 注意：上表 SHA 对 diagnostics/description 是 package.xml blob SHA；safety_core 行目前记录的是已读取的 CMakeLists blob SHA，不能当作 package.xml SHA。后续应通过脚本统一导出所有 package.xml 的 blob SHA，避免人工登记误差。
+> 注：以上 SHA 均为对应 package.xml 的 Git blob SHA；后续应由脚本自动导出并持续更新，避免人工登记误差。
 
 仓库根目录 `LICENSE` 与 `NOTICE` 在本次 GitHub Contents 查询中均未找到。旧来源仓库 `rexyll/robdog_nav2` 的固定审计快照为 `17e9daa399afbd11eb74288f5cfa777d8c7c7944`；既有复用审计已指出其根目录缺少 LICENSE。该事实不等于所有文件都没有版权人，也不等于代码自动进入公有领域。
 
