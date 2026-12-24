@@ -24,7 +24,7 @@
 | pip | 24.0（系统路径 `/usr/lib/python3/dist-packages/pip`） |
 | rosdep | 0.27.0 |
 
-Colcon 版本检查结果中，`colcon-core 0.21.3` 和 `colcon-parallel-executor 0.2.10`（以目标 VM 输出为准）提示存在较新版本；`colcon-cd 0.2.1` 显示本地版本高于其检测到的 latest release。其余列出的插件显示 up-to-date。该输出只是版本比较，不构成升级要求；当前基线保持不变。
+Colcon 版本检查结果中，`colcon-core 0.21.3` 和 `colcon-parallel-executor 0.3.0`（以目标 VM 输出为准）提示存在较新版本；`colcon-cd 0.2.1` 显示本地版本高于其检测到的 latest release。其余列出的插件显示 up-to-date。该输出只是版本比较，不构成升级要求；当前基线保持不变。
 
 ## 2. Python 元数据告警
 
