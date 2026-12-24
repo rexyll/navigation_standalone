@@ -43,3 +43,32 @@ if [[ "$first_log_dir" == "$second_log_dir" || ! -d "$first_log_dir" || ! -d "$s
   exit 1
 fi
 echo "PASS: each smoke run receives a fresh isolated log directory."
+
+for script in \
+  "$SCRIPT_DIR/test_nav2_action_gateway_bridge.py" \
+  "$SCRIPT_DIR/test_pointcloud2_contract.py"; do
+  if grep -Eq 'os\\.environ\\["ROS_DOMAIN_ID"\\][[:space:]]*=[[:space:]]*"(84|86)"' "$script"; then
+    echo "ERROR: integration test resets the inherited ROS domain: $script" >&2
+    exit 1
+  fi
+  if ! grep -q 'M1_ROS_DOMAIN_ID' "$script"; then
+    echo "ERROR: integration test does not validate the parent M1 ROS domain: $script" >&2
+    exit 1
+  fi
+done
+
+if grep -Eq 'os\\.environ\\["ROS_DOMAIN_ID"\\][[:space:]]*=[[:space:]]*"86"' \
+  "$SCRIPT_DIR/test_safety_core_ros_wrappers.py"; then
+  echo "ERROR: safety wrapper test still uses the fixed ROS domain 86." >&2
+  exit 1
+fi
+if ! grep -q 'secrets.choice(candidates)' "$SCRIPT_DIR/test_safety_core_ros_wrappers.py"; then
+  echo "ERROR: safety wrapper test does not select a per-run isolated ROS domain." >&2
+  exit 1
+fi
+
+python3 -m py_compile \
+  "$SCRIPT_DIR/test_nav2_action_gateway_bridge.py" \
+  "$SCRIPT_DIR/test_pointcloud2_contract.py" \
+  "$SCRIPT_DIR/test_safety_core_ros_wrappers.py"
+echo "PASS: runtime test domain propagation/isolation and Python syntax checks."
