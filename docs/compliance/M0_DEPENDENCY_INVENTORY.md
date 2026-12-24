@@ -201,3 +201,10 @@ Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` �
 据此区分：项目需要 Python 解释器运行时；rosdep 当前规则解析出的 APT 开发包则是规则映射结果，不足以证明源码需要 Python C 开发头文件。现阶段保留正确表达运行时需求的 manifest 声明，不将其机械改成 `python3-dev`，也不删除。发布依赖策略审查时再评估是否采用更精确的平台表达。
 
 规则来源 URL 指向上游可变的 `master`；本次 VM 哈希是 rosdep 查询输出文件的哈希，不是规则 YAML 的内容哈希。可复现审计仍需固定具体规则文件版本。
+
+
+## 13. rosdep Python 规则固定版本与内容校验（2026-12-24）
+
+目标 VM 下载 `ros/rosdistro` 的 `master/rosdep/python.yaml` 和固定 commit `de2217b88638f7beb1e0758df07def9bceae1d83` 对应文件。执行 `cmp -s` 得到 `MATCH`，两者 SHA256 均为 `4052ed055e35b30104be5a1c4a8f4aa581acd381d045f3d3528f8d82caa4a4bf`。固定版本确认 `python3` 在 Ubuntu/Debian 上映射到 `python3-dev`。
+
+因此，之前的 rosdep 解析是由固定版本规则解释的，规则来源证据已可复现。VM 本地保留两个 YAML 文件，未将其原始内容上传公共仓库；文档记录固定 commit 和哈希即可复核。
