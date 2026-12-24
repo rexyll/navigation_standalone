@@ -90,4 +90,8 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           if [ -f install/setup.bash ]; then source install/setup.bash; fi
-          colcon test-result --verbose
+          if [ -d build ]; then
+            colcon test-result --verbose
+          else
+            echo "No build directory exists; earlier pre-build step failed."
+          fi
