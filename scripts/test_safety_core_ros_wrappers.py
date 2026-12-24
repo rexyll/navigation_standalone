@@ -7,6 +7,7 @@ output is not connected to the Mock base or any physical robot sink.
 
 import json
 import os
+import secrets
 from pathlib import Path
 import signal
 import subprocess
@@ -354,8 +355,57 @@ class SafetyCoreWrapperIntegrationTest(Node):
 
 
 def main():
-    # Run independently of the default Mock Nav2 stack in ROS domain 86.
-    os.environ["ROS_DOMAIN_ID"] = "86"
+    # Run independently of the default Mock Nav2 stack without reusing a
+    # fixed DDS domain that may already contain stale ROS processes.
+    parent_domain = os.environ.get("ROS_DOMAIN_ID")
+    m1_domain = os.environ.get("M1_ROS_DOMAIN_ID")
+    if (
+        parent_domain is None
+        or not parent_domain.isdecimal()
+        or not 0 <= int(parent_domain) <= 232
+        or (m1_domain is not None and m1_domain != parent_domain)
+    ):
+        print(
+            "ROS domain preflight failed: a valid, matching parent "
+            "ROS_DOMAIN_ID/M1_ROS_DOMAIN_ID is required.",
+            file=sys.stderr,
+        )
+        return 2
+
+    override = os.environ.get("M1_WRAPPER_TEST_ROS_DOMAIN_ID")
+    if override is not None:
+        if not override.isdecimal() or not 0 <= int(override) <= 232:
+            print(
+                "ROS domain preflight failed: M1_WRAPPER_TEST_ROS_DOMAIN_ID "
+                "must be between 0 and 232.",
+                file=sys.stderr,
+            )
+            return 2
+        if override == parent_domain:
+            print(
+                "ROS domain preflight failed: wrapper test domain must "
+                "differ from the parent domain.",
+                file=sys.stderr,
+            )
+            return 2
+        isolated_domain = override
+    else:
+        # The main M1 selector uses 20..219; reserve 220..232 for this
+        # isolated, short-lived wrapper integration test.
+        candidates = [
+            str(domain)
+            for domain in range(220, 233)
+            if str(domain) != parent_domain
+        ]
+        isolated_domain = secrets.choice(candidates)
+
+    os.environ["ROS_DOMAIN_ID"] = isolated_domain
+    os.environ["M1_ROS_DOMAIN_ID"] = isolated_domain
+    print(
+        f"Using isolated wrapper-test ROS_DOMAIN_ID={isolated_domain} "
+        f"(parent={parent_domain})",
+        file=sys.stderr,
+    )
     rclpy.init()
     node = SafetyCoreWrapperIntegrationTest()
     try:
