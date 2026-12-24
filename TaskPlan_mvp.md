@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.13
+- 文档版本：1.14
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -422,3 +422,5 @@ CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）完整工�
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人；M1 PASS 仅表示软件 Mock Gate 通过，不代表完整 MVP 已完成、实机已验证或获得真实运动授权。
 
 - M0-004 依赖审计补充：36 个 rosdep 解析出的 APT 包均为 installed；已核查 `python3` rosdep key 在 Ubuntu/Debian 映射到 `python3-dev`，但源码只据此确认需要 Python 解释器运行时，尚无证据证明需要 Python C 开发头文件。两个 manifest 的 `exec_depend python3` 暂时保留，待发布依赖策略审查；上游规则 `master` 尚未固定到不可变 commit。
+
+- M0-004 依赖规则证据补充：目标 VM 的 rosdep `python.yaml` 可变 master 文件与固定上游 commit `de2217b88638f7beb1e0758df07def9bceae1d83` 文件逐字节 MATCH，SHA256 `4052ed055e35b30104be5a1c4a8f4aa581acd381d045f3d3528f8d82caa4a4bf`；固定规则确认 Ubuntu/Debian 的 `python3` key 映射到 `python3-dev`。原始 YAML 保留在 VM 本地 artifacts，不上传公共仓库。
