@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.1
+- 文档版本：1.2
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -401,7 +401,9 @@ CI记录：
 
 脚本现在先强制检查当前分支为 `main` 且 `git status --short` 为空；不满足时只生成 FAIL 预检报告并退出，不执行构建或 runtime 测试。生成目录 `artifacts/m1-local/` 已加入 .gitignore，保留本地证据且不污染后续 clean-checkout 检查。
 脚本会预检 ROS_DISTRO=jazzy，记录 commit/branch/working tree、OS/kernel/CPU/RAM/disk、ROS package prefixes、ros2 doctor；然后执行 colcon build、colcon test、colcon test-result 和完整 smoke_test_mock_nav2.sh。结果写入 artifacts/m1-local/<timestamp>/：report.md、run.log、environment.txt、ros2-doctor.txt。
-CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）最新完整工作流全部成功，包含依赖安装、构建、测试、headless Mock runtime smoke 和结果汇总；该 CI 不代替本地 Jazzy 桌面/VM 复验。当前对话无法访问该本地桌面/VM，因此 M1-013 必须保持未验证，直到真实输出归档。
+CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）完整工作流全部成功。随后 CI 51470250871（提交 `08c96985bb6707457137e986b5939ce90835b550`）增加本地验收 runner 的 Bash 语法检查，并再次通过依赖安装、workspace build、tests 和完整 headless Mock runtime smoke。
+新增 `scripts/test_m1_local_validation_preflight.sh`，在临时 Git 仓库中验证非 `main` 分支和 dirty worktree 均会 fail-closed 且生成准确失败报告。首次 CI 51525455171 暴露测试脚本错误依赖调用者工作目录的 Git 根；已由提交 `b09e86000b428349671903034c9a0e5f6395a2f8` 修复为按脚本目录定位，并由 `cf2306b28b4b9c5e810bc27b3413739ad473c335` 避免在 build 尚未创建时产生二次 test-result 错误。重跑 CI 51525585873 已通过 Bash 语法与两项 preflight 行为测试，ROS 开发工具安装完成，当前 rosdep 依赖安装尚未结束，构建/测试/runtime smoke 仍待完成。以上 CI 均不代替本地 Jazzy 桌面/VM 复验。
+当前对话无法访问该本地桌面/VM，因此 M1-013 必须保持未验证，直到真实输出归档。
 17. **M1-014 预评审已完成但 Gate 未通过：** docs/validation/M1_GATE_REVIEW.md 汇总 M1-006~M1-012 的 CI 软件证据与实际限制；缺少 M1-013 本地证据，结论明确为 NOT PASSED / HOLD。M1-013 本地复验通过并归档后，重新进行 M1 Gate 评审；在正式 Gate 通过前，不进入 M2/M3、不启用真实运动 sink.
 
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人，不得因 CI build/test 通过就宣称 MVP 完成。
