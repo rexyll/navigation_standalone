@@ -19,6 +19,7 @@ This document records the pre-review against current GitHub CI evidence. It is n
 Latest completed workflows:
 - [CI 51470250871](https://github.com/rexyll/navigation_standalone/actions/runs/51470250871), commit `08c96985bb6707457137e986b5939ce90835b550`: all steps passed, including runner Bash syntax validation, dependency installation, workspace build, tests, full headless Mock Nav2 runtime smoke and test-result reporting.
 - [CI 51534911662](https://github.com/rexyll/navigation_standalone/actions/runs/51534911662), commit `dd3a571c1913c714d2b774bba4b57a006704bdb3`: all steps passed after the node-exit test was scoped to the active `ros2 launch` process tree.
+- [CI 51537457298](https://github.com/rexyll/navigation_standalone/actions/runs/51537457298), commit `d53d9043c88b974c38a0058f8c576834256a6429`: dependency installation, all 4 package builds and 243 tests passed; headless smoke failed at the PointCloud2 runtime test. The monitor logged that it was ready, but the test did not observe the first valid sample (`NOT_RECEIVED/no_message_received`). A repeat-publication fix has been pushed and is being revalidated.
 - [CI 51380968651](https://github.com/rexyll/navigation_standalone/actions/runs/51380968651): prior full M1 mock workflow passed.
 - [CI 51378122561](https://github.com/rexyll/navigation_standalone/actions/runs/51378122561): 4 packages built and 243 tests passed with 0 errors/failures/skips.
 
@@ -92,9 +93,50 @@ a fresh `mktemp` log directory, and richer endpoint GID/type/domain details
 on duplicate-publisher errors. A fourth full target-VM run is required;
 M1-013 remains open.
 
+## Fourth local M1-013 attempt (2026-12-24)
+
+The fourth target-VM run used commit
+`d53d9043c88b974c38a0058f8c576834256a6429` at 2026-12-24 11:02:42Z on
+Ubuntu 24.04.5 / ROS 2 Jazzy. The runner selected `ROS_DOMAIN_ID=203` and
+created a unique smoke log directory. All four packages built, package-prefix
+checks passed, and `colcon test-result --verbose` reported 243 tests, 0
+errors, 0 failures and 0 skipped.
+
+The smoke command-path graph audit passed with exactly one
+`/cmd_vel_authority` publisher for the authorized Twist topic and exactly
+one `/mock_motion_safety_gate` publisher for the Mock sink. Three sequential
+NavigateToPose goals succeeded. Cancel, application deadline, injected BT
+recovery failure, input diagnostics, PointCloud2 contract, Mock Motion Safety
+Gate and the ROS safety-core wrapper integration test all passed.
+
+The Nav2 Action Gateway bridge subtest failed because
+`scripts/test_nav2_action_gateway_bridge.py` overwrote the inherited
+`ROS_DOMAIN_ID=203` with the old fixed value `84`. It therefore did not
+attach to the current smoke-test graph; its log reported more than one
+`/navigate_to_pose` Action Server, showed a foreign Gateway/protocol state,
+and timed out waiting for a nonzero authorized Twist. This was a test
+isolation defect, not evidence that the Domain 203 command graph contained
+duplicate publishers. The controller-server node-exit subtest was not
+reached in this attempt.
+
+The same commit's CI run, 51537457298, failed earlier at the PointCloud2
+runtime test. The monitor process logged that it was ready, but the test
+observed `NOT_RECEIVED/no_message_received` for the first valid layout. The
+test had sent only a short initial burst before waiting, leaving a
+startup/DDS-delivery race on the hosted runner.
+
+Corrective commits now make the Gateway bridge and PointCloud2 runtime test
+inherit and validate the parent ROS domain; the separate safety-wrapper
+integration test selects a per-run domain from 220..232, distinct from the
+parent. The PointCloud2 runtime test republishes each fixture while awaiting
+the expected classification and refreshes the timestamp for the valid/FRESH
+fixture. Regression checks are run by the local M1 runner. The latest CI must
+pass before the fifth full target-VM run; node-exit must be observed in that
+run.
+
 ## Remaining acceptance gaps
 
-1. **M1-013 is not done.** The first run failed at workspace setup sourcing; the second passed build and 243 tests but failed its host-wide controller PID check; the third passed build and 243 tests but failed the first command graph audit after finding two `/cmd_vel_authority` publishers in fixed Domain 84. Its node-exit subtest was not reached. A fourth full target-VM run is required after unique-domain and per-run log isolation. GitHub-hosted CI is not a substitute.
+1. **M1-013 is not done.** The first run failed at workspace setup sourcing; the second passed build and 243 tests but stopped before node-exit because of the host-wide controller PID check; the third passed build and 243 tests but failed the command graph audit in shared Domain 84; the fourth passed build, 243 tests, graph audit and most Mock subtests but the Gateway bridge test reset its domain to 84 and failed before node-exit. CI 51537457298 separately failed on the PointCloud2 runtime sample-delivery race. The domain inheritance/isolation and repeated-publication fixes must pass CI, followed by a fifth full target-VM run that actually reaches and passes node-exit. GitHub-hosted CI is not a substitute.
 2. The simulator is a differential-drive software Mock, not a four-legged robot dynamics model.
 3. PointCloud2 validation has been tested with synthetic ROS messages only. No actual LiDAR data bag or hardware QoS/network behaviour is included.
 4. Livox validation is pinned to upstream source commit 21445540f0d100dc86a7e6df312dd70bbdb4afdf and uses Python fixtures matching its message schema. The generated vendor ROS message package, actual driver, device firmware and sensor bag have not been integrated.
