@@ -128,3 +128,28 @@ WARNING: Skipping /usr/lib/python3.12/dist-packages/pybind11-2.11.1.dist-info du
 **采集时间/commit 限制：** 原有 `captured_at_utc.txt`（12:45:47Z）和 `git_commit.txt`（`c55347539e76c9b7bbfee47007a37a784c74fcae`）属于基础快照。恢复终端后新增的 `ros2_installed_packages.txt` 与 `project_package_xml.txt` 没有独立的采集时间和 HEAD SHA 记录；虽然当时 `main` 与远端同步，且 manifest 内容与当前 main blob 一致，但不能将旧元数据冒充为这两个文件的精确采集元数据。
 
 429 行 ROS package list 仅说明当时 ROS package index 可见的包；prefix 仅说明四个项目包在当前 overlay 中可发现。二者均不能替代依赖解析、版本锁定、传递依赖闭包或 SBOM。
+
+
+## 9. rosdep 退出码复核与当前 manifest 哈希（2026-12-24）
+
+用户先将本地 `main` 通过 fast-forward 同步到 `origin/main`，两者均为 commit `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。本轮采集元数据为：
+
+- UTC 时间：`2026-12-24T13:06:36Z`
+- Git commit：`3b61fcb5e29bb1db4d1370a724405498ae64a4a4`
+- 四份当前 `package.xml` 文件 SHA256（文件内容哈希，不是 Git blob SHA）：
+  - bringup：`0e3bdc1e1c7710924041bdbc06c558954cbbd78077e04c1cdd63857641ecda8f`
+  - description：`f5ff9b6dc7cf01fd2ac2cdb5099f30c85f33938390bf9884294a89646e49f1c9`
+  - diagnostics：`16930daf95c253c1bf0c5ff4613c4a3937bd74b11a71517ebca97a70b5c6212b`
+  - safety_core：`46f837896577c13df8d07ed6651b2df2e60232cd6816b8188f4121723f89bde5`
+
+本轮使用 `PIPESTATUS[0]` 独立记录命令退出码，避免此前 `|| true` 掩盖退出状态：
+
+| 命令 | 关键输出 | 退出码 |
+|---|---|---:|
+| `rosdep check --from-paths src --ignore-src --rosdistro jazzy` | `All system dependencies have been satisfied` | 0 |
+| `rosdep install --from-paths src --ignore-src --rosdistro jazzy --simulate` | 无待安装项输出 | 0 |
+| `rosdep keys --from-paths src --ignore-src --rosdistro jazzy` | `python3`、`python3-pytest` | 0 |
+
+**结论：** 在上述 commit、Ubuntu 24.04.5 / ROS 2 Jazzy 目标 VM 和当前 rosdep 数据环境下，四个项目 manifest 声明的 rosdep 系统依赖检查通过，模拟安装没有报告待安装项。该结论仅覆盖 manifest 可解析的 rosdep 系统依赖，不等于完整构建/运行时传递依赖闭包，不提供所有组件版本/来源/许可证，也不替代 SBOM。
+
+本轮 `git status --short` 仅显示 `?? artifacts/`；原始采集材料继续保留在 VM 本地，未将整个目录提交公共仓库。此前 12:45:47Z 基础快照和本轮 13:06:36Z rosdep 复核是两个不同采集时点，必须分别引用各自 commit/元数据。
