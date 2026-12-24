@@ -20,6 +20,7 @@ Latest completed workflows:
 - [CI 51470250871](https://github.com/rexyll/navigation_standalone/actions/runs/51470250871), commit `08c96985bb6707457137e986b5939ce90835b550`: all steps passed, including runner Bash syntax validation, dependency installation, workspace build, tests, full headless Mock Nav2 runtime smoke and test-result reporting.
 - [CI 51534911662](https://github.com/rexyll/navigation_standalone/actions/runs/51534911662), commit `dd3a571c1913c714d2b774bba4b57a006704bdb3`: all steps passed after the node-exit test was scoped to the active `ros2 launch` process tree.
 - [CI 51537457298](https://github.com/rexyll/navigation_standalone/actions/runs/51537457298), commit `d53d9043c88b974c38a0058f8c576834256a6429`: dependency installation, all 4 package builds and 243 tests passed; headless smoke failed at the PointCloud2 runtime test. The monitor logged that it was ready, but the test did not observe the first valid sample (`NOT_RECEIVED/no_message_received`). A repeat-publication fix has been pushed and is being revalidated.
+- [CI 51575881818](https://github.com/rexyll/navigation_standalone/actions/runs/51575881818), commit `83bd2ed1eb536775023cdb38863d702aef8802fc`: all workflow steps passed, including domain/log isolation regressions, runner preflight tests, dependencies, 4-package build, 243 tests, full headless Mock Nav2 runtime smoke and test-result reporting. This validates the fixes in the CI container, not the target VM.
 - [CI 51380968651](https://github.com/rexyll/navigation_standalone/actions/runs/51380968651): prior full M1 mock workflow passed.
 - [CI 51378122561](https://github.com/rexyll/navigation_standalone/actions/runs/51378122561): 4 packages built and 243 tests passed with 0 errors/failures/skips.
 
@@ -134,9 +135,33 @@ fixture. Regression checks are run by the local M1 runner. The latest CI must
 pass before the fifth full target-VM run; node-exit must be observed in that
 run.
 
+## Fifth local M1-013 attempt (2026-12-24)
+
+The fifth target-VM invocation used commit
+`83bd2ed1eb536775023cdb38863d702aef8802fc` and exited immediately at the
+runner's clean-working-tree preflight with exit code 2. No ROS setup, build,
+colcon test or Mock runtime smoke was executed. The only reported changes
+were `M log/latest_build`, `M log/latest_test` and
+`M log/latest_test-result`.
+
+Repository inspection showed that `log/latest`, `log/latest_build`,
+`log/latest_test` and `log/latest_test-result` are Colcon-managed symbolic
+links rewritten during local builds/tests. They should not be tracked as
+source files. The repository now ignores these four exact paths and has
+removed them from Git tracking. `log/COLCON_IGNORE` and the user's
+`log/log1.txt` validation record remain tracked and preserved. These changes
+are in commits `474fa38`, `8627517`, `cf747a7`, `17859f3` and `13a0861`.
+The local VM must restore or back up its old symlink entries before pulling
+the deletions, then rerun the full M1 runner.
+
+The latest code CI, 51575881818 on commit `83bd2ed`, completed successfully
+through the full Mock Nav2 runtime smoke. M1-013 remains open because the
+fifth local invocation did not get past preflight and the target-VM node-exit
+verification is still outstanding.
+
 ## Remaining acceptance gaps
 
-1. **M1-013 is not done.** The first run failed at workspace setup sourcing; the second passed build and 243 tests but stopped before node-exit because of the host-wide controller PID check; the third passed build and 243 tests but failed the command graph audit in shared Domain 84; the fourth passed build, 243 tests, graph audit and most Mock subtests but the Gateway bridge test reset its domain to 84 and failed before node-exit. CI 51537457298 separately failed on the PointCloud2 runtime sample-delivery race. The domain inheritance/isolation and repeated-publication fixes must pass CI, followed by a fifth full target-VM run that actually reaches and passes node-exit. GitHub-hosted CI is not a substitute.
+1. **M1-013 is not done.** The first run failed at workspace setup sourcing; the second passed build and 243 tests but stopped before node-exit because of the host-wide controller PID check; the third failed the graph audit in shared Domain 84; the fourth passed most runtime subtests but the Gateway bridge reset its domain and failed before node-exit; the fifth invocation stopped at clean-worktree preflight because Colcon-managed symlinks were tracked. CI 51575881818 now passes the complete headless smoke after the Domain/PointCloud2 fixes. The Colcon symlinks are removed from Git and ignored. A sixth full target-VM invocation must now reach and pass all runtime subtests, especially controller-server node-exit. GitHub-hosted CI is not a substitute.
 2. The simulator is a differential-drive software Mock, not a four-legged robot dynamics model.
 3. PointCloud2 validation has been tested with synthetic ROS messages only. No actual LiDAR data bag or hardware QoS/network behaviour is included.
 4. Livox validation is pinned to upstream source commit 21445540f0d100dc86a7e6df312dd70bbdb4afdf and uses Python fixtures matching its message schema. The generated vendor ROS message package, actual driver, device firmware and sensor bag have not been integrated.
