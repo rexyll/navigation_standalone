@@ -125,18 +125,30 @@ class PointCloud2ContractRuntimeTest(Node):
         )
 
     def _expect(self, cloud, state, reason, label):
-        cloud.header.stamp = cloud.header.stamp
         self._diagnostics = None
-        for _ in range(3):
-            self._publisher.publish(cloud)
-            rclpy.spin_once(self, timeout_sec=0.06)
-        self._spin_until(
-            lambda: self._diagnostics is not None
-            and self._diagnostics["state"] == state
-            and self._diagnostics["reason"] == reason,
-            f"{label} -> {state}/{reason}",
+        deadline = time.monotonic() + 6.0
+        next_publish = 0.0
+        while rclpy.ok() and time.monotonic() < deadline:
+            now = time.monotonic()
+            if now >= next_publish:
+                # Keep the valid sample fresh while DDS discovery/data delivery
+                # settles on loaded runners. Invalid/stale fixtures stay fixed.
+                if state == "FRESH":
+                    cloud.header.stamp = self.get_clock().now().to_msg()
+                self._publisher.publish(cloud)
+                next_publish = now + 0.1
+            rclpy.spin_once(self, timeout_sec=0.05)
+            if (
+                self._diagnostics is not None
+                and self._diagnostics["state"] == state
+                and self._diagnostics["reason"] == reason
+            ):
+                print(f"PASS: PointCloud2 {label} -> {state}/{reason}")
+                return
+        raise TimeoutError(
+            f"Timed out waiting for {label} -> {state}/{reason}; "
+            f"last_pointcloud_status={self._diagnostics}"
         )
-        print(f"PASS: PointCloud2 {label} -> {state}/{reason}")
 
     def _now_stamp(self):
         return self.get_clock().now().to_msg()
@@ -263,7 +275,21 @@ class PointCloud2ContractRuntimeTest(Node):
 
 
 def main():
-    os.environ["ROS_DOMAIN_ID"] = os.environ.get("ROS_DOMAIN_ID", "84")
+    # This test attaches to the parent's active Mock Nav2 graph. It must use
+    # the same ROS domain; a fallback can silently select a stale graph.
+    domain_id = os.environ.get("ROS_DOMAIN_ID")
+    m1_domain_id = os.environ.get("M1_ROS_DOMAIN_ID")
+    if domain_id is None or not domain_id.isdecimal() or not 0 <= int(domain_id) <= 232:
+        print("ROS domain preflight failed: a valid inherited ROS_DOMAIN_ID is required.", file=sys.stderr)
+        return 2
+    if m1_domain_id is not None and m1_domain_id != domain_id:
+        print(
+            f"ROS domain preflight failed: ROS_DOMAIN_ID={domain_id} "
+            f"does not match M1_ROS_DOMAIN_ID={m1_domain_id}.",
+            file=sys.stderr,
+        )
+        return 2
+    print(f"Using inherited ROS_DOMAIN_ID={domain_id}", file=sys.stderr)
     rclpy.init()
     node = PointCloud2ContractRuntimeTest()
     try:
