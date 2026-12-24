@@ -152,6 +152,9 @@ M1_ROS_DOMAIN_ID="$ROS_DOMAIN_ID"
 export ROS_DOMAIN_ID M1_ROS_DOMAIN_ID
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 
+FAILED_COMMAND="ROS domain and smoke-environment regression tests"
+bash scripts/test_m1_smoke_environment.sh
+
 {
   echo "===== Host ====="
   uname -a
