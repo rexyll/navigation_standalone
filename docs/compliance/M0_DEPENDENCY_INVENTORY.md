@@ -208,3 +208,10 @@ Colcon 本轮额外生成的 `log/latest_list` 与 `log/latest_version-check` �
 目标 VM 下载 `ros/rosdistro` 的 `master/rosdep/python.yaml` 和固定 commit `de2217b88638f7beb1e0758df07def9bceae1d83` 对应文件。执行 `cmp -s` 得到 `MATCH`，两者 SHA256 均为 `4052ed055e35b30104be5a1c4a8f4aa581acd381d045f3d3528f8d82caa4a4bf`。固定版本确认 `python3` 在 Ubuntu/Debian 上映射到 `python3-dev`。
 
 因此，之前的 rosdep 解析是由固定版本规则解释的，规则来源证据已可复现。VM 本地保留两个 YAML 文件，未将其原始内容上传公共仓库；文档记录固定 commit 和哈希即可复核。
+
+
+## 14. 源文件来源审计的初始范围（2026-12-24）
+
+目标 VM 在 `2026-12-24T13:16:57Z` 采集到 90 个 Git 跟踪文件：21 Markdown、46 Python、5 Shell、5 TXT、5 XML、2 YAML、1 YML、1 PGM、1 RViz、1 Xacro、2 无扩展名文件。采集时本地 HEAD 为 `3b61fcb5e29bb1db4d1370a724405498ae64a4a4`。
+
+早期提交记录显示仓库初始化后逐步加入产品/设计文档和 Mock 导航软件组件。此结果仅用于确定审计规模和后续调查入口；不构成逐文件来源、作者、版权或许可证结论。工作树搜索许可证候选时输出含本次新建的未跟踪采集文件，需在下一步用 `git ls-files` 对跟踪文件范围做精确复核。原始采集文件仅保存在目标 VM 的 `artifacts/m0/provenance/`。
