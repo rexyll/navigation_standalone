@@ -36,6 +36,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate local M1 runner shell syntax
+        shell: bash
+        run: bash -n scripts/run_m1_local_validation.sh
+
       - name: Install ROS development tools
         shell: bash
         run: |
