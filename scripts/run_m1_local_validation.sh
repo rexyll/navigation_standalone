@@ -92,6 +92,20 @@ echo "Commit: $COMMIT_SHA"
 echo "Branch: $BRANCH_NAME"
 echo "Results: $RESULT_DIR"
 
+if [[ "$BRANCH_NAME" != "main" ]]; then
+  echo "ERROR: local M1 validation must run from the main branch (current: $BRANCH_NAME)." >&2
+  FAILED_COMMAND="main branch preflight"
+  exit 2
+fi
+
+if [[ -n "$WORKTREE_STATUS" ]]; then
+  echo "ERROR: local M1 validation requires a clean working tree." >&2
+  echo "Uncommitted or untracked files:" >&2
+  printf '%s\n' "$WORKTREE_STATUS" >&2
+  FAILED_COMMAND="clean working-tree preflight"
+  exit 2
+fi
+
 if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
   echo "ERROR: /opt/ros/jazzy/setup.bash is missing; native ROS 2 Jazzy is required." >&2
   FAILED_COMMAND="ROS 2 Jazzy preflight"
