@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.9
+- 文档版本：1.10
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -128,7 +128,7 @@
 | M0-001 | 建立 PRD、SRS、HLD 和完整产品 TaskPlan | P0 | 已完成 | 文档互相引用，范围一致 |
 | M0-002 | 对 robdog_nav2/nav 固定 commit 做代码复用审计 | P0 | 已完成 | 固定 commit、文件来源和复用结论留档 |
 | M0-003 | 建立迁移代码来源、blob SHA 和测试映射 | P0 | 已完成 | 已迁移安全核心和诊断模块可追溯 |
-| M0-004 | 第三方依赖、许可证、NOTICE 和权属清单 | P0 | **进行中** | 已建立许可证/来源审计、直接依赖清单；目标 VM 基础环境快照已采集（3,633 行 dpkg、376 项 Python 包、4 个 workspace packages、2 个 rosdep keys），摘要与哈希见 `docs/compliance/M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md`；仍需依赖归因/传递闭包、完整逐文件来源清单、SBOM/NOTICE、权利人确认和发布策略闭环 |
+| M0-004 | 第三方依赖、许可证、NOTICE 和权属清单 | P0 | **进行中** | 已建立许可证/来源审计、四包直接依赖清单；目标 VM 基础快照已采集（3,633 行 dpkg、376 项 Python 包、429 行 ROS package list、4 个 workspace packages、2 个 rosdep keys）；四包均可由当前 overlay 的 `ros2 pkg prefix` 发现，原始 package.xml 已与 main manifest blob SHA 核对一致。摘要与证据边界见 `docs/compliance/M0_DEPENDENCY_INVENTORY.md`、`docs/compliance/M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md`；仍需依赖版本归因/传递闭包、完整逐文件来源清单、SBOM/NOTICE、权利人确认和发布策略闭环 |
 | M0-005 | 冻结首发机器人型号/SKU、固件和 SDK 版本 | P0 | 外部阻塞 | 设备和厂商资料可核验 |
 | M0-006 | 冻结 LiDAR/IMU、机载主机、供电、网络和 ROS 版本 | P0 | 外部阻塞 | 硬件配置表、兼容矩阵和 BOM |
 | M0-007 | 定义运行场景、边界、速度限制来源和危险场景 | P0 | **进行中** | 已建立 `docs/safety/M0_SCENARIO_AND_HAZARD_BASELINE.md`，覆盖受控平地导航、建图、静态/动态障碍、输入失效、控制权切换及 10 项危险事件；现场边界、设备参数、速度/停止阈值和安全责任仍待用户/现场负责人及厂商证据确认 |
