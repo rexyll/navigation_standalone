@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.7
+- 文档版本：1.8
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -128,7 +128,7 @@
 | M0-001 | 建立 PRD、SRS、HLD 和完整产品 TaskPlan | P0 | 已完成 | 文档互相引用，范围一致 |
 | M0-002 | 对 robdog_nav2/nav 固定 commit 做代码复用审计 | P0 | 已完成 | 固定 commit、文件来源和复用结论留档 |
 | M0-003 | 建立迁移代码来源、blob SHA 和测试映射 | P0 | 已完成 | 已迁移安全核心和诊断模块可追溯 |
-| M0-004 | 第三方依赖、许可证、NOTICE 和权属清单 | P0 | **进行中** | 已建立 `docs/compliance/M0_LICENSE_PROVENANCE_AUDIT.md`；四个 package manifest 均为 `UNSPECIFIED`，新旧仓库根 LICENSE/NOTICE 缺失风险已记录；仍需权利人确认、逐文件来源清单、SBOM/NOTICE 和发布策略闭环 |
+| M0-004 | 第三方依赖、许可证、NOTICE 和权属清单 | P0 | **进行中** | 已建立 `docs/compliance/M0_LICENSE_PROVENANCE_AUDIT.md` 与 `docs/compliance/M0_DEPENDENCY_INVENTORY.md`；四个 package manifest 均为 `UNSPECIFIED`，直接声明依赖已静态盘点；仍需目标 VM 环境/传递依赖版本快照、完整逐文件来源清单、SBOM/NOTICE、权利人确认和发布策略闭环 |
 | M0-005 | 冻结首发机器人型号/SKU、固件和 SDK 版本 | P0 | 外部阻塞 | 设备和厂商资料可核验 |
 | M0-006 | 冻结 LiDAR/IMU、机载主机、供电、网络和 ROS 版本 | P0 | 外部阻塞 | 硬件配置表、兼容矩阵和 BOM |
 | M0-007 | 定义运行场景、边界、速度限制来源和危险场景 | P0 | **进行中** | 已建立 `docs/safety/M0_SCENARIO_AND_HAZARD_BASELINE.md`，覆盖受控平地导航、建图、静态/动态障碍、输入失效、控制权切换及 10 项危险事件；现场边界、设备参数、速度/停止阈值和安全责任仍待用户/现场负责人及厂商证据确认 |
@@ -414,7 +414,7 @@ CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）完整工�
 
 20. **第六轮 M1-013 目标 VM 完整复验通过（2026-12-24 12:35:12Z）：** 用户恢复四个 Colcon latest symlink 路径后 fast-forward 到 `main` commit `4399e2e092bf4ae5a20327e78d677429c4321793`，工作区预检通过。环境为 Ubuntu 24.04.5 LTS / VMware / Linux 7.0.0-44-generic / x86_64 / 8 vCPU / 11 GiB RAM / ROS 2 Jazzy / `rmw_fastrtps_cpp`，自动选择隔离 `ROS_DOMAIN_ID=67`。Domain/log isolation checks、4 包构建和 prefix 检查通过；`colcon test-result --verbose` 汇总 243 tests、0 errors、0 failures、0 skipped。完整 Mock runtime smoke 通过：五段 velocity graph 端点稳定且授权 publisher `/cmd_vel_authority`、Mock sink publisher `/mock_motion_safety_gate` 均唯一；三个连续 NavigateToPose 成功；cancel、1.5s deadline、BT recovery failure 均验证 10 个连续零速 Odometry 样本；输入诊断和 PointCloud2 fault injection 通过；Mock Safety Gate fail-closed、健康转发、stale/恢复/timeout 通过；安全 wrapper 与 Gateway reserve/bind/execute/success/cancel/revoke/zero-output 集成通过；PID-tree-scoped `controller_server` 退出返回 ABORTED 且 10 个连续零速样本。最终 runner 输出 `M1 local validation result: PASS`。证据位于本机 `artifacts/m1-local/20261224T123512Z/`，包括 report.md、run.log、environment.txt、ros2-doctor.txt。
 22. **M0-004 初步许可证/来源审计已建立（2026-12-24）：** 新增 `docs/compliance/M0_LICENSE_PROVENANCE_AUDIT.md`。检查当前四个 ROS package 的 `package.xml` 均声明 `UNSPECIFIED`；新仓库根目录未发现 `LICENSE`/`NOTICE`，旧来源仓库固定快照 `17e9daa399afbd11eb74288f5cfa777d8c7c7944` 的既有审计也记录根 LICENSE 缺失。该结果只证明元数据/文件现状，不推定代码权属或许可证。M0-004 从待开始调整为进行中；不得自行添加猜测许可证，不得将来源不明代码作为可再分发产品发布。后续需要权利人明确授权/许可证选择、迁移文件逐项 source commit/path/blob SHA 映射、依赖版本与传递依赖盘点、SBOM/NOTICE 和发布策略。
-23. **M0-007 场景与危险分析基线已建立（2026-12-24）：** 新增 `docs/safety/M0_SCENARIO_AND_HAZARD_BASELINE.md`，把单机四足、受限边界、近似平坦场地、地图导航、基础障碍避让/停止、任务取消和人工接管作为MVP场景；明确排除楼梯、台阶、碎石/泥地、攀爬、悬崖/负障碍安全保证、开放公共区域无人值守及原厂伺服/步态开发。列出10项危险事件、软件检测响应与必须依赖的外部保护，并明确速度/加速度/停止距离/坡度/footprint/定位门限/E-stop/watchdog等参数不得猜测。M0-007仍为进行中，须待实际场地、设备参数来源和责任人评审后关闭。
+24. **M0-004 直接依赖静态盘点已建立（2026-12-24）：** 新增 `docs/compliance/M0_DEPENDENCY_INVENTORY.md`，逐包记录四个 ROS package 的直接声明依赖、manifest blob SHA、依赖类别及当前证据边界；明确该清单不等于目标 VM 实际安装清单或完整传递依赖 SBOM。附目标 Ubuntu 24.04 / ROS 2 Jazzy VM 的只读采集步骤和后续 SPDX/CycloneDX 生成验收流程。M0-004 仍为进行中，需在目标 VM 执行采集并完成版本归因、SBOM、NOTICE 与权属确认。\n\n23. **M0-007 场景与危险分析基线已建立（2026-12-24）：** 新增 `docs/safety/M0_SCENARIO_AND_HAZARD_BASELINE.md`，把单机四足、受限边界、近似平坦场地、地图导航、基础障碍避让/停止、任务取消和人工接管作为MVP场景；明确排除楼梯、台阶、碎石/泥地、攀爬、悬崖/负障碍安全保证、开放公共区域无人值守及原厂伺服/步态开发。列出10项危险事件、软件检测响应与必须依赖的外部保护，并明确速度/加速度/停止距离/坡度/footprint/定位门限/E-stop/watchdog等参数不得猜测。M0-007仍为进行中，须待实际场地、设备参数来源和责任人评审后关闭。
 21. **M1-014 最终评审通过（Mock 软件范围）：** `docs/validation/M1_GATE_REVIEW.md` 已更新为 M1 MOCK SOFTWARE GATE PASSED。M1-001~M1-014 的 Mock 软件验收闭环完成；M1 Gate 不构成实机、HIL、动力学或安全认证。M0 的目标硬件/SKU、固件/SDK、传感器/计算配置、许可证权属和现场风险/安全限制仍需证据闭环。不得因 M1 PASS 自动开始 M2/M3或启用真实运动 sink。
 
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人；M1 PASS 仅表示软件 Mock Gate 通过，不代表完整 MVP 已完成、实机已验证或获得真实运动授权。
