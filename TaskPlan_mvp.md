@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.15
+- 文档版本：1.16
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -426,3 +426,5 @@ CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）完整工�
 - M0-004 依赖规则证据补充：目标 VM 的 rosdep `python.yaml` 可变 master 文件与固定上游 commit `de2217b88638f7beb1e0758df07def9bceae1d83` 文件逐字节 MATCH，SHA256 `4052ed055e35b30104be5a1c4a8f4aa581acd381d045f3d3528f8d82caa4a4bf`；固定规则确认 Ubuntu/Debian 的 `python3` key 映射到 `python3-dev`。原始 YAML 保留在 VM 本地 artifacts，不上传公共仓库。
 
 - M0-004 来源归因初始盘点：目标 VM 采集到 90 个 Git 跟踪文件及文件类型分布；早期提交主题已初步记录。逐文件作者/来源/许可证仍未确认，不得据此宣称来源清晰或可分发。
+
+- M0-004 Git来源元数据初步盘点：90个跟踪文件均有首次添加提交记录，Git author均为`rexyll`；跟踪路径未发现常见LICENSE/COPYING/NOTICE/AUTHORS/COPYRIGHT文件名。该证据不等同于作者/权利人证明，仍需与旧仓库和第三方来源比对。
