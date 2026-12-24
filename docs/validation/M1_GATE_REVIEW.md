@@ -25,9 +25,28 @@ The new fail-closed preflight behaviour test initially failed in CI 51525455171 
 
 All CI results are GitHub-hosted container evidence, not a local desktop/VM run.
 
+## First local M1-013 attempt (2026-12-24)
+
+The user-provided run log identifies Ubuntu 24.04.5 LTS in VMware, kernel
+7.0.0-44-generic, x86_64 with 8 vCPUs and 11 GiB RAM. ROS 2 Jazzy was found,
+with `rmw_fastrtps_cpp` and `ROS_DOMAIN_ID=84`, on commit
+`8651aac6e7101459ef1ab33781363c8b8e921c8c`. Branch/clean-tree preflight and
+ROS base setup passed. All four workspace packages built successfully.
+The run then failed at `source install/setup.bash` because Bash nounset was
+enabled and the generated setup script read unset `COLCON_TRACE`:
+`install/setup.bash: line 11: COLCON_TRACE: unbound variable`. No local
+`colcon test`, `colcon test-result`, or Mock Nav2 runtime smoke was reached.
+
+The runner correction temporarily disables nounset around both ROS base and
+workspace setup sourcing, removes its own `ROS_DISTRO=unknown` placeholder
+(which had caused a misleading setup warning), and verifies all four
+workspace package prefixes after sourcing the overlay. The CI test step is
+also tightened to use `set -Eeuo pipefail` and the same safe sourcing
+sequence. M1-013 remains open until a full target-VM rerun passes.
+
 ## Remaining acceptance gaps
 
-1. **M1-013 is not done.** No local ROS 2 Jazzy desktop/VM execution report has been produced in this repository. GitHub-hosted CI is not a substitute.
+1. **M1-013 is not done.** A first target-VM run was supplied on 2026-12-24 (Ubuntu 24.04.5 / ROS 2 Jazzy, commit `8651aac6e7101459ef1ab33781363c8b8e921c8c`). Preflight passed and all 4 packages built, but the runner exited while sourcing `install/setup.bash` with `COLCON_TRACE: unbound variable`; tests and the Mock runtime smoke did not run. This is a failed local attempt, not acceptance evidence. The runner is being corrected to source ROS/colcon setup files with nounset temporarily disabled. A complete rerun is required. GitHub-hosted CI is not a substitute.
 2. The simulator is a differential-drive software Mock, not a four-legged robot dynamics model.
 3. PointCloud2 validation has been tested with synthetic ROS messages only. No actual LiDAR data bag or hardware QoS/network behaviour is included.
 4. Livox validation is pinned to upstream source commit 21445540f0d100dc86a7e6df312dd70bbdb4afdf and uses Python fixtures matching its message schema. The generated vendor ROS message package, actual driver, device firmware and sensor bag have not been integrated.

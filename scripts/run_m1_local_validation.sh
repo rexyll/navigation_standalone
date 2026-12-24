@@ -23,7 +23,8 @@ FINAL_STATUS="FAIL"
 COMMIT_SHA="$(git rev-parse HEAD)"
 BRANCH_NAME="$(git branch --show-current)"
 WORKTREE_STATUS="$(git status --short)"
-ROS_DISTRO="unknown"
+INHERITED_ROS_DISTRO="${ROS_DISTRO:-}"
+unset ROS_DISTRO
 RMW_IMPLEMENTATION="rmw_fastrtps_cpp"
 ROS_DOMAIN_ID="84"
 OS_PRETTY_NAME="unknown"
@@ -48,7 +49,8 @@ write_report() {
 - Repository: rexyll/navigation_standalone
 - Commit: $COMMIT_SHA
 - Branch: $BRANCH_NAME
-- ROS_DISTRO: $ROS_DISTRO
+- Inherited ROS_DISTRO before validation: ${INHERITED_ROS_DISTRO:-unset}
+- ROS_DISTRO after setup: ${ROS_DISTRO:-unknown}
 - RMW_IMPLEMENTATION: $RMW_IMPLEMENTATION
 - ROS_DOMAIN_ID: $ROS_DOMAIN_ID
 - Kernel: $(uname -r)
@@ -112,6 +114,13 @@ if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
   exit 2
 fi
 
+if [[ -n "$INHERITED_ROS_DISTRO" && "$INHERITED_ROS_DISTRO" != "jazzy" ]]; then
+  echo "ERROR: this shell was already configured for ROS_DISTRO='$INHERITED_ROS_DISTRO'; start a clean Jazzy shell." >&2
+  FAILED_COMMAND="ROS environment preflight"
+  exit 2
+fi
+
+# ROS setup scripts may inspect unset variables such as COLCON_TRACE.
 set +u
 source /opt/ros/jazzy/setup.bash
 set -u
@@ -156,10 +165,8 @@ export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
   echo "ROS_DISTRO=$ROS_DISTRO"
   echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
   echo "RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION"
-  for package in nav2_bringup navigation_standalone_bringup navigation_standalone_diagnostics; do
-    echo "--- $package ---"
-    ros2 pkg prefix "$package" 2>&1 || true
-  done
+  echo "--- nav2_bringup (base ROS installation) ---"
+  ros2 pkg prefix nav2_bringup 2>&1 || true
 } | tee "$RESULT_DIR/environment.txt"
 
 ros2 doctor --report > "$ROS_DOCTOR" 2>&1 || {
@@ -171,7 +178,20 @@ echo "===== colcon build ====="
 colcon build --symlink-install --event-handlers console_direct+
 
 FAILED_COMMAND="source install/setup.bash"
+# colcon-generated setup files may read unset COLCON_TRACE; do not source them
+# while Bash nounset (-u) is active.
+set +u
 source install/setup.bash
+set -u
+
+FAILED_COMMAND="workspace ROS package discovery"
+{
+  echo "===== Workspace ROS package prefixes ====="
+  for package in navigation_standalone_description navigation_standalone_diagnostics navigation_standalone_safety_core navigation_standalone_bringup; do
+    echo "--- $package ---"
+    ros2 pkg prefix "$package"
+  done
+} | tee -a "$RESULT_DIR/environment.txt"
 
 FAILED_COMMAND="colcon test"
 echo "===== colcon test ====="

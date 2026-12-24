@@ -75,8 +75,14 @@ jobs:
       - name: Run tests
         shell: bash
         run: |
+          set -Eeuo pipefail
+          # ROS setup scripts may read unset variables such as COLCON_TRACE.
+          set +u
           source /opt/ros/jazzy/setup.bash
+          set -u
+          set +u
           source install/setup.bash
+          set -u
           colcon test --event-handlers console_direct+
 
       - name: Run headless Mock Nav2 runtime smoke test

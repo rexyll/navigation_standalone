@@ -3,7 +3,7 @@
 - 项目：单台机器狗自主导航 MVP
 - 仓库：rexyll/navigation_standalone
 - 默认分支：main
-- 文档版本：1.2
+- 文档版本：1.3
 - 更新时间：2026-12-24
 - 上位完整产品计划：[TaskPlan.md](TaskPlan.md)
 - 执行原则：**当前阶段只推进本文件；MVP通过后，再按 TaskPlan.md 的章节和 Gate 推进完整产品。**
@@ -216,7 +216,7 @@ CI记录：
 | M1-010 | 审计完整 cmd_vel remap 和命令流 | P0 | 已完成 | M1-009 | CI 51372921558：默认公开 `/navigate_to_pose` 由 Gateway proxy 接管；9 个 Nav2 lifecycle 节点 active；5 段速度图稳定；`/navigation/cmd_vel/authorized` 唯一发布者为 Command Authority，`/mock/cmd_vel` 唯一发布者为 Mock Motion Safety Gate；3 个目标成功，Action bridge success/cancel、UUID绑定、撤权、authorized Twist 与 Mock 底盘零速、controller_server 退出 10 个零速样本均通过 |
 | M1-011 | 将 PointCloud2 基础结构检查加入输入诊断 | P0 | 已完成 | Diagnostics | CI 51375753544：PointCloud2 可选只读订阅（默认关闭）及结构合同通过；13 项 PointCloud2 单测与 runtime 注入覆盖有效、空、frame/stamp、row_step/data、字段布局、datatype、越界、接收超时；整轮 226 tests、0 errors/failures/skipped |
 | M1-012 | 加入 Livox CustomMsg 专项数据合同测试 | P0 | 已完成（固定版本 schema/纯逻辑合同） | 官方固定版本源代码 | CI 51378122561：固定 `livox_ros_driver2` commit `21445540f0d100dc86a7e6df312dd70bbdb4afdf`；源代码链确认 `offset_time` 是相对 `timebase` 的 ns、ROS2 header stamp 来自同一 timebase；16 项 CustomMsg schema 单测通过；NoSync clock-domain 比较保持可选；不依赖厂商 ROS message 包，真实驱动/设备 bag 验证未包含 |
-| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 未验证（本地验收入口已提交） | M1-002~M1-012 | 新增 scripts/run_m1_local_validation.sh，生成 artifacts/m1-local/<timestamp>/ 下的 report.md、run.log、environment.txt、ros2-doctor.txt；须在目标 Jazzy 桌面/VM 实际运行，不能用 GitHub CI 代替 |
+| M1-013 | 在真实 ROS 2 Jazzy 桌面/VM复跑 Mock 导航并存档 | P0 | 首轮本机运行失败；runner修复后待复验 | M1-002~M1-012 | 2026-12-24 本机 VM 已识别 Jazzy 并完成 4 个 package 构建；在 source install/setup.bash 时因 nounset 下 COLCON_TRACE 未定义退出，colcon test 和 Mock runtime 尚未执行；修复 runner 后必须重跑并归档成功证据 |
 | M1-014 | 完成 M1 Gate 评审和遗留问题清单 | P0 | 预评审完成，Gate未通过 | 全部 M1 P0 | docs/validation/M1_GATE_REVIEW.md 已记录现有 CI 证据与限制；因 M1-013 本地复验缺失，当前结论 NOT PASSED/HOLD，不得进入 M2/M3或启用真实运动 |
 
 ### M1退出验收矩阵
@@ -369,7 +369,7 @@ CI记录：
 | 四足运动学与 Nav2 运动模型不完全匹配 | 路径可达但本体无法执行 | 与厂商确认侧移/转弯/速度包络，必要时自定义接口 | 待确认 |
 | 厂商控制状态机和 E-stop 未确认 | 运动控制风险 | 只读优先，运动 sink 默认关闭 | 阻断真实运动 |
 | 旧仓库缺少根 LICENSE | 代码再分发风险 | 确认权属并建立许可证/NOTICE清单 | 待处理 |
-| Mock runtime 故障覆盖尚未完成 | M1-006~M1-012 已取得 GitHub CI Mock/结构合同证据；M1-013 本地 ROS 2 Jazzy 桌面/VM复验未完成；真实 Livox 驱动/传感器时钟模式、数据包与设备 bag 未验证 | 使用本地验收入口执行 M1-013并归档；随后重新评审 M1-014。CI/结构 fixture 不能替代目标硬件实际数据、时钟与实机安全验证 | M1 阶段进行中 |
+| Mock runtime 故障覆盖尚未完成 | M1-006~M1-012 已取得 GitHub CI Mock/结构合同证据；M1-013 首轮本机运行在构建后因 `source install/setup.bash` 遇到 `COLCON_TRACE: unbound variable` 退出；真实 Livox 驱动/传感器时钟模式、数据包与设备 bag 未验证 | runner 已修复为 source colcon setup 时临时关闭 nounset，并清理脚本自设 ROS_DISTRO 占位值；等待本机重新执行并归档完整结果。CI/结构 fixture 不能替代目标硬件实际数据、时钟与实机安全验证 | M1 阶段进行中 |
 | 本地 ROS 2 桌面/VM 未留存运行证据 | 不能只依赖 CI | 在目标 Jazzy 环境复验并归档 | 未验证 |
 
 ---
@@ -403,7 +403,7 @@ CI记录：
 脚本会预检 ROS_DISTRO=jazzy，记录 commit/branch/working tree、OS/kernel/CPU/RAM/disk、ROS package prefixes、ros2 doctor；然后执行 colcon build、colcon test、colcon test-result 和完整 smoke_test_mock_nav2.sh。结果写入 artifacts/m1-local/<timestamp>/：report.md、run.log、environment.txt、ros2-doctor.txt。
 CI 51380968651（提交 `7ce077c15619853a9803b27228f4c929a3a738f8`）完整工作流全部成功。随后 CI 51470250871（提交 `08c96985bb6707457137e986b5939ce90835b550`）增加本地验收 runner 的 Bash 语法检查，并再次通过依赖安装、workspace build、tests 和完整 headless Mock runtime smoke。
 新增 `scripts/test_m1_local_validation_preflight.sh`，在临时 Git 仓库中验证非 `main` 分支和 dirty worktree 均会 fail-closed 且生成准确失败报告。首次 CI 51525455171 暴露测试脚本错误依赖调用者工作目录的 Git 根；已由提交 `b09e86000b428349671903034c9a0e5f6395a2f8` 修复为按脚本目录定位，并由 `cf2306b28b4b9c5e810bc27b3413739ad473c335` 避免在 build 尚未创建时产生二次 test-result 错误。重跑 CI 51525585873（提交 `cf2306b28b4b9c5e810bc27b3413739ad473c335`）已完整结束并全部成功：Bash 语法检查通过；非 `main` 分支和 dirty worktree 两项 fail-closed preflight 行为测试通过；ROS 开发工具与 rosdep 依赖安装通过；4 个 ROS package 构建通过；`colcon test` 汇总为 243 项、0 errors、0 failures、0 skipped；headless Mock Nav2 smoke 覆盖连续目标导航、cancel、1.5 秒应用层 deadline、BT recovery 故障注入、输入诊断、PointCloud2 结构合同、Mock Safety Gate、Action Gateway bridge 和 controller_server 退出，全部通过。日志还确认最终 `colcon test-result --verbose` 汇总为 243 tests、0 errors、0 failures、0 skipped。CI 51525585873 是 GitHub-hosted runner 证据，不代替本地 Jazzy 桌面/VM 复验；该工作流提交 `cf2306b...` 位于当前 main HEAD 的祖先历史中。
-当前对话无法访问该本地桌面/VM，因此 M1-013 必须保持未验证，直到真实输出归档。
+2026-12-24 用户提供了目标 VM 的首轮本机运行输出：Ubuntu 24.04.5 LTS / VMware，Linux 7.0.0-44-generic，x86_64，8 个 vCPU，11 GiB RAM；ROS_DISTRO 最终为 jazzy，RMW 为 rmw_fastrtps_cpp，ROS_DOMAIN_ID=84；运行 commit 为 `8651aac6e7101459ef1ab33781363c8b8e921c8c`。预检通过，4 个 workspace package 构建成功（`Summary: 4 packages finished`），但脚本在 `source install/setup.bash` 退出：`install/setup.bash: line 11: COLCON_TRACE: unbound variable`。因此这次本机运行是 FAIL，`colcon test`、`colcon test-result` 和完整 Mock Nav2 runtime smoke 均未执行；不能作为 M1-013通过证据。根因是 runner 启用了 Bash nounset（`set -u`），却未在 source colcon 生成的 `install/setup.bash` 时暂时关闭 nounset；此外 runner 自身将 `ROS_DISTRO` 预设为 `unknown`，导致 ROS setup 输出无意义的混配警告。当前已修复 runner：source ROS/colcon setup 时临时关闭 nounset、避免脚本注入 ROS_DISTRO 占位值、在 workspace setup 后验证 4 个 ROS package prefix；CI 的测试步骤也将使用严格 shell 模式覆盖同一 source 路径。必须在修复提交进入 main 且 CI 通过后，由目标 VM 重跑，才能更新 M1-013状态。
 17. **M1-014 预评审已完成但 Gate 未通过：** docs/validation/M1_GATE_REVIEW.md 汇总 M1-006~M1-012 的 CI 软件证据与实际限制；缺少 M1-013 本地证据，结论明确为 NOT PASSED / HOLD。M1-013 本地复验通过并归档后，重新进行 M1 Gate 评审；在正式 Gate 通过前，不进入 M2/M3、不启用真实运动 sink.
 
 **当前不允许事项：** 不得启用真实运动 sink，不得把 Mock 模拟器的 Odometry/TF/Scan 用于真实机器人，不得因 CI build/test 通过就宣称 MVP 完成。
