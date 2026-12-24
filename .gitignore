@@ -55,3 +55,6 @@ maps/generated/
 perf.data*
 core
 core.*
+
+# Local M1 validation evidence; archive/share separately when requested
+/artifacts/m1-local/
