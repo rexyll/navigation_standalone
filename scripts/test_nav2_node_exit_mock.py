@@ -52,13 +52,55 @@ class Nav2NodeExitSmoke(Node):
                 self.zero_velocity_streak = 0
 
     @staticmethod
-    def _controller_server_pids():
-        pids = []
+    def _process_parent_pid(pid):
+        try:
+            stat = (Path("/proc") / str(pid) / "stat").read_text()
+        except (FileNotFoundError, PermissionError, ProcessLookupError):
+            return None
+        # The comm field is parenthesized and may contain spaces or ')'.
+        closing_paren = stat.rfind(")")
+        if closing_paren < 0:
+            return None
+        fields = stat[closing_paren + 2 :].split()
+        if len(fields) < 2:
+            return None
+        try:
+            return int(fields[1])
+        except ValueError:
+            return None
+
+    @classmethod
+    def _descendant_pids(cls, root_pid):
+        children_by_parent = {}
         for entry in Path("/proc").iterdir():
             if not entry.name.isdigit():
                 continue
+            pid = int(entry.name)
+            parent_pid = cls._process_parent_pid(pid)
+            if parent_pid is not None:
+                children_by_parent.setdefault(parent_pid, []).append(pid)
+
+        descendants = set()
+        pending = [root_pid]
+        while pending:
+            parent_pid = pending.pop()
+            for child_pid in children_by_parent.get(parent_pid, []):
+                if child_pid in descendants:
+                    continue
+                descendants.add(child_pid)
+                pending.append(child_pid)
+        return descendants
+
+    @classmethod
+    def _controller_server_pids(cls, launch_pid):
+        # Only inspect processes owned by this smoke-test launch. Other
+        # controller_server processes on the host may belong to another
+        # ROS graph or a developer's unrelated session and must never be
+        # counted or signalled by this test.
+        pids = []
+        for pid in cls._descendant_pids(launch_pid):
             try:
-                raw = (entry / "cmdline").read_bytes()
+                raw = (Path("/proc") / str(pid) / "cmdline").read_bytes()
             except (FileNotFoundError, PermissionError, ProcessLookupError):
                 continue
             if not raw:
@@ -69,14 +111,14 @@ class Nav2NodeExitSmoke(Node):
                 if value
             ]
             if argv and Path(argv[0]).name == "controller_server":
-                pids.append(int(entry.name))
+                pids.append(pid)
         return sorted(pids)
 
     @classmethod
-    def _wait_for_controller_exit(cls, pid, timeout_sec):
+    def _wait_for_controller_exit(cls, pid, timeout_sec, launch_pid):
         deadline = time.monotonic() + timeout_sec
         while time.monotonic() < deadline:
-            if pid not in cls._controller_server_pids():
+            if pid not in cls._controller_server_pids(launch_pid):
                 return
             time.sleep(0.1)
         raise TimeoutError(
@@ -95,6 +137,21 @@ class Nav2NodeExitSmoke(Node):
         return future.result()
 
     def run(self):
+        launch_pid_text = os.environ.get("M1_NAV2_LAUNCH_PID", "")
+        if not launch_pid_text.isdigit():
+            raise RuntimeError(
+                "M1_NAV2_LAUNCH_PID must identify the smoke-test ros2 launch process"
+            )
+        launch_pid = int(launch_pid_text)
+        if not (Path("/proc") / str(launch_pid)).exists():
+            raise RuntimeError(
+                f"smoke-test ros2 launch process {launch_pid} is not running"
+            )
+        print(
+            "Scoping controller_server discovery to smoke-test launch "
+            f"process tree rooted at PID {launch_pid}."
+        )
+
         if not self.action_client.wait_for_server(timeout_sec=30.0):
             raise TimeoutError("NavigateToPose action server did not appear")
 
@@ -152,7 +209,7 @@ class Nav2NodeExitSmoke(Node):
                 )
             rclpy.spin_once(self, timeout_sec=min(0.1, remaining))
 
-        pids = self._controller_server_pids()
+        pids = self._controller_server_pids(launch_pid)
         if len(pids) != 1:
             raise RuntimeError(
                 "Expected exactly one controller_server process before "
@@ -162,9 +219,9 @@ class Nav2NodeExitSmoke(Node):
         controller_pid = pids[0]
         self.observe_stop = True
         os.kill(controller_pid, signal.SIGTERM)
-        self._wait_for_controller_exit(controller_pid, 6.0)
+        self._wait_for_controller_exit(controller_pid, 6.0, launch_pid)
 
-        remaining_pids = self._controller_server_pids()
+        remaining_pids = self._controller_server_pids(launch_pid)
         if remaining_pids:
             raise RuntimeError(
                 "controller_server unexpectedly respawned after process exit: "

@@ -228,7 +228,7 @@ if ! timeout 180s python3 scripts/test_nav2_action_gateway_bridge.py >"$BRIDGE_L
 fi
 cat "$BRIDGE_LOG"
 
-if ! timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2>&1; then
+if ! M1_NAV2_LAUNCH_PID="$LAUNCH_PID" timeout 90s python3 scripts/test_nav2_node_exit_mock.py >"$NODE_EXIT_LOG" 2>&1; then
   fail_with_logs "Nav2 controller_server exit did not terminate the active goal and stop the Mock base"
 fi
 cat "$NODE_EXIT_LOG"

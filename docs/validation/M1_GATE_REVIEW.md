@@ -44,9 +44,33 @@ workspace package prefixes after sourcing the overlay. The CI test step is
 also tightened to use `set -Eeuo pipefail` and the same safe sourcing
 sequence. M1-013 remains open until a full target-VM rerun passes.
 
+## Second local M1-013 attempt (2026-12-24)
+
+The second target-VM run used commit
+`dd1bfa1ec3d9ab2f55298414ef2c009c96cd41c9` on Ubuntu 24.04.5 / ROS 2
+Jazzy. The corrected setup sourcing succeeded; all four workspace packages
+built, all four installed package prefixes resolved, and
+`colcon test-result --verbose` reported 243 tests, 0 errors, 0 failures and
+0 skipped.
+
+The full Mock Nav2 smoke progressed through its navigation goals, cancel,
+application deadline, injected recovery failure, input diagnostics,
+PointCloud2 contract, Mock Safety Gate, ROS safety-core wrappers, Action
+Gateway bridge and command-path audit. It then failed before the node-exit
+SIGTERM injection because the test's host-wide `/proc` scan found two
+`controller_server` processes:
+`Expected exactly one controller_server process before fault injection,
+found [222808, 1164645]`. The previous test did not scope PIDs to the
+current launch instance, so another ROS session on the VM could be counted.
+The test is corrected to discover and monitor only `controller_server`
+descendants of the current smoke-test `ros2 launch` PID, passed as
+`M1_NAV2_LAUNCH_PID`. This avoids signalling unrelated ROS processes. The
+local validation runner executable bit is restored to mode 100755. A third
+full target-VM run is required; M1-013 remains open.
+
 ## Remaining acceptance gaps
 
-1. **M1-013 is not done.** A first target-VM run was supplied on 2026-12-24 (Ubuntu 24.04.5 / ROS 2 Jazzy, commit `8651aac6e7101459ef1ab33781363c8b8e921c8c`). Preflight passed and all 4 packages built, but the runner exited while sourcing `install/setup.bash` with `COLCON_TRACE: unbound variable`; tests and the Mock runtime smoke did not run. This is a failed local attempt, not acceptance evidence. The runner is being corrected to source ROS/colcon setup files with nounset temporarily disabled. A complete rerun is required. GitHub-hosted CI is not a substitute.
+1. **M1-013 is not done.** The first target-VM run failed while sourcing `install/setup.bash` because Bash nounset exposed unset `COLCON_TRACE`. The second run on commit `dd1bfa1ec3d9ab2f55298414ef2c009c96cd41c9` passed build, workspace package discovery and all 243 tests, but the full Mock runtime smoke failed at the node-exit test's host-wide controller PID count (`[222808, 1164645]`). A third full target-VM run is required after scoping PID discovery to the active smoke-test launch process tree. GitHub-hosted CI is not a substitute.
 2. The simulator is a differential-drive software Mock, not a four-legged robot dynamics model.
 3. PointCloud2 validation has been tested with synthetic ROS messages only. No actual LiDAR data bag or hardware QoS/network behaviour is included.
 4. Livox validation is pinned to upstream source commit 21445540f0d100dc86a7e6df312dd70bbdb4afdf and uses Python fixtures matching its message schema. The generated vendor ROS message package, actual driver, device firmware and sensor bag have not been integrated.
