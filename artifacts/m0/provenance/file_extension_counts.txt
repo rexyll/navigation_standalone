@@ -1,0 +1,12 @@
+Tracked files: 90
+.md	21
+.pgm	1
+.py	46
+.rviz	1
+.sh	5
+.txt	5
+.xacro	1
+.xml	5
+.yaml	2
+.yml	1
+[no extension]	2

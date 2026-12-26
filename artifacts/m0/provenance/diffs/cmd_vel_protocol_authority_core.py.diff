@@ -1,0 +1,19 @@
+--- artifacts/m0/provenance/upstream/cmd_vel_protocol_authority_core.py	2026-12-24 21:30:16.705307664 +0800
++++ src/navigation_standalone_safety_core/navigation_standalone_safety_core/cmd_vel_protocol_authority_core.py	2026-12-24 14:33:13.300934090 +0800
+@@ -1,10 +1,14 @@
++"""Provenance: rexyll/robdog_nav2/nav @ 17e9daa399afbd11eb74288f5cfa777d8c7c7944
++Original path: src/robodog_bringup/scripts/cmd_vel_protocol_authority_core.py
++"""
++
+ #!/usr/bin/env python3
+ """Combine Coordinator protocol validation and velocity authority."""
+ 
+ import json
+ 
+-from coordinator_protocol_core import CoordinatorProtocolCore
+-from cmd_vel_authority_core import CmdVelAuthorityCore
++from .coordinator_protocol_core import CoordinatorProtocolCore
++from .cmd_vel_authority_core import CmdVelAuthorityCore
+ 
+ 
+ class CmdVelProtocolAuthorityCore:

@@ -1,0 +1,20 @@
+--- artifacts/m0/provenance/upstream/command_coordinator_core.py	2026-12-24 21:30:04.473414559 +0800
++++ src/navigation_standalone_safety_core/navigation_standalone_safety_core/command_coordinator_core.py	2026-12-24 14:33:13.300934090 +0800
+@@ -1,11 +1,15 @@
++"""Provenance: rexyll/robdog_nav2/nav @ 17e9daa399afbd11eb74288f5cfa777d8c7c7944
++Original path: src/robodog_bringup/scripts/command_coordinator_core.py
++"""
++
+ #!/usr/bin/env python3
+ """ROS-independent, fail-closed Gateway-to-velocity-authority coordinator."""
+ import math
+ import json
+ import uuid
+ 
+-from coordinator_protocol_core import PROTOCOL_VERSION
+-from docking_coordinator_core import (
++from .coordinator_protocol_core import PROTOCOL_VERSION
++from .docking_coordinator_core import (
+     DockFeedbackState,
+     DockingCoordinatorCore,
+     GoalStatus,

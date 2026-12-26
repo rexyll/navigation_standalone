@@ -1,0 +1,4 @@
+navigation_standalone_bringup	src/navigation_standalone_bringup	(ros.ament_cmake)
+navigation_standalone_description	src/navigation_standalone_description	(ros.ament_cmake)
+navigation_standalone_diagnostics	src/navigation_standalone_diagnostics	(ros.ament_cmake)
+navigation_standalone_safety_core	src/navigation_standalone_safety_core	(ros.ament_cmake)

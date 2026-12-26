@@ -1,0 +1,233 @@
+--- artifacts/m0/provenance/upstream/test_command_coordinator_core.py	2026-12-24 21:30:20.336824813 +0800
++++ src/navigation_standalone_safety_core/test/test_command_coordinator_core.py	2026-12-24 14:33:13.301430883 +0800
+@@ -1,18 +1,13 @@
++"""Regression tests migrated from src/robodog_bringup/tests/test_command_coordinator_core.py at robdog_nav2/nav commit 17e9daa399afbd11eb74288f5cfa777d8c7c7944."""
+ import json
+-from pathlib import Path
+-import sys
+ 
+ import pytest
+ 
+-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+-
+-from command_coordinator_core import CommandCoordinatorCore
+-from coordinator_protocol_core import CoordinatorProtocolCore
+-
++from navigation_standalone_safety_core.command_coordinator_core import CommandCoordinatorCore
++from navigation_standalone_safety_core.coordinator_protocol_core import CoordinatorProtocolCore
+ 
+ EPOCH = "command-coordinator-test-epoch"
+ 
+-
+ def snapshot(
+     action="none",
+     goal_uuid="",
+@@ -31,11 +26,9 @@
+     data.update(overrides)
+     return json.dumps(data)
+ 
+-
+ def decode(core, now):
+     return json.loads(core.protocol_message(now))
+ 
+-
+ def authorized_message(core, now, source, action, goal):
+     msg = decode(core, now)
+     assert msg["authorized"] is True
+@@ -45,7 +38,6 @@
+     assert msg["phase"] == "executing"
+     return msg
+ 
+-
+ def test_first_message_is_canonical_idle_bootstrap():
+     core = CommandCoordinatorCore(EPOCH)
+     msg = decode(core, 0.0)
+@@ -61,7 +53,6 @@
+         "authorized": False,
+     }
+ 
+-
+ @pytest.mark.parametrize(
+     "action",
+     ["navigate_to_pose", "navigate_through_poses"],
+@@ -73,7 +64,6 @@
+     )
+     authorized_message(core, 1.1, "nav", action, "nav-goal-1")
+ 
+-
+ @pytest.mark.parametrize("phase", ["reserved", "canceling"])
+ def test_navigation_non_executing_phase_does_not_authorize(phase):
+     core = CommandCoordinatorCore(EPOCH)
+@@ -82,7 +72,6 @@
+     )
+     assert decode(core, 1.1)["authorized"] is False
+ 
+-
+ def test_reserved_without_uuid_maps_to_canonical_idle():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -94,7 +83,6 @@
+     assert msg["phase"] == "idle"
+     assert msg["authorized"] is False
+ 
+-
+ def test_cancel_requested_revokes_even_when_executing():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -111,7 +99,6 @@
+     )
+     assert decode(core, 1.3)["authorized"] is False
+ 
+-
+ def test_dock_staging_feedback_authorizes_nav():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -123,7 +110,6 @@
+     )
+     authorized_message(core, 1.1, "nav", "dock_robot", "dock-1")
+ 
+-
+ def test_dock_first_perception_is_not_authorized():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -135,7 +121,6 @@
+     )
+     assert decode(core, 1.1)["authorized"] is False
+ 
+-
+ def test_dock_retry_perception_authorizes_docking():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -147,7 +132,6 @@
+     )
+     authorized_message(core, 1.1, "docking", "dock_robot", "dock-1")
+ 
+-
+ def test_dock_controlling_authorizes_docking():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -159,7 +143,6 @@
+     )
+     authorized_message(core, 1.1, "docking", "dock_robot", "dock-1")
+ 
+-
+ @pytest.mark.parametrize("state", [0, 4, 5, 999])
+ def test_non_motion_dock_feedback_revokes(state):
+     core = CommandCoordinatorCore(EPOCH)
+@@ -172,7 +155,6 @@
+     )
+     assert decode(core, 1.1)["authorized"] is False
+ 
+-
+ def test_missing_dock_feedback_does_not_retain_previous_authority():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -189,7 +171,6 @@
+     )
+     assert decode(core, 1.3)["authorized"] is False
+ 
+-
+ def test_feedback_for_new_uuid_cannot_reuse_old_goal():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -212,7 +193,6 @@
+     assert msg["goal_uuid"] == "dock-new"
+     assert msg["source"] == "nav"
+ 
+-
+ def test_undock_executing_authorizes_docking():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -220,7 +200,6 @@
+     )
+     authorized_message(core, 1.1, "docking", "undock_robot", "undock-1")
+ 
+-
+ def test_idle_snapshot_revokes():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -231,7 +210,6 @@
+     assert core.update_gateway_snapshot(snapshot(), 1.2)
+     assert decode(core, 1.3)["authorized"] is False
+ 
+-
+ def test_gateway_timeout_revokes_authority():
+     core = CommandCoordinatorCore(EPOCH, gateway_timeout_sec=0.35)
+     assert core.update_gateway_snapshot(
+@@ -241,7 +219,6 @@
+     assert decode(core, 1.36)["authorized"] is False
+     assert core.last_error == "gateway_timeout"
+ 
+-
+ def test_exact_timeout_boundary_is_still_fresh():
+     core = CommandCoordinatorCore(EPOCH, gateway_timeout_sec=0.5)
+     assert core.update_gateway_snapshot(
+@@ -249,7 +226,6 @@
+     )
+     assert decode(core, 1.5)["authorized"] is True
+ 
+-
+ @pytest.mark.parametrize(
+     "payload",
+     [
+@@ -282,7 +258,6 @@
+     assert not core.update_gateway_snapshot(payload, 1.0)
+     assert decode(core, 1.1)["authorized"] is False
+ 
+-
+ def test_invalid_snapshot_does_not_refresh_gateway_lease():
+     core = CommandCoordinatorCore(EPOCH, gateway_timeout_sec=0.35)
+     assert core.update_gateway_snapshot(
+@@ -291,7 +266,6 @@
+     assert not core.update_gateway_snapshot("{invalid", 1.2)
+     assert decode(core, 1.21)["authorized"] is False
+ 
+-
+ def test_time_moving_backwards_revokes():
+     core = CommandCoordinatorCore(EPOCH)
+     assert core.update_gateway_snapshot(
+@@ -302,7 +276,6 @@
+     )
+     assert decode(core, 2.1)["authorized"] is False
+ 
+-
+ def test_protocol_sequence_strictly_increases_and_bootstraps():
+     core = CommandCoordinatorCore(EPOCH)
+     receiver = CoordinatorProtocolCore()
+@@ -314,7 +287,6 @@
+     assert receiver.accept(second)[0]
+     assert receiver.last_sequence == 1
+ 
+-
+ def test_protocol_receiver_accepts_generated_navigation_authority():
+     core = CommandCoordinatorCore(EPOCH)
+     receiver = CoordinatorProtocolCore()
+@@ -328,12 +300,10 @@
+     assert source == "nav"
+     assert reason == "accepted"
+ 
+-
+ def test_invalid_epoch_rejected():
+     with pytest.raises(ValueError):
+         CommandCoordinatorCore("")
+ 
+-
+ def test_invalid_timeout_rejected():
+     with pytest.raises(ValueError):
+         CommandCoordinatorCore(EPOCH, gateway_timeout_sec=0)
+@@ -353,7 +323,6 @@
+             gateway_timeout_sec=timeout,
+         )
+ 
+-
+ @pytest.mark.parametrize(
+     "now",
+     [
+@@ -379,7 +348,6 @@
+     assert core.last_error == "invalid_time"
+     assert decode(core, 1.2)["authorized"] is False
+ 
+-
+ @pytest.mark.parametrize(
+     "now",
+     [

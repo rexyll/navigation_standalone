@@ -1,0 +1,2 @@
+origin	git@github.com:rexyll/navigation_standalone.git (fetch)
+origin	git@github.com:rexyll/navigation_standalone.git (push)

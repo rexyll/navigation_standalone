@@ -1,0 +1,4 @@
+HEAD:TaskPlan_mvp.md:430:- M0-004 Git来源元数据初步盘点：90个跟踪文件均有首次添加提交记录，Git author均为`rexyll`；跟踪路径未发现常见LICENSE/COPYING/NOTICE/AUTHORS/COPYRIGHT文件名。该证据不等同于作者/权利人证明，仍需与旧仓库和第三方来源比对。
+HEAD:"doc/03_robdog_nav2_nav_\344\273\243\347\240\201\345\244\215\347\224\250\345\256\241\350\256\241.md":189:3. 每个迁移模块在新仓库 README 注明 upstream path、commit、原作者/版权、许可证、修改记录；
+HEAD:docs/compliance/M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md:243:在仓库工作树中搜索 LICENSE/COPYING/NOTICE/AUTHORS/COPYRIGHT 候选时，没有发现项目根目录或源码目录中的许可证/声明文件；当时搜索命令的输出包含本次新建的未跟踪采集文件 `artifacts/m0/provenance/license_notice_candidates.txt`，因此不能将该输出简单解释为严格的“跟踪文件范围搜索”。此前已确认根目录没有 LICENSE/NOTICE。后续应以 `git ls-files` 范围复核许可证文件缺失情况。
+HEAD:docs/compliance/M0_VM_DEPENDENCY_SNAPSHOT_2026-12-24.md:252:目标 VM 同步到 `main` 后采集，HEAD 为 `9905ba45277c0015399cfe26b9fd8e5af6a73390`。按 Git 跟踪路径统计仍为 90 个文件；在跟踪文件范围内精确搜索 `LICENSE/COPYING/NOTICE/AUTHORS/COPYRIGHT` 候选，结果为空。

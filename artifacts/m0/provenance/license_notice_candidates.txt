@@ -1,0 +1,1 @@
+./artifacts/m0/provenance/license_notice_candidates.txt

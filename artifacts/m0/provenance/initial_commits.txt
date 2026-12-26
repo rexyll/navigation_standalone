@@ -1,0 +1,30 @@
+80dfa462c6c7887c8c42d2b26f960f26faa5bff5	2026-12-23T14:08:51+08:00	Initialize navigation standalone repository
+f48795c632d9b6efcde1ac23546fe9da8cd35acc	2026-12-23T14:09:12+08:00	Add navigation product document index
+4bbe79924559e5fb9c47239371e0459b3d729ffb	2026-12-23T14:09:14+08:00	Add MVP product requirements document
+33cae4f1e02fbe1feb655ce99ab6b0507e0bd517	2026-12-23T14:10:04+08:00	Add software requirements specification
+5fe94cd87e189e71b0bc3c9b4c73543b03b01bd5	2026-12-23T14:10:06+08:00	Add high-level software architecture design
+31da06a13f2ad400b3803d1302dfa0d0599e72f2	2026-12-23T14:10:37+08:00	Add robodog_nav2 source reuse audit
+e750993cda18622fbecca8ce8552f6226cfd8508	2026-12-23T14:11:34+08:00	Add MVP operator and developer software design
+0c65658f60a90198aca5c42972f8156196b8aacf	2026-12-23T14:11:37+08:00	Add MVP implementation and acceptance plan
+559d5928be0b46fbfe0fda2ebde6f61621ab090b	2026-12-23T14:11:39+08:00	Add commercialization and humanoid extension roadmap
+af52c1227f25a55c80161aecdbb58cf616425018	2026-12-23T14:11:41+08:00	Add technical references and decision record
+28daafbb55873b686ce5e662c121859a9c3ad0ad	2026-12-23T14:11:58+08:00	Add ROS 2 and robotics development gitignore
+89819ccbca9888f346ca617c764ded3c6f16fb80	2026-12-23T14:12:00+08:00	Add MVP project task plan
+8ef26b90541d98a618be525177f20672b15a5215	2026-12-23T14:23:10+08:00	Add mock robot description package
+903746a0f322c366d1ee4390b23f4efcd3688b90	2026-12-23T14:23:12+08:00	Add description package build rules
+bbeac89482ad2f130483eab33c80d8853b132488	2026-12-23T14:23:14+08:00	Add clearly marked mock quadruped URDF fixture
+7a61bb4bf0070f12e78f6229a699663117936d3d	2026-12-23T14:23:16+08:00	Add mock robot description launch
+989100af2784f21cbe44186e2fe04032a0e9971a	2026-12-23T14:23:18+08:00	Add bringup package manifest
+77ceafdac90f183d03c045f2cf3b2b7b8dde60d8	2026-12-23T14:23:19+08:00	Add bringup package build and test rules
+08e5f312f7f0d2b9f3a00f65b73b5b378faa7442	2026-12-23T14:23:21+08:00	Add software-only differential mock base simulator
+7ff611fcd206e9c48b40f3d414e4a301f03b7db1	2026-12-23T14:23:24+08:00	Add pure unit tests for mock ray casting
+cb16ab35d0993c37424eee1a358a173d6ad27439	2026-12-23T14:24:20+08:00	Add isolated mock ray-casting geometry helpers
+6c469c093e2e072eb0142b5e3eb054339a5ce00f	2026-12-23T14:24:22+08:00	Add isolated Nav2 mock navigation launch
+67d419f3761c11361c64547d9c78545967461a67	2026-12-23T14:24:24+08:00	Add small mock occupancy map metadata
+be345cc33e8b4206993e0814c868bcffa102cfd2	2026-12-23T14:24:26+08:00	Add isolated mock Nav2 configuration
+3a25310b1dfa1204173347b34fb69b83b5bfbc21	2026-12-23T14:24:28+08:00	Add RViz configuration for mock Nav2 stack
+9f23e8e02cbbe77a5036d4b2ef243ecca906a954	2026-12-23T14:24:30+08:00	Add simple P2 mock occupancy map
+0bd2ce96febc681908636e5e84a88694688a0aff	2026-12-23T14:24:45+08:00	Install mock geometry helper
+828b2f033ff11b47d98cb5457b2276daec9c319a	2026-12-23T14:24:48+08:00	Use shared mock geometry helper
+c57847c2eddcf13c24e650119f194c6a6fe12f84	2026-12-23T14:24:50+08:00	Fix mock geometry unit test imports
+68807f8ad7a0df4023c2f41efd6b23a7b04eda7b	2026-12-23T14:25:03+08:00	Add minimal Nav2 node bringup

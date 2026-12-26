@@ -1,0 +1,18 @@
+--- artifacts/m0/provenance/upstream/test_navigation_input_contract_core.py	2026-12-24 21:30:34.964532720 +0800
++++ src/navigation_standalone_diagnostics/test/test_navigation_input_contract_core.py	2026-12-24 14:33:13.300719356 +0800
+@@ -1,10 +1,14 @@
++"""Provenance: rexyll/robdog_nav2/nav @ 17e9daa399afbd11eb74288f5cfa777d8c7c7944
++Original path: src/robodog_bringup/tests/test_navigation_input_contract_core.py
++"""
++
+ import math
+ import unittest
+ 
+ from nav_msgs.msg import Odometry
+ from sensor_msgs.msg import LaserScan
+ 
+-from navigation_input_contract_core import (
++from navigation_standalone_diagnostics.navigation_input_contract_core import (
+     FRESH,
+     INVALID,
+     NOT_RECEIVED,

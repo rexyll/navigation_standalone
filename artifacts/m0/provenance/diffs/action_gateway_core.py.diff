@@ -1,0 +1,10 @@
+--- artifacts/m0/provenance/upstream/action_gateway_core.py	2026-12-24 21:30:00.960124330 +0800
++++ src/navigation_standalone_safety_core/navigation_standalone_safety_core/action_gateway_core.py	2026-12-24 14:33:13.300934090 +0800
+@@ -1,3 +1,7 @@
++"""Provenance: rexyll/robdog_nav2/nav @ 17e9daa399afbd11eb74288f5cfa777d8c7c7944
++Original path: src/robodog_bringup/scripts/action_gateway_core.py
++"""
++
+ #!/usr/bin/env python3
+ """ROS-independent admission gate for the public navigation Action API."""
+ 

@@ -1,0 +1,10 @@
+--- artifacts/m0/provenance/upstream/docking_coordinator_core.py	2026-12-24 21:30:08.392196277 +0800
++++ src/navigation_standalone_safety_core/navigation_standalone_safety_core/docking_coordinator_core.py	2026-12-24 14:33:13.300934090 +0800
+@@ -1,3 +1,7 @@
++"""Provenance: rexyll/robdog_nav2/nav @ 17e9daa399afbd11eb74288f5cfa777d8c7c7944
++Original path: src/robodog_bringup/scripts/docking_coordinator_core.py
++"""
++
+ """ROS-independent fail-closed docking command-source coordinator core."""
+ 
+ from dataclasses import dataclass
