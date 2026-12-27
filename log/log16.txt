@@ -1,0 +1,1540 @@
+earl@earl-VMware-Virtual-Platform:~/workspace/livox-sdk2-v1.3.1-remediation$ cd ~/workspace/livox-sdk2-v1.3.1-remediation
+
+echo "===== 1. DeviceManager::Destory complete tail ====="
+nl -ba sdk_core/device_manager.cpp | sed -n '825,1010p'
+
+echo
+echo "===== 2. DeviceManager::Init ====="
+grep -n -A 180 -B 10 \
+  "DeviceManager::Init" \
+  sdk_core/device_manager.cpp
+
+echo
+echo "===== 3. Detection thread functions ====="
+grep -n -A 100 -B 12 \
+  -E 'DetectionLidars|Detection\(' \
+  sdk_core/device_manager.cpp
+
+echo
+echo "===== 4. Detection thread creation and stop ====="
+grep -n -A 30 -B 20 \
+  -E 'detection_thread_|is_stop_detection_' \
+  sdk_core/livox_lidar_sdk.cpp order ====="elegate|AddDelegate' \vec_|command_channel_|data_channel_' \
+===== 1. DeviceManager::Destory complete tail =====
+   825	    return false;
+   826	  }
+   827	  return false;
+   828	}
+   829	
+   830	void DeviceManager::Destory() {
+   831	  detection_host_ip_ = "";
+   832	
+   833	  if (detection_socket_ > 0) {
+   834	    detection_io_thread_->GetLoop().lock()->RemoveDelegate(detection_socket_, this);
+   835	  }
+   836	
+   837	  if (detection_broadcast_socket_ > 0) {
+   838	    detection_io_thread_->GetLoop().lock()->RemoveDelegate(detection_broadcast_socket_, this);
+   839	  }
+   840	
+   841	  for (auto it = command_channel_.begin(); it != command_channel_.end(); ++it) {
+   842	    socket_t sock = *it;
+   843	    if (sock > 0) {
+   844	      cmd_io_thread_->GetLoop().lock()->RemoveDelegate(sock, this);
+   845	    }
+   846	  }
+   847	
+   848	  for (auto it = vec_broadcast_socket_.begin(); it != vec_broadcast_socket_.end(); ++it) {
+   849	    socket_t sock = *it;
+   850	    if (sock > 0) {
+   851	      cmd_io_thread_->GetLoop().lock()->RemoveDelegate(sock, this);
+   852	    }
+   853	  }
+   854	  
+   855	  for (auto it = data_channel_.begin(); it != data_channel_.end(); ++it) {
+   856	    socket_t sock = *it;
+   857	    if (sock > 0) {
+   858	      data_io_thread_->GetLoop().lock()->RemoveDelegate(sock, this);
+   859	    }
+   860	  }
+   861	
+   862	  for (socket_t& sock : socket_vec_) {
+   863	    util::CloseSock(sock);
+   864	    sock = -1;
+   865	  }
+   866	  socket_vec_.clear();
+   867	
+   868	  for (socket_t & sock : vec_broadcast_socket_) {
+   869	    util::CloseSock(sock);
+   870	    sock = -1;
+   871	  }
+   872	  vec_broadcast_socket_.clear();
+   873	
+   874	  if (detection_thread_) {
+   875	    is_stop_detection_.store(true);
+   876	    detection_thread_->join();
+   877	    detection_thread_ = nullptr;
+   878	
+   879	    if (detection_socket_ > 0) {
+   880	      util::CloseSock(detection_socket_);
+   881	      detection_socket_ = -1;
+   882	    }
+   883	
+   884	    if (detection_broadcast_socket_ > 0) {
+   885	      util::CloseSock(detection_broadcast_socket_);
+   886	      detection_broadcast_socket_ = -1;
+   887	    }
+   888	  }
+   889	
+   890	  lidars_cfg_ptr_ = nullptr;
+   891	  custom_lidars_cfg_ptr_ = nullptr;
+   892	
+   893	  type_lidars_cfg_map_.clear();
+   894	  custom_lidars_cfg_map_.clear();
+   895	
+   896	  channel_info_.clear();
+   897	  custom_command_channel_.clear();
+   898	
+   899	  command_channel_.clear();
+   900	  data_channel_.clear();
+   901	
+   902	  comm_port_.reset(nullptr);
+   903	
+   904	  is_stop_detection_.store(true);
+   905	
+   906	  {
+   907	    std::lock_guard<std::mutex> lock(lidars_dev_type_mutex_);
+   908	    lidars_dev_type_.clear();
+   909	  }
+   910	
+   911	  is_view_ = false;
+   912	  detection_host_ip_ = "";
+   913	  
+   914	  {
+   915	    std::lock_guard<std::mutex> lock(view_device_mutex_);
+   916	    view_devices_.clear();
+   917	  }
+   918	
+   919	  {
+   920	    std::lock_guard<std::mutex> lock(view_lidars_info_mutex_);
+   921	    view_lidars_info_.clear();
+   922	  }
+   923	}
+   924	
+   925	DeviceManager::~DeviceManager() {
+   926	  Destory();
+   927	}
+   928	
+   929	} // namespace lidar
+   930	} // namespace livox
+
+===== 2. DeviceManager::Init =====
+59-      is_view_(false),
+60-      detection_host_ip_(""),
+61-      enable_save_log_(false) {
+62-}
+63-
+64-DeviceManager& DeviceManager::GetInstance() {
+65-  static DeviceManager device_manager;
+66-  return device_manager;
+67-}
+68-
+69:bool DeviceManager::Init(const std::string& host_ip, const LivoxLidarLoggerCfgInfo* log_cfg_info) {
+70-  is_view_ = true;
+71-  detection_host_ip_ = host_ip;
+72-  comm_port_.reset(new CommPort());
+73-
+74-  std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr(new LivoxLidarLoggerCfg());
+75-  if (log_cfg_info != nullptr) {
+76-    lidar_logger_cfg_ptr->lidar_log_enable = log_cfg_info->lidar_log_enable;
+77-    lidar_logger_cfg_ptr->lidar_log_cache_size = log_cfg_info->lidar_log_cache_size;
+78-    lidar_logger_cfg_ptr->lidar_log_path = log_cfg_info->lidar_log_path;
+79-    
+80-    if(!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {
+81-      LOG_ERROR("Set the debug point cloud file storage path failed.");
+82-      return false;
+83-    }
+84-  }
+85-
+86-  if (!LoggerManager::GetInstance().Init(lidar_logger_cfg_ptr)) {
+87-    LOG_ERROR("Logger manager init failed.");
+88-    return false;
+89-  }
+90-
+91-  if (!GeneralCommandHandler::GetInstance().Init(host_ip ,is_view_, this)) {
+92-    LOG_ERROR("General command handle init failed.");
+93-    return false;
+94-  }
+95-
+96-  if (!DataHandler::GetInstance().Init()) {
+97-    LOG_ERROR("Data handle init failed.");
+98-    return false;
+99-  }
+100-
+101-  if (!CreateIOThread()) {
+102-    LOG_ERROR("Create IO thread failed.");
+103-    return false;
+104-  }
+105-
+106-  if (!CreateDetectionChannel()) {
+107-    LOG_ERROR("Create detection channel failed.");
+108-    return false;
+109-  }
+110-
+111-  detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+112-  is_stop_detection_.store(false);
+113-  return true;
+114-}
+115-
+116:bool DeviceManager::Init(std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg_ptr,
+117-                         std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr,
+118-                         std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr,
+119-                         std::shared_ptr<LivoxLidarSdkFrameworkCfg>& sdk_framework_cfg_ptr) {
+120-  is_view_ = false;
+121-  lidars_cfg_ptr_ = lidars_cfg_ptr;
+122-  custom_lidars_cfg_ptr_ = custom_lidars_cfg_ptr;
+123-  lidar_logger_cfg_ptr_ = lidar_logger_cfg_ptr;
+124-  sdk_framework_cfg_ptr_ = sdk_framework_cfg_ptr;
+125-
+126-  if (lidars_cfg_ptr_ && !(lidars_cfg_ptr_->empty())) {
+127-    detection_host_ip_ = lidars_cfg_ptr_->at(0).host_net_info.host_ip;
+128-  } else if (custom_lidars_cfg_ptr && !(custom_lidars_cfg_ptr->empty())) {
+129-    detection_host_ip_ = custom_lidars_cfg_ptr->at(0).host_net_info.host_ip;
+130-  } else {
+131-    LOG_ERROR("Device manager init failed, can not find cmd host ip.");
+132-    return false;
+133-  }
+134-  comm_port_.reset(new CommPort());
+135-  
+136-  if (!lidar_logger_cfg_ptr) {
+137-    LOG_ERROR("lidar_logger_cfg_ptr is nullptr.");
+138-    return false;
+139-  }
+140-
+141-  if (!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {
+142-    LOG_ERROR("Set the debug point cloud file storage path failed.");
+143-    return false;
+144-  }
+145-
+146-  if (!LoggerManager::GetInstance().Init(lidar_logger_cfg_ptr)) {
+147-    LOG_ERROR("Logger manager init failed.");
+148-    return false;
+149-  }
+150-
+151-  if (!GeneralCommandHandler::GetInstance().Init(custom_lidars_cfg_ptr, this)) {
+152-    LOG_ERROR("General command handle init failed.");
+153-    return false;
+154-  }
+155-
+156-  if (!DataHandler::GetInstance().Init()) {
+157-    LOG_ERROR("Data handle init failed.");
+158-    return false;
+159-  }
+160-
+161-  GetLidarConfigMap();
+162-
+163-  if (!CreateIOThread()) {
+164-    LOG_ERROR("Create IO thread failed.");
+165-    return false;
+166-  }
+167-
+168-  if (!CreateChannel()) {
+169-    LOG_ERROR("Create channel failed.");
+170-    return false;
+171-  }
+172-
+173-  if (!(lidars_cfg_ptr_->empty()) || !(custom_lidars_cfg_ptr->empty())) {
+174-    detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+175-    is_stop_detection_.store(false);
+176-  }
+177-
+178-  LOG_INFO("Init livox lidars succ.");
+179-  return true;
+180-}
+181-
+182-void DeviceManager::GetLidarConfigMap() {
+183-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+184-    const LivoxLidarCfg& lidar_cfg = *it;
+185-    type_lidars_cfg_map_[lidar_cfg.device_type] = lidar_cfg;
+186-  }
+187-
+188-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+189-    const LivoxLidarCfg& lidar_cfg = *it;
+190-    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());
+191-    custom_lidars_cfg_map_[lidar_ip] = lidar_cfg;
+192-  }
+193-}
+194-
+195-bool DeviceManager::CreateIOThread() {
+196-  if (!CreateDetectionIOThread()) {
+197-    LOG_ERROR("Device manager init failed, create detection io thread failed.");
+198-    return false;
+199-  }
+200-
+201-  if (!CreateCommandIOThread()) {
+202-    LOG_ERROR("Device manager init failed, create comman io thread failed.");
+203-    return false;
+204-  }
+205-  
+206-  if (!CreateDataIOThread()) {
+207-    LOG_ERROR("Device manager init failed, create data io thread failed.");
+208-    return false;
+209-  }
+210-  return true;
+211-}
+212-
+213-bool DeviceManager::CreateDetectionIOThread() {
+214-  detection_io_thread_ = std::make_shared<IOThread>();
+215-  if (detection_io_thread_ == nullptr || !(detection_io_thread_->Init(true, false))) {
+216-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");
+217-    return false;
+218-  }
+219-  return detection_io_thread_->Start();
+220-}
+221-
+222-bool DeviceManager::CreateCommandIOThread() {
+223-  cmd_io_thread_ = std::make_shared<IOThread>();
+224-  if (cmd_io_thread_ == nullptr || !(cmd_io_thread_->Init(true, false))) {
+225-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");
+226-    return false;
+227-  }
+228-  return cmd_io_thread_->Start();
+229-}
+230-
+231-bool DeviceManager::CreateDataIOThread() {
+232-  data_io_thread_ = std::make_shared<IOThread>();
+233-  if (data_io_thread_ == nullptr || !(data_io_thread_->Init(true, false))) {
+234-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");
+235-    return false;
+236-  }
+237-  return data_io_thread_->Start();
+238-}
+239-
+240-bool DeviceManager::CreateChannel() {
+241-  if (!CreateDetectionChannel()) {
+242-    LOG_ERROR("Create detection channel failed.");
+243-    return false;
+244-  }
+245-
+246-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+247-    const HostNetInfo& host_net_info = it->host_net_info;
+248-    if (!CreateDataChannel(host_net_info)) {
+249-      LOG_ERROR("Create data channel failed.");
+250-      return false;
+251-    }
+252-
+253-    if (!CreateCommandChannel(it->device_type, host_net_info)) {
+254-      LOG_ERROR("Create command channel failed.");
+255-      return false;
+256-    }
+257-  }
+258-  return true;
+259-}
+260-
+261-bool DeviceManager::CreateDetectionChannel() {
+262-#ifdef WIN32
+263-#else
+264-  detection_broadcast_socket_ = util::CreateSocket(kDetectionPort, true, true, true, "255.255.255.255", "");
+265-  if (detection_broadcast_socket_ < 0) {
+266-    LOG_ERROR("Create detection broadcast socket failed.");
+267-    return false;
+268-  }
+269-  detection_io_thread_->GetLoop().lock()->AddDelegate(detection_broadcast_socket_, this, nullptr);
+270-#endif
+271-
+272-  std::string key = detection_host_ip_ + ":" + std::to_string(kDetectionPort);
+273-  detection_socket_ = util::CreateSocket(kDetectionPort, true, true, true, detection_host_ip_, "");
+274-  if (detection_socket_ < 0) {
+275-    LOG_ERROR("Create detection socket failed.");
+276-    return false;
+277-  }
+278-  detection_io_thread_->GetLoop().lock()->AddDelegate(detection_socket_, this, nullptr);
+279-
+280-  channel_info_[key] = detection_socket_;
+281-  if (custom_command_channel_.find(key) == custom_command_channel_.end()) {
+282-    custom_command_channel_[key] = detection_socket_;
+283-  }
+284-
+285-  return true;
+286-}
+287-
+288-bool DeviceManager::CreateDataChannel(const HostNetInfo& host_net_info) {
+289-  if (!CreateDataSocketAndAddDelegate(host_net_info.host_ip, host_net_info.point_data_port, host_net_info.multicast_ip)) {
+290-    LOG_ERROR("Create socket and add delegate failed.");
+291-    return false;
+292-  }
+293-
+294-  if (!CreateDataSocketAndAddDelegate(host_net_info.host_ip, host_net_info.imu_data_port, host_net_info.multicast_ip)) {
+295-    LOG_ERROR("Create socket and add delegate failed.");
+296-    return false;
+
+===== 3. Detection thread functions =====
+99-  }
+100-
+101-  if (!CreateIOThread()) {
+102-    LOG_ERROR("Create IO thread failed.");
+103-    return false;
+104-  }
+105-
+106-  if (!CreateDetectionChannel()) {
+107-    LOG_ERROR("Create detection channel failed.");
+108-    return false;
+109-  }
+110-
+111:  detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+112-  is_stop_detection_.store(false);
+113-  return true;
+114-}
+115-
+116-bool DeviceManager::Init(std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg_ptr,
+117-                         std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr,
+118-                         std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr,
+119-                         std::shared_ptr<LivoxLidarSdkFrameworkCfg>& sdk_framework_cfg_ptr) {
+120-  is_view_ = false;
+121-  lidars_cfg_ptr_ = lidars_cfg_ptr;
+122-  custom_lidars_cfg_ptr_ = custom_lidars_cfg_ptr;
+123-  lidar_logger_cfg_ptr_ = lidar_logger_cfg_ptr;
+124-  sdk_framework_cfg_ptr_ = sdk_framework_cfg_ptr;
+125-
+126-  if (lidars_cfg_ptr_ && !(lidars_cfg_ptr_->empty())) {
+127-    detection_host_ip_ = lidars_cfg_ptr_->at(0).host_net_info.host_ip;
+128-  } else if (custom_lidars_cfg_ptr && !(custom_lidars_cfg_ptr->empty())) {
+129-    detection_host_ip_ = custom_lidars_cfg_ptr->at(0).host_net_info.host_ip;
+130-  } else {
+131-    LOG_ERROR("Device manager init failed, can not find cmd host ip.");
+132-    return false;
+133-  }
+134-  comm_port_.reset(new CommPort());
+135-  
+136-  if (!lidar_logger_cfg_ptr) {
+137-    LOG_ERROR("lidar_logger_cfg_ptr is nullptr.");
+138-    return false;
+139-  }
+140-
+141-  if (!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {
+142-    LOG_ERROR("Set the debug point cloud file storage path failed.");
+143-    return false;
+144-  }
+145-
+146-  if (!LoggerManager::GetInstance().Init(lidar_logger_cfg_ptr)) {
+147-    LOG_ERROR("Logger manager init failed.");
+148-    return false;
+149-  }
+150-
+151-  if (!GeneralCommandHandler::GetInstance().Init(custom_lidars_cfg_ptr, this)) {
+152-    LOG_ERROR("General command handle init failed.");
+153-    return false;
+154-  }
+155-
+156-  if (!DataHandler::GetInstance().Init()) {
+157-    LOG_ERROR("Data handle init failed.");
+158-    return false;
+159-  }
+160-
+161-  GetLidarConfigMap();
+162-
+163-  if (!CreateIOThread()) {
+164-    LOG_ERROR("Create IO thread failed.");
+165-    return false;
+166-  }
+167-
+168-  if (!CreateChannel()) {
+169-    LOG_ERROR("Create channel failed.");
+170-    return false;
+171-  }
+172-
+173-  if (!(lidars_cfg_ptr_->empty()) || !(custom_lidars_cfg_ptr->empty())) {
+174:    detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+175-    is_stop_detection_.store(false);
+176-  }
+177-
+178-  LOG_INFO("Init livox lidars succ.");
+179-  return true;
+180-}
+181-
+182-void DeviceManager::GetLidarConfigMap() {
+183-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+184-    const LivoxLidarCfg& lidar_cfg = *it;
+185-    type_lidars_cfg_map_[lidar_cfg.device_type] = lidar_cfg;
+186-  }
+187-
+188-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+189-    const LivoxLidarCfg& lidar_cfg = *it;
+190-    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());
+191-    custom_lidars_cfg_map_[lidar_ip] = lidar_cfg;
+192-  }
+193-}
+194-
+195-bool DeviceManager::CreateIOThread() {
+196-  if (!CreateDetectionIOThread()) {
+197-    LOG_ERROR("Device manager init failed, create detection io thread failed.");
+198-    return false;
+199-  }
+200-
+201-  if (!CreateCommandIOThread()) {
+202-    LOG_ERROR("Device manager init failed, create comman io thread failed.");
+203-    return false;
+204-  }
+205-  
+206-  if (!CreateDataIOThread()) {
+207-    LOG_ERROR("Device manager init failed, create data io thread failed.");
+208-    return false;
+209-  }
+210-  return true;
+211-}
+212-
+213-bool DeviceManager::CreateDetectionIOThread() {
+214-  detection_io_thread_ = std::make_shared<IOThread>();
+215-  if (detection_io_thread_ == nullptr || !(detection_io_thread_->Init(true, false))) {
+216-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");
+217-    return false;
+218-  }
+219-  return detection_io_thread_->Start();
+220-}
+221-
+222-bool DeviceManager::CreateCommandIOThread() {
+223-  cmd_io_thread_ = std::make_shared<IOThread>();
+224-  if (cmd_io_thread_ == nullptr || !(cmd_io_thread_->Init(true, false))) {
+225-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");
+226-    return false;
+227-  }
+228-  return cmd_io_thread_->Start();
+229-}
+230-
+231-bool DeviceManager::CreateDataIOThread() {
+232-  data_io_thread_ = std::make_shared<IOThread>();
+233-  if (data_io_thread_ == nullptr || !(data_io_thread_->Init(true, false))) {
+234-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");
+235-    return false;
+236-  }
+237-  return data_io_thread_->Start();
+238-}
+239-
+240-bool DeviceManager::CreateChannel() {
+241-  if (!CreateDetectionChannel()) {
+242-    LOG_ERROR("Create detection channel failed.");
+243-    return false;
+244-  }
+245-
+246-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+247-    const HostNetInfo& host_net_info = it->host_net_info;
+248-    if (!CreateDataChannel(host_net_info)) {
+249-      LOG_ERROR("Create data channel failed.");
+250-      return false;
+251-    }
+252-
+253-    if (!CreateCommandChannel(it->device_type, host_net_info)) {
+254-      LOG_ERROR("Create command channel failed.");
+255-      return false;
+256-    }
+257-  }
+258-  return true;
+259-}
+260-
+261-bool DeviceManager::CreateDetectionChannel() {
+262-#ifdef WIN32
+263-#else
+264-  detection_broadcast_socket_ = util::CreateSocket(kDetectionPort, true, true, true, "255.255.255.255", "");
+265-  if (detection_broadcast_socket_ < 0) {
+266-    LOG_ERROR("Create detection broadcast socket failed.");
+267-    return false;
+268-  }
+269-  detection_io_thread_->GetLoop().lock()->AddDelegate(detection_broadcast_socket_, this, nullptr);
+270-#endif
+271-
+272-  std::string key = detection_host_ip_ + ":" + std::to_string(kDetectionPort);
+273-  detection_socket_ = util::CreateSocket(kDetectionPort, true, true, true, detection_host_ip_, "");
+274-  if (detection_socket_ < 0) {
+--
+403-  if (sock < 0) {
+404-    LOG_ERROR("Add command channel faileld, can not create socket, the ip {} port {} ", host_ip.c_str(), port);
+405-    return false;
+406-  }
+407-  socket_vec_.push_back(sock);
+408-  channel_info_[key] = sock;  
+409-
+410-  data_channel_.insert(sock);
+411-  data_io_thread_->GetLoop().lock()->AddDelegate(sock, this, nullptr);
+412-  return true;
+413-}
+414-
+415:void DeviceManager::DetectionLidars() {
+416-  while (!is_stop_detection_) {
+417:    Detection();
+418-    std::this_thread::sleep_for(std::chrono::seconds(1));
+419-  }
+420-}
+421-
+422:void DeviceManager::Detection() {
+423-  uint8_t req_buff[kMaxCommandBufferSize] = {0};
+424-
+425-  CommPacket packet;
+426-  packet.protocol = kLidarSdk;
+427-  packet.version = kSdkVer;
+428-  packet.seq_num = GenerateSeq::GetSeq();
+429-  packet.cmd_id = kCommandIDLidarSearch;
+430-  packet.cmd_type = kCommandTypeCmd;
+431-  packet.sender_type = kHostSend;
+432-  packet.data = req_buff;
+433-  packet.data_len = 0;
+434-
+435-  std::vector<uint8_t> buf(kMaxCommandBufferSize + 1);
+436-  int size = 0;
+437-  comm_port_->Pack(buf.data(), kMaxCommandBufferSize, (uint32_t *)&size, packet);
+438-
+439-  struct sockaddr_in servaddr;
+440-  servaddr.sin_family = AF_INET;
+441-  servaddr.sin_addr.s_addr = inet_addr("255.255.255.255");
+442-  servaddr.sin_port = htons(kDetectionPort);
+443-
+444-  int byte_send = sendto(detection_socket_, (const char*)buf.data(), size, 0,
+445-      (const struct sockaddr *) &servaddr, sizeof(servaddr));
+446-  if (byte_send < 0) {
+447-    LOG_INFO("Detection lidars failed, Send to lidar failed.");
+448-  }
+449-}
+450-
+451-void DeviceManager::OnData(socket_t sock, void *client_data) {
+452-  struct sockaddr addr;
+453-  int addrlen = sizeof(addr);
+454-
+455-  std::unique_ptr<char[]> buf = nullptr;
+456-  if (buf.get() == NULL) {
+457-    buf.reset(new char[kMaxBufferSize]);
+458-  }
+459-
+460-  int size = util::RecvFrom(sock, reinterpret_cast<char *>(buf.get()), kMaxBufferSize, 0, &addr, &addrlen);
+461-  if (size <= 0) {
+462-    return;
+463-  }
+464-
+465-  uint32_t handle = ((struct sockaddr_in *)&addr)->sin_addr.s_addr;
+466-  uint16_t port = ntohs(((struct sockaddr_in *)&addr)->sin_port);
+467-
+468-  struct in_addr tmp_addr;
+469-  tmp_addr.s_addr = handle;
+470-  std::string lidar_ip = inet_ntoa(tmp_addr);
+471-
+472-  if (lidar_ip == detection_host_ip_) {
+473-    return;
+474-  }
+475-
+476-  if (port == kMid360LidarDebugPointCloudPort || port == kHAPDebugPointCloudPort) {
+477-    DebugPointCloudManager::GetInstance().Handler(handle, port, (uint8_t*)(buf.get()), size);
+478-  }
+479-
+480-  if (port == kHAPLogPort || port == kPaLidarLogPort || port == kMid360LidarLogPort) {
+481-    LoggerManager::GetInstance().Handler(handle, port, (uint8_t*)(buf.get()), size);
+482-  }
+483-
+484-  if (is_view_) {
+485-    std::shared_ptr<ViewLidarIpInfo> view_lidar_info_ptr = nullptr;
+486-    {
+487-      std::lock_guard<std::mutex> lock(view_lidars_info_mutex_);
+488-      if (view_lidars_info_.find(handle) != view_lidars_info_.end()) {
+489-        view_lidar_info_ptr = view_lidars_info_[handle];
+490-      }
+491-    }
+492-
+493-    if (view_lidar_info_ptr != nullptr) {
+494-      if (port == view_lidar_info_ptr->lidar_point_port || port == view_lidar_info_ptr->lidar_imu_data_port) {
+495-        DataHandler::GetInstance().Handle(view_lidar_info_ptr->dev_type, handle, (uint8_t*)(buf.get()), size);
+496-      } else {
+497-        GeneralCommandHandler::GetInstance().Handler(view_lidar_info_ptr->dev_type, handle, port, (uint8_t*)(buf.get()), size);
+498-      }
+499-    } else {
+500-      GeneralCommandHandler::GetInstance().Handler(handle, port, (uint8_t*)(buf.get()), size);
+501-    }
+502-    return;
+503-  }
+504-
+505-  if (custom_lidars_cfg_map_.find(handle) != custom_lidars_cfg_map_.end()) {
+506-    const LivoxLidarCfg& lidar_cfg = custom_lidars_cfg_map_[handle];
+507-    if (port == lidar_cfg.lidar_net_info.imu_data_port || port == lidar_cfg.lidar_net_info.point_data_port) {
+508-      DataHandler::GetInstance().Handle(lidar_cfg.device_type, handle, (uint8_t*)(buf.get()), size);
+509-      return;
+510-    }
+511-    if (port == kDetectionPort || port == lidar_cfg.lidar_net_info.cmd_data_port || port == lidar_cfg.lidar_net_info.push_msg_port ||
+512-        port == lidar_cfg.lidar_net_info.log_data_port || port == kPaLidarFaultPort) {
+513-      GeneralCommandHandler::GetInstance().Handler(lidar_cfg.device_type, handle, port, (uint8_t*)(buf.get()), size);
+514-      return;
+515-    }
+516-    return;
+517-  }
+518-
+519-  // parse the device type info from config_ptr and add to custom_lidars_cfg_map_
+520-  if (port != kDetectionPort) {
+521-    return;
+522-  }
+
+===== 4. Detection thread creation and stop =====
+sdk_core/device_manager.cpp-37-#include "command_handler/command_impl.h"
+sdk_core/device_manager.cpp-38-#include "command_handler/general_command_handler.h"
+sdk_core/device_manager.cpp-39-#include "data_handler/data_handler.h"
+sdk_core/device_manager.cpp-40-#include "logger_handler/logger_manager.h"
+sdk_core/device_manager.cpp-41-#include "debug_point_cloud_handler/debug_point_cloud_manager.h"
+sdk_core/device_manager.cpp-42-
+sdk_core/device_manager.cpp-43-namespace livox {
+sdk_core/device_manager.cpp-44-namespace lidar {
+sdk_core/device_manager.cpp-45-
+sdk_core/device_manager.cpp-46-DeviceManager::DeviceManager()
+sdk_core/device_manager.cpp-47-    : sdk_framework_cfg_ptr_(nullptr),
+sdk_core/device_manager.cpp-48-      lidars_cfg_ptr_(nullptr),
+sdk_core/device_manager.cpp-49-      custom_lidars_cfg_ptr_(nullptr),
+sdk_core/device_manager.cpp-50-      lidar_logger_cfg_ptr_(nullptr),
+sdk_core/device_manager.cpp-51-      detection_socket_(0),
+sdk_core/device_manager.cpp-52-      detection_broadcast_socket_(0),
+sdk_core/device_manager.cpp-53-      cmd_io_thread_(nullptr),
+sdk_core/device_manager.cpp-54-      data_io_thread_(nullptr),
+sdk_core/device_manager.cpp-55-      detection_io_thread_(nullptr),
+sdk_core/device_manager.cpp-56-      comm_port_(nullptr),
+sdk_core/device_manager.cpp:57:      is_stop_detection_(false),
+sdk_core/device_manager.cpp:58:      detection_thread_(nullptr),
+sdk_core/device_manager.cpp-59-      is_view_(false),
+sdk_core/device_manager.cpp-60-      detection_host_ip_(""),
+sdk_core/device_manager.cpp-61-      enable_save_log_(false) {
+sdk_core/device_manager.cpp-62-}
+sdk_core/device_manager.cpp-63-
+sdk_core/device_manager.cpp-64-DeviceManager& DeviceManager::GetInstance() {
+sdk_core/device_manager.cpp-65-  static DeviceManager device_manager;
+sdk_core/device_manager.cpp-66-  return device_manager;
+sdk_core/device_manager.cpp-67-}
+sdk_core/device_manager.cpp-68-
+sdk_core/device_manager.cpp-69-bool DeviceManager::Init(const std::string& host_ip, const LivoxLidarLoggerCfgInfo* log_cfg_info) {
+sdk_core/device_manager.cpp-70-  is_view_ = true;
+sdk_core/device_manager.cpp-71-  detection_host_ip_ = host_ip;
+sdk_core/device_manager.cpp-72-  comm_port_.reset(new CommPort());
+sdk_core/device_manager.cpp-73-
+sdk_core/device_manager.cpp-74-  std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr(new LivoxLidarLoggerCfg());
+sdk_core/device_manager.cpp-75-  if (log_cfg_info != nullptr) {
+sdk_core/device_manager.cpp-76-    lidar_logger_cfg_ptr->lidar_log_enable = log_cfg_info->lidar_log_enable;
+sdk_core/device_manager.cpp-77-    lidar_logger_cfg_ptr->lidar_log_cache_size = log_cfg_info->lidar_log_cache_size;
+sdk_core/device_manager.cpp-78-    lidar_logger_cfg_ptr->lidar_log_path = log_cfg_info->lidar_log_path;
+sdk_core/device_manager.cpp-79-    
+sdk_core/device_manager.cpp-80-    if(!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {
+sdk_core/device_manager.cpp-81-      LOG_ERROR("Set the debug point cloud file storage path failed.");
+sdk_core/device_manager.cpp-82-      return false;
+sdk_core/device_manager.cpp-83-    }
+sdk_core/device_manager.cpp-84-  }
+sdk_core/device_manager.cpp-85-
+sdk_core/device_manager.cpp-86-  if (!LoggerManager::GetInstance().Init(lidar_logger_cfg_ptr)) {
+sdk_core/device_manager.cpp-87-    LOG_ERROR("Logger manager init failed.");
+sdk_core/device_manager.cpp-88-    return false;
+--
+sdk_core/device_manager.cpp-91-  if (!GeneralCommandHandler::GetInstance().Init(host_ip ,is_view_, this)) {
+sdk_core/device_manager.cpp-92-    LOG_ERROR("General command handle init failed.");
+sdk_core/device_manager.cpp-93-    return false;
+sdk_core/device_manager.cpp-94-  }
+sdk_core/device_manager.cpp-95-
+sdk_core/device_manager.cpp-96-  if (!DataHandler::GetInstance().Init()) {
+sdk_core/device_manager.cpp-97-    LOG_ERROR("Data handle init failed.");
+sdk_core/device_manager.cpp-98-    return false;
+sdk_core/device_manager.cpp-99-  }
+sdk_core/device_manager.cpp-100-
+sdk_core/device_manager.cpp-101-  if (!CreateIOThread()) {
+sdk_core/device_manager.cpp-102-    LOG_ERROR("Create IO thread failed.");
+sdk_core/device_manager.cpp-103-    return false;
+sdk_core/device_manager.cpp-104-  }
+sdk_core/device_manager.cpp-105-
+sdk_core/device_manager.cpp-106-  if (!CreateDetectionChannel()) {
+sdk_core/device_manager.cpp-107-    LOG_ERROR("Create detection channel failed.");
+sdk_core/device_manager.cpp-108-    return false;
+sdk_core/device_manager.cpp-109-  }
+sdk_core/device_manager.cpp-110-
+sdk_core/device_manager.cpp:111:  detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+sdk_core/device_manager.cpp:112:  is_stop_detection_.store(false);
+sdk_core/device_manager.cpp-113-  return true;
+sdk_core/device_manager.cpp-114-}
+sdk_core/device_manager.cpp-115-
+sdk_core/device_manager.cpp-116-bool DeviceManager::Init(std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg_ptr,
+sdk_core/device_manager.cpp-117-                         std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr,
+sdk_core/device_manager.cpp-118-                         std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr,
+sdk_core/device_manager.cpp-119-                         std::shared_ptr<LivoxLidarSdkFrameworkCfg>& sdk_framework_cfg_ptr) {
+sdk_core/device_manager.cpp-120-  is_view_ = false;
+sdk_core/device_manager.cpp-121-  lidars_cfg_ptr_ = lidars_cfg_ptr;
+sdk_core/device_manager.cpp-122-  custom_lidars_cfg_ptr_ = custom_lidars_cfg_ptr;
+sdk_core/device_manager.cpp-123-  lidar_logger_cfg_ptr_ = lidar_logger_cfg_ptr;
+sdk_core/device_manager.cpp-124-  sdk_framework_cfg_ptr_ = sdk_framework_cfg_ptr;
+sdk_core/device_manager.cpp-125-
+sdk_core/device_manager.cpp-126-  if (lidars_cfg_ptr_ && !(lidars_cfg_ptr_->empty())) {
+sdk_core/device_manager.cpp-127-    detection_host_ip_ = lidars_cfg_ptr_->at(0).host_net_info.host_ip;
+sdk_core/device_manager.cpp-128-  } else if (custom_lidars_cfg_ptr && !(custom_lidars_cfg_ptr->empty())) {
+sdk_core/device_manager.cpp-129-    detection_host_ip_ = custom_lidars_cfg_ptr->at(0).host_net_info.host_ip;
+sdk_core/device_manager.cpp-130-  } else {
+sdk_core/device_manager.cpp-131-    LOG_ERROR("Device manager init failed, can not find cmd host ip.");
+sdk_core/device_manager.cpp-132-    return false;
+sdk_core/device_manager.cpp-133-  }
+sdk_core/device_manager.cpp-134-  comm_port_.reset(new CommPort());
+sdk_core/device_manager.cpp-135-  
+sdk_core/device_manager.cpp-136-  if (!lidar_logger_cfg_ptr) {
+sdk_core/device_manager.cpp-137-    LOG_ERROR("lidar_logger_cfg_ptr is nullptr.");
+sdk_core/device_manager.cpp-138-    return false;
+sdk_core/device_manager.cpp-139-  }
+sdk_core/device_manager.cpp-140-
+sdk_core/device_manager.cpp-141-  if (!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {
+sdk_core/device_manager.cpp-142-    LOG_ERROR("Set the debug point cloud file storage path failed.");
+--
+sdk_core/device_manager.cpp-154-  }
+sdk_core/device_manager.cpp-155-
+sdk_core/device_manager.cpp-156-  if (!DataHandler::GetInstance().Init()) {
+sdk_core/device_manager.cpp-157-    LOG_ERROR("Data handle init failed.");
+sdk_core/device_manager.cpp-158-    return false;
+sdk_core/device_manager.cpp-159-  }
+sdk_core/device_manager.cpp-160-
+sdk_core/device_manager.cpp-161-  GetLidarConfigMap();
+sdk_core/device_manager.cpp-162-
+sdk_core/device_manager.cpp-163-  if (!CreateIOThread()) {
+sdk_core/device_manager.cpp-164-    LOG_ERROR("Create IO thread failed.");
+sdk_core/device_manager.cpp-165-    return false;
+sdk_core/device_manager.cpp-166-  }
+sdk_core/device_manager.cpp-167-
+sdk_core/device_manager.cpp-168-  if (!CreateChannel()) {
+sdk_core/device_manager.cpp-169-    LOG_ERROR("Create channel failed.");
+sdk_core/device_manager.cpp-170-    return false;
+sdk_core/device_manager.cpp-171-  }
+sdk_core/device_manager.cpp-172-
+sdk_core/device_manager.cpp-173-  if (!(lidars_cfg_ptr_->empty()) || !(custom_lidars_cfg_ptr->empty())) {
+sdk_core/device_manager.cpp:174:    detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+sdk_core/device_manager.cpp:175:    is_stop_detection_.store(false);
+sdk_core/device_manager.cpp-176-  }
+sdk_core/device_manager.cpp-177-
+sdk_core/device_manager.cpp-178-  LOG_INFO("Init livox lidars succ.");
+sdk_core/device_manager.cpp-179-  return true;
+sdk_core/device_manager.cpp-180-}
+sdk_core/device_manager.cpp-181-
+sdk_core/device_manager.cpp-182-void DeviceManager::GetLidarConfigMap() {
+sdk_core/device_manager.cpp-183-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+sdk_core/device_manager.cpp-184-    const LivoxLidarCfg& lidar_cfg = *it;
+sdk_core/device_manager.cpp-185-    type_lidars_cfg_map_[lidar_cfg.device_type] = lidar_cfg;
+sdk_core/device_manager.cpp-186-  }
+sdk_core/device_manager.cpp-187-
+sdk_core/device_manager.cpp-188-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+sdk_core/device_manager.cpp-189-    const LivoxLidarCfg& lidar_cfg = *it;
+sdk_core/device_manager.cpp-190-    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());
+sdk_core/device_manager.cpp-191-    custom_lidars_cfg_map_[lidar_ip] = lidar_cfg;
+sdk_core/device_manager.cpp-192-  }
+sdk_core/device_manager.cpp-193-}
+sdk_core/device_manager.cpp-194-
+sdk_core/device_manager.cpp-195-bool DeviceManager::CreateIOThread() {
+sdk_core/device_manager.cpp-196-  if (!CreateDetectionIOThread()) {
+sdk_core/device_manager.cpp-197-    LOG_ERROR("Device manager init failed, create detection io thread failed.");
+sdk_core/device_manager.cpp-198-    return false;
+sdk_core/device_manager.cpp-199-  }
+sdk_core/device_manager.cpp-200-
+sdk_core/device_manager.cpp-201-  if (!CreateCommandIOThread()) {
+sdk_core/device_manager.cpp-202-    LOG_ERROR("Device manager init failed, create comman io thread failed.");
+sdk_core/device_manager.cpp-203-    return false;
+sdk_core/device_manager.cpp-204-  }
+sdk_core/device_manager.cpp-205-  
+--
+sdk_core/device_manager.cpp-396-
+sdk_core/device_manager.cpp-397-  socket_t sock = -1;
+sdk_core/device_manager.cpp-398-  if (host_ip == "local") {
+sdk_core/device_manager.cpp-399-    sock = util::CreateSocket(port, true, true, false, "", multicast_ip);
+sdk_core/device_manager.cpp-400-  } else {
+sdk_core/device_manager.cpp-401-    sock = util::CreateSocket(port, true, true, false, host_ip, multicast_ip);
+sdk_core/device_manager.cpp-402-  }
+sdk_core/device_manager.cpp-403-  if (sock < 0) {
+sdk_core/device_manager.cpp-404-    LOG_ERROR("Add command channel faileld, can not create socket, the ip {} port {} ", host_ip.c_str(), port);
+sdk_core/device_manager.cpp-405-    return false;
+sdk_core/device_manager.cpp-406-  }
+sdk_core/device_manager.cpp-407-  socket_vec_.push_back(sock);
+sdk_core/device_manager.cpp-408-  channel_info_[key] = sock;  
+sdk_core/device_manager.cpp-409-
+sdk_core/device_manager.cpp-410-  data_channel_.insert(sock);
+sdk_core/device_manager.cpp-411-  data_io_thread_->GetLoop().lock()->AddDelegate(sock, this, nullptr);
+sdk_core/device_manager.cpp-412-  return true;
+sdk_core/device_manager.cpp-413-}
+sdk_core/device_manager.cpp-414-
+sdk_core/device_manager.cpp-415-void DeviceManager::DetectionLidars() {
+sdk_core/device_manager.cpp:416:  while (!is_stop_detection_) {
+sdk_core/device_manager.cpp-417-    Detection();
+sdk_core/device_manager.cpp-418-    std::this_thread::sleep_for(std::chrono::seconds(1));
+sdk_core/device_manager.cpp-419-  }
+sdk_core/device_manager.cpp-420-}
+sdk_core/device_manager.cpp-421-
+sdk_core/device_manager.cpp-422-void DeviceManager::Detection() {
+sdk_core/device_manager.cpp-423-  uint8_t req_buff[kMaxCommandBufferSize] = {0};
+sdk_core/device_manager.cpp-424-
+sdk_core/device_manager.cpp-425-  CommPacket packet;
+sdk_core/device_manager.cpp-426-  packet.protocol = kLidarSdk;
+sdk_core/device_manager.cpp-427-  packet.version = kSdkVer;
+sdk_core/device_manager.cpp-428-  packet.seq_num = GenerateSeq::GetSeq();
+sdk_core/device_manager.cpp-429-  packet.cmd_id = kCommandIDLidarSearch;
+sdk_core/device_manager.cpp-430-  packet.cmd_type = kCommandTypeCmd;
+sdk_core/device_manager.cpp-431-  packet.sender_type = kHostSend;
+sdk_core/device_manager.cpp-432-  packet.data = req_buff;
+sdk_core/device_manager.cpp-433-  packet.data_len = 0;
+sdk_core/device_manager.cpp-434-
+sdk_core/device_manager.cpp-435-  std::vector<uint8_t> buf(kMaxCommandBufferSize + 1);
+sdk_core/device_manager.cpp-436-  int size = 0;
+sdk_core/device_manager.cpp-437-  comm_port_->Pack(buf.data(), kMaxCommandBufferSize, (uint32_t *)&size, packet);
+sdk_core/device_manager.cpp-438-
+sdk_core/device_manager.cpp-439-  struct sockaddr_in servaddr;
+sdk_core/device_manager.cpp-440-  servaddr.sin_family = AF_INET;
+sdk_core/device_manager.cpp-441-  servaddr.sin_addr.s_addr = inet_addr("255.255.255.255");
+sdk_core/device_manager.cpp-442-  servaddr.sin_port = htons(kDetectionPort);
+sdk_core/device_manager.cpp-443-
+sdk_core/device_manager.cpp-444-  int byte_send = sendto(detection_socket_, (const char*)buf.data(), size, 0,
+sdk_core/device_manager.cpp-445-      (const struct sockaddr *) &servaddr, sizeof(servaddr));
+sdk_core/device_manager.cpp-446-  if (byte_send < 0) {
+--
+sdk_core/device_manager.cpp-854-  
+sdk_core/device_manager.cpp-855-  for (auto it = data_channel_.begin(); it != data_channel_.end(); ++it) {
+sdk_core/device_manager.cpp-856-    socket_t sock = *it;
+sdk_core/device_manager.cpp-857-    if (sock > 0) {
+sdk_core/device_manager.cpp-858-      data_io_thread_->GetLoop().lock()->RemoveDelegate(sock, this);
+sdk_core/device_manager.cpp-859-    }
+sdk_core/device_manager.cpp-860-  }
+sdk_core/device_manager.cpp-861-
+sdk_core/device_manager.cpp-862-  for (socket_t& sock : socket_vec_) {
+sdk_core/device_manager.cpp-863-    util::CloseSock(sock);
+sdk_core/device_manager.cpp-864-    sock = -1;
+sdk_core/device_manager.cpp-865-  }
+sdk_core/device_manager.cpp-866-  socket_vec_.clear();
+sdk_core/device_manager.cpp-867-
+sdk_core/device_manager.cpp-868-  for (socket_t & sock : vec_broadcast_socket_) {
+sdk_core/device_manager.cpp-869-    util::CloseSock(sock);
+sdk_core/device_manager.cpp-870-    sock = -1;
+sdk_core/device_manager.cpp-871-  }
+sdk_core/device_manager.cpp-872-  vec_broadcast_socket_.clear();
+sdk_core/device_manager.cpp-873-
+sdk_core/device_manager.cpp:874:  if (detection_thread_) {
+sdk_core/device_manager.cpp:875:    is_stop_detection_.store(true);
+sdk_core/device_manager.cpp:876:    detection_thread_->join();
+sdk_core/device_manager.cpp:877:    detection_thread_ = nullptr;
+sdk_core/device_manager.cpp-878-
+sdk_core/device_manager.cpp-879-    if (detection_socket_ > 0) {
+sdk_core/device_manager.cpp-880-      util::CloseSock(detection_socket_);
+sdk_core/device_manager.cpp-881-      detection_socket_ = -1;
+sdk_core/device_manager.cpp-882-    }
+sdk_core/device_manager.cpp-883-
+sdk_core/device_manager.cpp-884-    if (detection_broadcast_socket_ > 0) {
+sdk_core/device_manager.cpp-885-      util::CloseSock(detection_broadcast_socket_);
+sdk_core/device_manager.cpp-886-      detection_broadcast_socket_ = -1;
+sdk_core/device_manager.cpp-887-    }
+sdk_core/device_manager.cpp-888-  }
+sdk_core/device_manager.cpp-889-
+sdk_core/device_manager.cpp-890-  lidars_cfg_ptr_ = nullptr;
+sdk_core/device_manager.cpp-891-  custom_lidars_cfg_ptr_ = nullptr;
+sdk_core/device_manager.cpp-892-
+sdk_core/device_manager.cpp-893-  type_lidars_cfg_map_.clear();
+sdk_core/device_manager.cpp-894-  custom_lidars_cfg_map_.clear();
+sdk_core/device_manager.cpp-895-
+sdk_core/device_manager.cpp-896-  channel_info_.clear();
+sdk_core/device_manager.cpp-897-  custom_command_channel_.clear();
+sdk_core/device_manager.cpp-898-
+sdk_core/device_manager.cpp-899-  command_channel_.clear();
+sdk_core/device_manager.cpp-900-  data_channel_.clear();
+sdk_core/device_manager.cpp-901-
+sdk_core/device_manager.cpp-902-  comm_port_.reset(nullptr);
+sdk_core/device_manager.cpp-903-
+sdk_core/device_manager.cpp:904:  is_stop_detection_.store(true);
+sdk_core/device_manager.cpp-905-
+sdk_core/device_manager.cpp-906-  {
+sdk_core/device_manager.cpp-907-    std::lock_guard<std::mutex> lock(lidars_dev_type_mutex_);
+sdk_core/device_manager.cpp-908-    lidars_dev_type_.clear();
+sdk_core/device_manager.cpp-909-  }
+sdk_core/device_manager.cpp-910-
+sdk_core/device_manager.cpp-911-  is_view_ = false;
+sdk_core/device_manager.cpp-912-  detection_host_ip_ = "";
+sdk_core/device_manager.cpp-913-  
+sdk_core/device_manager.cpp-914-  {
+sdk_core/device_manager.cpp-915-    std::lock_guard<std::mutex> lock(view_device_mutex_);
+sdk_core/device_manager.cpp-916-    view_devices_.clear();
+sdk_core/device_manager.cpp-917-  }
+sdk_core/device_manager.cpp-918-
+sdk_core/device_manager.cpp-919-  {
+sdk_core/device_manager.cpp-920-    std::lock_guard<std::mutex> lock(view_lidars_info_mutex_);
+sdk_core/device_manager.cpp-921-    view_lidars_info_.clear();
+sdk_core/device_manager.cpp-922-  }
+sdk_core/device_manager.cpp-923-}
+sdk_core/device_manager.cpp-924-
+sdk_core/device_manager.cpp-925-DeviceManager::~DeviceManager() {
+sdk_core/device_manager.cpp-926-  Destory();
+sdk_core/device_manager.cpp-927-}
+sdk_core/device_manager.cpp-928-
+sdk_core/device_manager.cpp-929-} // namespace lidar
+sdk_core/device_manager.cpp-930-} // namespace livox
+--
+sdk_core/device_manager.h-165-  //socket_t detection_socket2_;
+sdk_core/device_manager.h-166-
+sdk_core/device_manager.h-167-  std::vector<socket_t> socket_vec_;
+sdk_core/device_manager.h-168-  std::mutex mutex_cmd_channel_;
+sdk_core/device_manager.h-169-  std::mutex mutex_logger_cmd_channel_;
+sdk_core/device_manager.h-170-
+sdk_core/device_manager.h-171-
+sdk_core/device_manager.h-172-  std::map<std::string, socket_t> channel_info_;
+sdk_core/device_manager.h-173-  std::map<std::string, socket_t> custom_command_channel_;
+sdk_core/device_manager.h-174-
+sdk_core/device_manager.h-175-  std::set<socket_t> command_channel_;
+sdk_core/device_manager.h-176-  std::set<socket_t> data_channel_;
+sdk_core/device_manager.h-177-  std::vector<socket_t> vec_broadcast_socket_;
+sdk_core/device_manager.h-178-
+sdk_core/device_manager.h-179-  std::shared_ptr<IOThread> cmd_io_thread_;
+sdk_core/device_manager.h-180-  std::shared_ptr<IOThread> data_io_thread_;
+sdk_core/device_manager.h-181-  std::shared_ptr<IOThread> detection_io_thread_;
+sdk_core/device_manager.h-182-
+sdk_core/device_manager.h-183-  std::unique_ptr<CommPort> comm_port_;
+sdk_core/device_manager.h-184-
+sdk_core/device_manager.h:185:  std::atomic<bool> is_stop_detection_{false};
+sdk_core/device_manager.h:186:  std::shared_ptr<std::thread> detection_thread_;
+sdk_core/device_manager.h-187-
+sdk_core/device_manager.h-188-  std::mutex lidars_dev_type_mutex_;
+sdk_core/device_manager.h-189-  std::map<uint32_t, uint16_t> lidars_dev_type_;
+sdk_core/device_manager.h-190-
+sdk_core/device_manager.h-191-  bool is_view_;
+sdk_core/device_manager.h-192-  std::string detection_host_ip_;
+sdk_core/device_manager.h-193-  
+sdk_core/device_manager.h-194-  std::mutex view_device_mutex_;
+sdk_core/device_manager.h-195-  std::map<uint32_t, ViewDevice> view_devices_;
+sdk_core/device_manager.h-196-
+sdk_core/device_manager.h-197-  std::mutex view_lidars_info_mutex_;
+sdk_core/device_manager.h-198-  std::map<uint32_t, std::shared_ptr<ViewLidarIpInfo>> view_lidars_info_;
+sdk_core/device_manager.h-199-
+sdk_core/device_manager.h-200-  bool enable_save_log_;
+sdk_core/device_manager.h-201-};
+sdk_core/device_manager.h-202-
+sdk_core/device_manager.h-203-} // namespace lidar
+sdk_core/device_manager.h-204-} // namespace livox
+sdk_core/device_manager.h-205-
+sdk_core/device_manager.h-206-#endif // LIVOX_DEVICE_MANAGER_H_
+sdk_core/device_manager.h-207-
+
+===== 5. DeviceManager IOThread members =====
+147-  void Detection();
+148-
+149-  uint8_t GetDeviceType(const uint32_t handle);
+150-  void IsLidarData(const uint32_t handle, const uint16_t lidar_port, uint8_t& dev_type);
+151- private:
+152-  bool GetCmdChannel(const uint8_t dev_type, const uint32_t handle, socket_t& sock);
+153-  bool GetLoggerCmdChannel(const uint8_t dev_type, const uint32_t handle, socket_t& sock);
+154- private:
+155-  std::shared_ptr<std::vector<LivoxLidarCfg>> lidars_cfg_ptr_;
+156-  std::shared_ptr<std::vector<LivoxLidarCfg>> custom_lidars_cfg_ptr_;
+157-  std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr_;
+158-
+159-  std::map<uint8_t, LivoxLidarCfg> type_lidars_cfg_map_;
+160-  std::map<uint32_t, LivoxLidarCfg> custom_lidars_cfg_map_;
+161-
+162-  socket_t detection_socket_;
+163-  socket_t detection_broadcast_socket_;
+164-
+165-  //socket_t detection_socket2_;
+166-
+167:  std::vector<socket_t> socket_vec_;
+168-  std::mutex mutex_cmd_channel_;
+169-  std::mutex mutex_logger_cmd_channel_;
+170-
+171-
+172-  std::map<std::string, socket_t> channel_info_;
+173:  std::map<std::string, socket_t> custom_command_channel_;
+174-
+175:  std::set<socket_t> command_channel_;
+176:  std::set<socket_t> data_channel_;
+177-  std::vector<socket_t> vec_broadcast_socket_;
+178-
+179:  std::shared_ptr<IOThread> cmd_io_thread_;
+180:  std::shared_ptr<IOThread> data_io_thread_;
+181:  std::shared_ptr<IOThread> detection_io_thread_;
+182-
+183-  std::unique_ptr<CommPort> comm_port_;
+184-
+185-  std::atomic<bool> is_stop_detection_{false};
+186-  std::shared_ptr<std::thread> detection_thread_;
+187-
+188-  std::mutex lidars_dev_type_mutex_;
+189-  std::map<uint32_t, uint16_t> lidars_dev_type_;
+190-
+191-  bool is_view_;
+192-  std::string detection_host_ip_;
+193-  
+194-  std::mutex view_device_mutex_;
+195-  std::map<uint32_t, ViewDevice> view_devices_;
+196-
+197-  std::mutex view_lidars_info_mutex_;
+198-  std::map<uint32_t, std::shared_ptr<ViewLidarIpInfo>> view_lidars_info_;
+199-
+200-  bool enable_save_log_;
+201-};
+202-
+203-} // namespace lidar
+204-} // namespace livox
+205-
+206-#endif // LIVOX_DEVICE_MANAGER_H_
+207-
+
+===== 6. IOThread Stop and Join implementation =====
+     1	//
+     2	// The MIT License (MIT)
+     3	//
+     4	// Copyright (c) 2022 Livox. All rights reserved.
+     5	//
+     6	// Permission is hereby granted, free of charge, to any person obtaining a copy
+     7	// of this software and associated documentation files (the "Software"), to deal
+     8	// in the Software without restriction, including without limitation the rights
+     9	// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    10	// copies of the Software, and to permit persons to whom the Software is
+    11	// furnished to do so, subject to the following conditions:
+    12	//
+    13	// The above copyright notice and this permission notice shall be included in
+    14	// all copies or substantial portions of the Software.
+    15	//
+    16	// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    17	// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    18	// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    19	// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    22	// SOFTWARE.
+    23	//
+    24	
+    25	#include "io_thread.h"
+    26	#include "logging.h"
+    27	#include <utility>
+    28	
+    29	namespace livox {
+    30	namespace lidar {
+    31	
+    32	IOThread::~IOThread() {
+    33	  Stop();
+    34	}
+    35	
+    36	bool IOThread::Init(bool enable_timer, bool enable_wake) {
+    37	  if (loop_) {
+    38	    return false;
+    39	  }
+    40	
+    41	  std::shared_ptr<IOLoop> new_loop =
+    42	      std::make_shared<IOLoop>(enable_timer, enable_wake);
+    43	
+    44	  if (!new_loop->Init()) {
+    45	    LOG_ERROR("IO loop initialization failed.");
+    46	    return false;
+    47	  }
+    48	
+    49	  loop_ = std::move(new_loop);
+    50	  return true;
+    51	}
+    52	
+    53	void IOThread::ThreadFunc() {
+    54	  // Keep the loop alive until this worker has completely exited.
+    55	  std::shared_ptr<IOLoop> loop = loop_;
+    56	  if (!loop) {
+    57	    return;
+    58	  }
+    59	
+    60	  // Even after Stop is requested, continue while accepted tasks
+    61	  // remain queued. Stop closes the task submission gate first.
+    62	  while (!IsQuit() || !loop->IsShutdownAndDrained()) {
+    63	    loop->Loop();
+    64	  }
+    65	}
+    66	
+    67	bool IOThread::Start() {
+    68	  std::shared_ptr<IOLoop> loop = loop_;
+    69	
+    70	  if (!loop) {
+    71	    return false;
+    72	  }
+    73	
+    74	  if (!ThreadBase::Start()) {
+    75	    return false;
+    76	  }
+    77	
+    78	  if (!loop->StartAcceptingTasks()) {
+    79	    RequestStop();
+    80	    loop->BeginShutdown();
+    81	
+    82	    if (!Join()) {
+    83	      return false;
+    84	    }
+    85	
+    86	    return Uninit();
+    87	  }
+    88	
+    89	  return true;
+    90	}
+    91	
+    92	bool IOThread::Stop() {
+    93	  // RequestStop alone must not make ThreadFunc discard queued tasks.
+    94	  RequestStop();
+    95	
+    96	  std::shared_ptr<IOLoop> loop = loop_;
+    97	  if (loop) {
+    98	    loop->BeginShutdown();
+    99	  }
+   100	
+   101	  // Join is the callback/worker exit barrier.
+   102	  if (!Join()) {
+   103	    return false;
+   104	  }
+   105	
+   106	  // PollDestroy and WakeUpPipe destruction happen after Join.
+   107	
+   108	  return Uninit();
+   109	}
+   110	
+   111	bool IOThread::Uninit() {
+   112	  if (!loop_) {
+   113	    return true;
+   114	  }
+   115	
+   116	  if (!loop_->Uninit()) {
+   117	    return false;
+   118	  }
+   119	
+   120	  loop_.reset();
+   121	  return true;
+   122	}
+   123	
+   124	} // namespace lidar
+   125	}  // namespace livox
+     1	//
+     2	// The MIT License (MIT)
+     3	//
+     4	// Copyright (c) 2022 Livox. All rights reserved.
+     5	//
+     6	// Permission is hereby granted, free of charge, to any person obtaining a copy
+     7	// of this software and associated documentation files (the "Software"), to deal
+     8	// in the Software without restriction, including without limitation the rights
+     9	// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    10	// copies of the Software, and to permit persons to whom the Software is
+    11	// furnished to do so, subject to the following conditions:
+    12	//
+    13	// The above copyright notice and this permission notice shall be included in
+    14	// all copies or substantial portions of the Software.
+    15	//
+    16	// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    17	// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    18	// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    19	// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    22	// SOFTWARE.
+    23	//
+    24	
+    25	#include "thread_base.h"
+    26	
+    27	#include <iostream>
+    28	
+    29	namespace livox {
+    30	namespace lidar {
+    31	
+    32	ThreadBase::ThreadBase() : quit_(false) {}
+    33	
+    34	bool ThreadBase::Start() {
+    35	  std::lock_guard<std::mutex> lock(thread_mutex_);
+    36	
+    37	  // A joinable thread must be joined before restarting.
+    38	  if (thread_.joinable()) {
+    39	    return false;
+    40	  }
+    41	
+    42	  quit_.store(false);
+    43	
+    44	  try {
+    45	    thread_ = std::thread(&ThreadBase::ThreadFunc, this);
+    46	  } catch (...) {
+    47	    quit_.store(true);
+    48	    return false;
+    49	  }
+    50	
+    51	  return true;
+    52	}
+    53	
+    54	void ThreadBase::RequestStop() {
+    55	  quit_.store(true);
+    56	}
+    57	
+    58	bool ThreadBase::Join() {
+    59	  std::lock_guard<std::mutex> lock(thread_mutex_);
+    60	
+    61	  quit_.store(true);
+    62	
+    63	  // Joining an unstarted or already joined thread is harmless.
+    64	  if (!thread_.joinable()) {
+    65	    return true;
+    66	  }
+    67	
+    68	  // A thread cannot join itself.
+    69	  if (thread_.get_id() == std::this_thread::get_id()) {
+    70	    return false;
+    71	  }
+    72	
+    73	  thread_.join();
+    74	  return true;
+    75	}
+    76	
+    77	ThreadBase::~ThreadBase() {
+    78	  RequestStop();
+    79	  Join();
+    80	}
+    81	
+    82	}  // namespace lidar
+    83	}  // namespace livox
+
+===== 7. LoggerManager destruction =====
+598-    LoggerManager* manager = static_cast<LoggerManager*>(client_data);
+599-    manager->StopLogger(handle, kLivoxLidarRealTimeLog, LoggerManager::LoggerStopCallback, client_data);
+600-    return;
+601-  }
+602-
+603-  LOG_INFO("The lidar:{} stop logger succ.\n", handle);
+604-  LoggerManager* manager = static_cast<LoggerManager*>(client_data);
+605-  manager->RemoveDevice(handle);
+606-}
+607-
+608:void LoggerManager::Destory() {
+609-  std::lock_guard<std::mutex> lifecycle_lock(
+610-      lifecycle_mutex_);
+611-
+612-  // Check self-join before changing the manager state.
+613-  if (cycle_delete_thread_ &&
+614-      cycle_delete_thread_->joinable() &&
+615-      cycle_delete_thread_->get_id() ==
+616-          std::this_thread::get_id()) {
+617-    LOG_ERROR(
+618:        "LoggerManager::Destory cannot join its own cycle thread.");
+619-    return;
+620-  }
+621-
+622-  {
+623-    std::lock_guard<std::mutex> state_lock(state_mutex_);
+624-
+625-    if (is_destroy_.load()) {
+626-      accepting_callbacks_ = false;
+627-      initialized_ = false;
+628-      return;
+629-    }
+630-
+631-    // Close callback entry and wait for active Handler() to finish.
+632-    is_destroy_.store(true);
+633-    accepting_callbacks_ = false;
+634-  }
+635-
+636-  log_cycle_delete_enable_.store(false);
+637-
+638-  {
+639-    std::lock_guard<std::mutex> lock(mutex_);
+640-    cond_ = true;
+641-    cv_.notify_one();
+642-  }
+643-
+644-  if (cycle_delete_thread_) {
+645-    if (cycle_delete_thread_->joinable()) {
+646-      cycle_delete_thread_->join();
+647-    }
+648-
+649-    cycle_delete_thread_.reset();
+650-  }
+651-
+652-  // Keep device information until stop commands are submitted.
+653-  StopAllLogger();
+654-
+655-  std::map<uint32_t, std::shared_ptr<LoggerHandler>>
+656-      old_handlers;
+657-
+658-  {
+659-    std::lock_guard<std::mutex> state_lock(state_mutex_);
+660-
+661-    old_handlers.swap(handlers_);
+662-    devices_info_.clear();
+663-    comm_port_.reset();
+664-  }
+665-
+666-  // Destroy file handlers outside the state lock.
+667-  for (auto& item : old_handlers) {
+668-    if (item.second) {
+669-      item.second->Destory();
+670-    }
+671-  }
+672-
+673-  realtime_files_.clear();
+674-  exception_files_.clear();
+675-
+676-  if (log_enable_.load()) {
+677-    ChangeHiddenFiles(log_root_path_);
+678-  }
+679-
+680-  log_enable_.store(false);
+681-  initialized_ = false;
+682-}
+683-
+684-LoggerManager::~LoggerManager() {
+685-  Destory();
+686-}
+687-
+688-
+689-} // namespace lidar
+690-}  // namespace livox
+
+===== 8. LoggerManager network send dependencies =====
+sdk_core/logger_handler/logger_manager.cpp-243-  }
+sdk_core/logger_handler/logger_manager.cpp-244-
+sdk_core/logger_handler/logger_manager.cpp-245-  LOG_INFO("Start Logger handler: {}, log_type: {}", handle, log_type);
+sdk_core/logger_handler/logger_manager.cpp-246-
+sdk_core/logger_handler/logger_manager.cpp-247-  EnableDeviceLoggerRequest enable_req = {};
+sdk_core/logger_handler/logger_manager.cpp-248-  enable_req.log_type = static_cast<uint8_t>(log_type);
+sdk_core/logger_handler/logger_manager.cpp-249-  enable_req.enable = true;
+sdk_core/logger_handler/logger_manager.cpp-250-
+sdk_core/logger_handler/logger_manager.cpp:251:  return GeneralCommandHandler::GetInstance().SendLoggerCommand(handle, 
+sdk_core/logger_handler/logger_manager.cpp-252-      kCommandIDLidarCollectionLog, (uint8_t*)&enable_req, sizeof(EnableDeviceLoggerRequest),
+sdk_core/logger_handler/logger_manager.cpp-253-      MakeCommandCallback<LivoxLidarLoggerResponse>(cb, client_data));
+sdk_core/logger_handler/logger_manager.cpp-254-}
+sdk_core/logger_handler/logger_manager.cpp-255-
+sdk_core/logger_handler/logger_manager.cpp-256-void LoggerManager::Handler(
+sdk_core/logger_handler/logger_manager.cpp-257-    uint32_t handle,
+sdk_core/logger_handler/logger_manager.cpp-258-    uint16_t lidar_port,
+sdk_core/logger_handler/logger_manager.cpp-259-    uint8_t* buf,
+sdk_core/logger_handler/logger_manager.cpp-260-    uint32_t buf_size) {
+sdk_core/logger_handler/logger_manager.cpp-261-  std::lock_guard<std::mutex> state_lock(state_mutex_);
+sdk_core/logger_handler/logger_manager.cpp-262-
+sdk_core/logger_handler/logger_manager.cpp-263-  if (is_destroy_.load() ||
+--
+sdk_core/logger_handler/logger_manager.cpp-322-
+sdk_core/logger_handler/logger_manager.cpp-323-  if (flag & 1) {
+sdk_core/logger_handler/logger_manager.cpp-324-    DeviceLoggerFilePushReponse response = {};
+sdk_core/logger_handler/logger_manager.cpp-325-    response.ret_code = 0x00;
+sdk_core/logger_handler/logger_manager.cpp-326-    response.log_type = request.log_type;
+sdk_core/logger_handler/logger_manager.cpp-327-    response.file_index = request.file_index;
+sdk_core/logger_handler/logger_manager.cpp-328-    response.trans_index = request.trans_index;
+sdk_core/logger_handler/logger_manager.cpp-329-
+sdk_core/logger_handler/logger_manager.cpp:330:    GeneralCommandHandler::GetInstance().SendLoggerCommand(
+sdk_core/logger_handler/logger_manager.cpp-331-        handle,
+sdk_core/logger_handler/logger_manager.cpp-332-        kCommandIDLidarPushLog,
+sdk_core/logger_handler/logger_manager.cpp-333-        reinterpret_cast<uint8_t*>(&response),
+sdk_core/logger_handler/logger_manager.cpp-334-        sizeof(DeviceLoggerFilePushReponse),
+sdk_core/logger_handler/logger_manager.cpp-335-        MakeCommandCallback<DeviceLoggerFilePushReponse>(
+sdk_core/logger_handler/logger_manager.cpp-336-            nullptr, nullptr));
+sdk_core/logger_handler/logger_manager.cpp-337-  }
+sdk_core/logger_handler/logger_manager.cpp-338-
+sdk_core/logger_handler/logger_manager.cpp-339-  if (flag & (1 << 1)) {
+sdk_core/logger_handler/logger_manager.cpp-340-    OnLoggerCreate(handle, request, payload);
+sdk_core/logger_handler/logger_manager.cpp-341-    return;
+sdk_core/logger_handler/logger_manager.cpp-342-  }
+--
+sdk_core/logger_handler/logger_manager.cpp-547-
+sdk_core/logger_handler/logger_manager.cpp-548-  EnableDeviceLoggerRequest request = {};
+sdk_core/logger_handler/logger_manager.cpp-549-
+sdk_core/logger_handler/logger_manager.cpp-550-  request.log_type =
+sdk_core/logger_handler/logger_manager.cpp-551-      static_cast<uint8_t>(kLivoxLidarRealTimeLog);
+sdk_core/logger_handler/logger_manager.cpp-552-  request.enable = false;
+sdk_core/logger_handler/logger_manager.cpp-553-
+sdk_core/logger_handler/logger_manager.cpp-554-  for (const uint32_t handle : handles) {
+sdk_core/logger_handler/logger_manager.cpp:555:    GeneralCommandHandler::GetInstance().SendLoggerCommand(
+sdk_core/logger_handler/logger_manager.cpp-556-        handle,
+sdk_core/logger_handler/logger_manager.cpp-557-        kCommandIDLidarCollectionLog,
+sdk_core/logger_handler/logger_manager.cpp-558-        reinterpret_cast<uint8_t*>(&request),
+sdk_core/logger_handler/logger_manager.cpp-559-        sizeof(request),
+sdk_core/logger_handler/logger_manager.cpp-560-        MakeCommandCallback<LivoxLidarLoggerResponse>(
+sdk_core/logger_handler/logger_manager.cpp-561-            nullptr, nullptr));
+sdk_core/logger_handler/logger_manager.cpp-562-  }
+sdk_core/logger_handler/logger_manager.cpp-563-}
+sdk_core/logger_handler/logger_manager.cpp-564-
+sdk_core/logger_handler/logger_manager.cpp-565-livox_status LoggerManager::StopLogger(const uint32_t handle, const LivoxLidarLogType log_type,
+sdk_core/logger_handler/logger_manager.cpp-566-    LivoxLidarLoggerCallback cb, void* client_data) {
+sdk_core/logger_handler/logger_manager.cpp-567-
+sdk_core/logger_handler/logger_manager.cpp-568-  LOG_INFO("Stop Logger handler: {}, log_type: {}", handle, log_type);
+sdk_core/logger_handler/logger_manager.cpp-569-
+sdk_core/logger_handler/logger_manager.cpp-570-  EnableDeviceLoggerRequest enable_req = {};
+sdk_core/logger_handler/logger_manager.cpp-571-  enable_req.log_type = log_type;
+sdk_core/logger_handler/logger_manager.cpp-572-  enable_req.enable = false;
+sdk_core/logger_handler/logger_manager.cpp-573-
+sdk_core/logger_handler/logger_manager.cpp:574:  return GeneralCommandHandler::GetInstance().SendLoggerCommand(handle, 
+sdk_core/logger_handler/logger_manager.cpp-575-      kCommandIDLidarCollectionLog, (uint8_t*)&enable_req, sizeof(EnableDeviceLoggerRequest),
+sdk_core/logger_handler/logger_manager.cpp-576-      MakeCommandCallback<LivoxLidarLoggerResponse>(cb, client_data));
+sdk_core/logger_handler/logger_manager.cpp-577-}
+sdk_core/logger_handler/logger_manager.cpp-578-
+sdk_core/logger_handler/logger_manager.cpp-579-void LoggerManager::LoggerStopCallback(livox_status status, uint32_t handle, LivoxLidarLoggerResponse* response, void* client_data) {
+sdk_core/logger_handler/logger_manager.cpp-580-  if (status != kLivoxLidarStatusSuccess) {
+sdk_core/logger_handler/logger_manager.cpp-581-    LOG_ERROR("Lidar:{} stop logger failed, the status:{}", handle, status);
+sdk_core/logger_handler/logger_manager.cpp-582-    if (client_data) {
+sdk_core/logger_handler/logger_manager.cpp-583-      LoggerManager* manager = static_cast<LoggerManager*>(client_data);
+sdk_core/logger_handler/logger_manager.cpp-584-      manager->StopLogger(handle, kLivoxLidarRealTimeLog, LoggerManager::LoggerStopCallback, client_data);
+sdk_core/logger_handler/logger_manager.cpp-585-    }
+sdk_core/logger_handler/logger_manager.cpp-586-    return;
+
+===== 9. SDK Uninit call order =====
+96-      return false;
+97-    }
+98-  } else {
+99-    if (!DeviceManager::GetInstance().Init(host_ip, log_cfg_info)) {
+100-      return false;
+101-    }
+102-  }
+103-
+104-  is_initialized = true;
+105-  return true;
+106-}
+107-
+108:void LivoxLidarSdkUninit() {
+109-  if (!is_initialized) {
+110-    return;
+111-  }
+112-
+113:  LoggerManager::GetInstance().Destory();
+114:  // The reason for using WSACleanup() after previous statement is that Destory() still needs to send socket messages.
+115-#ifdef WIN32
+116-    WSACleanup();
+117-#endif // WIN32
+118:  DeviceManager::GetInstance().Destory();
+119:  DataHandler::GetInstance().Destory();
+120:  GeneralCommandHandler::GetInstance().Destory();
+121-
+122:  UninitLogger();
+123-  is_initialized = false;
+124-}
+125-
+126-bool LivoxLidarSdkStart() {
+127-  return true;
+128-}
+129-
+130-void SaveLivoxLidarSdkLoggerFile() {
+131-  is_save_log_file = true;
+132-}
+133-
+134-void DisableLivoxSdkConsoleLogger() {
+135-  is_console_log_enable = false;
+136-}
+137-
+138-uint16_t LivoxLidarAddPointCloudObserver(LivoxLidarPointCloudObserver cb, void *client_data) {
+139-  return DataHandler::GetInstance().AddPointCloudObserver(cb, client_data);
+140-}
+141-
+142-void LivoxLidarRemovePointCloudObserver(uint16_t id) {
+143-  DataHandler::GetInstance().RemovePointCloudObserver(id);
+144-}
+145-
+146-void SetLivoxLidarPointCloudCallBack(LivoxLidarPointCloudCallBack cb, void *client_data) {
+147-  DataHandler::GetInstance().SetPointDataCallback(cb, client_data);
+148-}
+149-
+150-void LivoxLidarAddCmdObserver(LivoxLidarCmdObserverCallBack cb, void *client_data) {
+151-  GeneralCommandHandler::GetInstance().LivoxLidarAddCmdObserver(cb, client_data);
+152-}
+153-
+154-void LivoxLidarRemoveCmdObserver() {
+155-  GeneralCommandHandler::GetInstance().LivoxLidarRemoveCmdObserver();
+156-}
+157-
+158-void SetLivoxLidarImuDataCallback(LivoxLidarImuDataCallback cb, void* client_data) {
+159-  DataHandler::GetInstance().SetImuDataCallback(cb, client_data);
+160-}
+161-
+162-void SetLivoxLidarInfoCallback(LivoxLidarInfoCallback cb, void* client_data) {
+163-  GeneralCommandHandler::GetInstance().SetLivoxLidarInfoCallback(cb, client_data);
+164-}
+165-
+166-void SetLivoxLidarInfoChangeCallback(LivoxLidarInfoChangeCallback cb, void* client_data) {
+167-  GeneralCommandHandler::GetInstance().SetLivoxLidarInfoChangeCallback(cb, client_data);
+168-}
+169-
+170-livox_status QueryLivoxLidarInternalInfo(uint32_t handle, QueryLivoxLidarInternalInfoCallback cb, void* client_data) {
+171-  return CommandImpl::QueryLivoxLidarInternalInfo(handle, cb, client_data);
+172-}
+173-
+174-livox_status QueryLivoxLidarFwType(uint32_t handle, QueryLivoxLidarInternalInfoCallback cb, void* client_data) {
+175-  return CommandImpl::QueryLivoxLidarFwType(handle, cb, client_data);
+176-}
+177-
