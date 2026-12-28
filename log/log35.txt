@@ -1,0 +1,1250 @@
+earl@earl-VMware-Virtual-Platform:~/workspace/livox-sdk2-v1.3.1-remediation$ cd ~/workspace/livox-sdk2-v1.3.1-remediation
+
+echo "===== 1. poll backend member declarations ====="
+for f in \
+  sdk_core/base/multiple_io/multiple_io_poll.h \
+  sdk_core/base/multiple_io/multiple_io_select.h \
+  sdk_core/base/multiple_io/multiple_io_kqueue.h \
+  sdk_core/base/multiple_io/multiple_io_epoll.h
+do
+  echo
+  echo "----- $f -----"
+  nl -ba "$f" | sed -n '1,220p'
+done
+
+echo
+echo "===== 2. Poll backend factory selection ====="
+grep -RIn -B 8 -A 20 \
+  'CreateMultipleIO\|HAVE_EPOLL\|HAVE_POLL\|HAVE_SELECT\|HAVE_KQUEUE' \
+  sdk_core/base/multiple_io
+
+echo
+git status --shortrent worktree status ====="th and StopAllLogger =====",145p'
+===== 1. poll backend member declarations =====
+
+----- sdk_core/base/multiple_io/multiple_io_poll.h -----
+     1	//
+     2	// The MIT License (MIT)
+     3	//
+     4	// Copyright (c) 2022 Livox. All rights reserved.
+     5	//
+     6	// Permission is hereby granted, free of charge, to any person obtaining a copy
+     7	// of this software and associated documentation files (the "Software"), to deal
+     8	// in the Software without restriction, including without limitation the rights
+     9	// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    10	// copies of the Software, and to permit persons to whom the Software is
+    11	// furnished to do so, subject to the following conditions:
+    12	//
+    13	// The above copyright notice and this permission notice shall be included in
+    14	// all copies or substantial portions of the Software.
+    15	//
+    16	// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    17	// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    18	// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    19	// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    22	// SOFTWARE.
+    23	//
+    24	
+    25	#ifndef MULTIPLE_IO_POLL_H_
+    26	#define MULTIPLE_IO_POLL_H_
+    27	
+    28	#include "multiple_io_base.h"
+    29	#include "livox_lidar_cfg.h"
+    30	#include <memory>
+    31	
+    32	
+    33	#ifdef HAVE_POLL
+    34	
+    35	namespace livox {
+    36	namespace lidar {
+    37	
+    38	class MultipleIOPoll : public MultipleIOBase {
+    39	 public:
+    40	  bool PollCreate(int size);
+    41	  bool PollSetAdd(PollFd poll_fd);
+    42	  bool PollSetRemove(PollFd poll_fd);
+    43	  void Poll(int timeout);
+    44	  void PollDestroy();
+    45	 private:
+    46	  std::unique_ptr<struct pollfd[]> pollset_;
+    47	  int pollset_num_ = 0;
+    48	  int max_poll_size_ = 0;
+    49	};
+    50	
+    51	} // namespace lidar
+    52	}  // namespace livox
+    53	
+    54	#endif  // HAVE_POLL
+    55	#endif  // MULTIPLE_IO_POLL_H_
+
+----- sdk_core/base/multiple_io/multiple_io_select.h -----
+     1	//
+     2	// The MIT License (MIT)
+     3	//
+     4	// Copyright (c) 2022 Livox. All rights reserved.
+     5	//
+     6	// Permission is hereby granted, free of charge, to any person obtaining a copy
+     7	// of this software and associated documentation files (the "Software"), to deal
+     8	// in the Software without restriction, including without limitation the rights
+     9	// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    10	// copies of the Software, and to permit persons to whom the Software is
+    11	// furnished to do so, subject to the following conditions:
+    12	//
+    13	// The above copyright notice and this permission notice shall be included in
+    14	// all copies or substantial portions of the Software.
+    15	//
+    16	// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    17	// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    18	// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    19	// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    22	// SOFTWARE.
+    23	//
+    24	
+    25	#ifndef MULTIPLE_IO_SELECT_H_
+    26	#define MULTIPLE_IO_SELECT_H_
+    27	
+    28	#include "multiple_io_base.h"
+    29	#include "livox_lidar_cfg.h"
+    30	
+    31	#ifdef HAVE_SELECT
+    32	
+    33	namespace livox {
+    34	namespace lidar {
+    35	
+    36	class MultipleIOSelect : public MultipleIOBase {
+    37	 public:
+    38	  bool PollCreate(int size);
+    39	  bool PollSetAdd(PollFd poll_fd);
+    40	  bool PollSetRemove(PollFd poll_fd);
+    41	  void Poll(int timeout);
+    42	  void PollDestroy();
+    43	 private:
+    44	  int max_fd_ = -1;
+    45	  fd_set rfds_;
+    46	  fd_set wfds_;
+    47	  int max_poll_size_ = 0;
+    48	};
+    49	
+    50	} // namespace lidar
+    51	} // namespace livox
+    52	
+    53	#endif // HAVE_SELECT
+    54	#endif // MULTIPLE_IO_SELECT_H_
+
+----- sdk_core/base/multiple_io/multiple_io_kqueue.h -----
+     1	//
+     2	// The MIT License (MIT)
+     3	//
+     4	// Copyright (c) 2022 Livox. All rights reserved.
+     5	//
+     6	// Permission is hereby granted, free of charge, to any person obtaining a copy
+     7	// of this software and associated documentation files (the "Software"), to deal
+     8	// in the Software without restriction, including without limitation the rights
+     9	// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    10	// copies of the Software, and to permit persons to whom the Software is
+    11	// furnished to do so, subject to the following conditions:
+    12	//
+    13	// The above copyright notice and this permission notice shall be included in
+    14	// all copies or substantial portions of the Software.
+    15	//
+    16	// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    17	// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    18	// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    19	// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    22	// SOFTWARE.
+    23	//
+    24	
+    25	#ifndef MULTIPLE_IO_KQUEUE_H_
+    26	#define MULTIPLE_IO_KQUEUE_H_
+    27	
+    28	#include "multiple_io_base.h"
+    29	#include "livox_lidar_cfg.h"
+    30	#ifdef HAVE_KQUEUE
+    31	
+    32	namespace livox {
+    33	namespace lidar {
+    34	
+    35	class MultipleIOKqueue : public MultipleIOBase {
+    36	 public:
+    37	  bool PollCreate(int size);
+    38	  bool PollSetAdd(PollFd poll_fd);
+    39	  bool PollSetRemove(PollFd poll_fd);
+    40	  void Poll(int timeout);
+    41	  void PollDestroy();
+    42	 private:
+    43	  int kqueue_fd_ = -1;
+    44	  struct kevent kevent_ = {};
+    45	  std::unique_ptr<struct kevent[]> kevent_set_;
+    46	  int max_poll_size_ = 0;
+    47	  int set_size_ = 0;
+    48	};
+    49	
+    50	} // namespace lidar
+    51	}  // namespace livox
+    52	
+    53	#endif  // HAVE_KQUEUE
+    54	#endif  // MULTIPLE_IO_KQUEUE_H_
+
+----- sdk_core/base/multiple_io/multiple_io_epoll.h -----
+     1	//
+     2	// The MIT License (MIT)
+     3	//
+     4	// Copyright (c) 2022 Livox. All rights reserved.
+     5	//
+     6	// Permission is hereby granted, free of charge, to any person obtaining a copy
+     7	// of this software and associated documentation files (the "Software"), to deal
+     8	// in the Software without restriction, including without limitation the rights
+     9	// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    10	// copies of the Software, and to permit persons to whom the Software is
+    11	// furnished to do so, subject to the following conditions:
+    12	//
+    13	// The above copyright notice and this permission notice shall be included in
+    14	// all copies or substantial portions of the Software.
+    15	//
+    16	// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    17	// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    18	// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    19	// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    22	// SOFTWARE.
+    23	//
+    24	
+    25	#ifndef MULTIPLE_IO_EPOLL_H_
+    26	#define MULTIPLE_IO_EPOLL_H_
+    27	
+    28	#include "multiple_io_base.h"
+    29	#include "livox_lidar_cfg.h"
+    30	#include <memory>
+    31	
+    32	#ifdef HAVE_EPOLL
+    33	
+    34	namespace livox {
+    35	namespace lidar {
+    36	
+    37	class MultipleIOEpoll : public MultipleIOBase {
+    38	 public:
+    39	  bool PollCreate(int size);
+    40	  bool PollSetAdd(PollFd poll_fd);
+    41	  bool PollSetRemove(PollFd poll_fd);
+    42	  void Poll(int timeout);
+    43	  void PollDestroy();
+    44	 private:
+    45	  int epoll_fd_ = -1;
+    46	  std::unique_ptr<struct epoll_event[]> pollset_;
+    47	  int max_poll_size_ = 0;
+    48	};
+    49	
+    50	} // namespace lidar
+    51	}  // namespace livox
+    52	
+    53	#endif  // HAVE_EPOLL
+    54	#endif  // MULTIPLE_IO_EPOLL_H_
+
+===== 2. Poll backend factory selection =====
+sdk_core/base/multiple_io/multiple_io_select.cpp-20-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+sdk_core/base/multiple_io/multiple_io_select.cpp-21-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+sdk_core/base/multiple_io/multiple_io_select.cpp-22-// SOFTWARE.
+sdk_core/base/multiple_io/multiple_io_select.cpp-23-//
+sdk_core/base/multiple_io/multiple_io_select.cpp-24-
+sdk_core/base/multiple_io/multiple_io_select.cpp-25-#include "multiple_io_select.h"
+sdk_core/base/multiple_io/multiple_io_select.cpp-26-#include <thread>
+sdk_core/base/multiple_io/multiple_io_select.cpp-27-
+sdk_core/base/multiple_io/multiple_io_select.cpp:28:#ifdef HAVE_SELECT
+sdk_core/base/multiple_io/multiple_io_select.cpp-29-namespace livox {
+sdk_core/base/multiple_io/multiple_io_select.cpp-30-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_select.cpp-31-
+sdk_core/base/multiple_io/multiple_io_select.cpp-32-bool MultipleIOSelect:: PollCreate(int size) {
+sdk_core/base/multiple_io/multiple_io_select.cpp-33-  FD_ZERO(&rfds_);
+sdk_core/base/multiple_io/multiple_io_select.cpp-34-  FD_ZERO(&wfds_);
+sdk_core/base/multiple_io/multiple_io_select.cpp-35-  //wake up fd + 1
+sdk_core/base/multiple_io/multiple_io_select.cpp-36-  max_poll_size_ = size + 1;
+sdk_core/base/multiple_io/multiple_io_select.cpp-37-  WakeUpInit();
+sdk_core/base/multiple_io/multiple_io_select.cpp-38-  return true;
+sdk_core/base/multiple_io/multiple_io_select.cpp-39-}
+sdk_core/base/multiple_io/multiple_io_select.cpp-40-
+sdk_core/base/multiple_io/multiple_io_select.cpp-41-void MultipleIOSelect::PollDestroy() {
+sdk_core/base/multiple_io/multiple_io_select.cpp-42-  WakeUpUninit();
+sdk_core/base/multiple_io/multiple_io_select.cpp-43-  FD_ZERO(&rfds_);
+sdk_core/base/multiple_io/multiple_io_select.cpp-44-  FD_ZERO(&wfds_);
+sdk_core/base/multiple_io/multiple_io_select.cpp-45-}
+sdk_core/base/multiple_io/multiple_io_select.cpp-46-
+sdk_core/base/multiple_io/multiple_io_select.cpp-47-bool MultipleIOSelect:: PollSetAdd(PollFd poll_fd) {
+sdk_core/base/multiple_io/multiple_io_select.cpp-48-  if (max_poll_size_ <= (int)descriptors_.size()) {
+--
+sdk_core/base/multiple_io/multiple_io_select.cpp-132-    }
+sdk_core/base/multiple_io/multiple_io_select.cpp-133-  }
+sdk_core/base/multiple_io/multiple_io_select.cpp-134-  CheckTimer();
+sdk_core/base/multiple_io/multiple_io_select.cpp-135-}
+sdk_core/base/multiple_io/multiple_io_select.cpp-136-
+sdk_core/base/multiple_io/multiple_io_select.cpp-137-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_select.cpp-138-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_select.cpp-139-
+sdk_core/base/multiple_io/multiple_io_select.cpp:140:#endif // HAVE_SELECT
+--
+sdk_core/base/multiple_io/multiple_io_poll.h-25-#ifndef MULTIPLE_IO_POLL_H_
+sdk_core/base/multiple_io/multiple_io_poll.h-26-#define MULTIPLE_IO_POLL_H_
+sdk_core/base/multiple_io/multiple_io_poll.h-27-
+sdk_core/base/multiple_io/multiple_io_poll.h-28-#include "multiple_io_base.h"
+sdk_core/base/multiple_io/multiple_io_poll.h-29-#include "livox_lidar_cfg.h"
+sdk_core/base/multiple_io/multiple_io_poll.h-30-#include <memory>
+sdk_core/base/multiple_io/multiple_io_poll.h-31-
+sdk_core/base/multiple_io/multiple_io_poll.h-32-
+sdk_core/base/multiple_io/multiple_io_poll.h:33:#ifdef HAVE_POLL
+sdk_core/base/multiple_io/multiple_io_poll.h-34-
+sdk_core/base/multiple_io/multiple_io_poll.h-35-namespace livox {
+sdk_core/base/multiple_io/multiple_io_poll.h-36-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_poll.h-37-
+sdk_core/base/multiple_io/multiple_io_poll.h-38-class MultipleIOPoll : public MultipleIOBase {
+sdk_core/base/multiple_io/multiple_io_poll.h-39- public:
+sdk_core/base/multiple_io/multiple_io_poll.h-40-  bool PollCreate(int size);
+sdk_core/base/multiple_io/multiple_io_poll.h-41-  bool PollSetAdd(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_poll.h-42-  bool PollSetRemove(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_poll.h-43-  void Poll(int timeout);
+sdk_core/base/multiple_io/multiple_io_poll.h-44-  void PollDestroy();
+sdk_core/base/multiple_io/multiple_io_poll.h-45- private:
+sdk_core/base/multiple_io/multiple_io_poll.h-46-  std::unique_ptr<struct pollfd[]> pollset_;
+sdk_core/base/multiple_io/multiple_io_poll.h-47-  int pollset_num_ = 0;
+sdk_core/base/multiple_io/multiple_io_poll.h-48-  int max_poll_size_ = 0;
+sdk_core/base/multiple_io/multiple_io_poll.h-49-};
+sdk_core/base/multiple_io/multiple_io_poll.h-50-
+sdk_core/base/multiple_io/multiple_io_poll.h-51-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_poll.h-52-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_poll.h-53-
+sdk_core/base/multiple_io/multiple_io_poll.h:54:#endif  // HAVE_POLL
+sdk_core/base/multiple_io/multiple_io_poll.h-55-#endif  // MULTIPLE_IO_POLL_H_
+--
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-23-//
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-24-
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-25-#include "multiple_io_epoll.h"
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-26-#include <climits>
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-27-#include <cerrno>
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-28-#include <fcntl.h>
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-29-#include <sys/epoll.h>
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-30-#include <new>
+sdk_core/base/multiple_io/multiple_io_epoll.cpp:31:#ifdef HAVE_EPOLL
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-32-namespace livox {
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-33-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-34-
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-35-int GetEvent (FdEvent event) {
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-36-  FdEvent rv = 0;
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-37-  if (event & READBLE_EVENT)
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-38-    rv |= EPOLLIN;
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-39-  if (event & WRITABLE_EVENT)
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-40-    rv |= EPOLLOUT;
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-41-  return rv;
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-42-}
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-43-
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-44-bool MultipleIOEpoll::PollCreate(int size) {
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-45-  if (size <= 0 || size == INT_MAX ||
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-46-      epoll_fd_ >= 0 || pollset_ || wake_up_pipe_) {
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-47-    return false;
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-48-  }
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-49-
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-50-  max_poll_size_ = size + 1;
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-51-
+--
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-190-  }
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-191-
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-192-  CheckTimer();
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-193-}
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-194-
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-195-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-196-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_epoll.cpp-197-
+sdk_core/base/multiple_io/multiple_io_epoll.cpp:198:#endif  // HAVE_EPOLL
+--
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-18-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-19-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-20-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-21-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-22-// SOFTWARE.
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-23-//
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-24-
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-25-#include "multiple_io_kqueue.h"
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp:26:#ifdef HAVE_KQUEUE
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-27-
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-28-namespace livox {
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-29-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-30-
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-31-bool MultipleIOKqueue::PollCreate(int size) {
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-32-  kqueue_fd_ = kqueue();
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-33-  if (kqueue_fd_ == -1) {
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-34-    return false;
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-35-  }
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-36-
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-37-  int flags = 0;
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-38-  if ((flags = fcntl(kqueue_fd_, F_GETFD)) == -1) {
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-39-    close(kqueue_fd_);
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-40-    return false;
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-41-  }
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-42-  flags |= FD_CLOEXEC;
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-43-  if (fcntl(kqueue_fd_, F_SETFD, flags) == -1) {
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-44-    close(kqueue_fd_);
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-45-    return false;
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-46-  }
+--
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-134-    }
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-135-  }
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-136-  CheckTimer();
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-137-}
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-138-
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-139-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-140-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp-141-
+sdk_core/base/multiple_io/multiple_io_kqueue.cpp:142:#endif // HAVE_KQUEUE
+--
+sdk_core/base/multiple_io/multiple_io_epoll.h-24-
+sdk_core/base/multiple_io/multiple_io_epoll.h-25-#ifndef MULTIPLE_IO_EPOLL_H_
+sdk_core/base/multiple_io/multiple_io_epoll.h-26-#define MULTIPLE_IO_EPOLL_H_
+sdk_core/base/multiple_io/multiple_io_epoll.h-27-
+sdk_core/base/multiple_io/multiple_io_epoll.h-28-#include "multiple_io_base.h"
+sdk_core/base/multiple_io/multiple_io_epoll.h-29-#include "livox_lidar_cfg.h"
+sdk_core/base/multiple_io/multiple_io_epoll.h-30-#include <memory>
+sdk_core/base/multiple_io/multiple_io_epoll.h-31-
+sdk_core/base/multiple_io/multiple_io_epoll.h:32:#ifdef HAVE_EPOLL
+sdk_core/base/multiple_io/multiple_io_epoll.h-33-
+sdk_core/base/multiple_io/multiple_io_epoll.h-34-namespace livox {
+sdk_core/base/multiple_io/multiple_io_epoll.h-35-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_epoll.h-36-
+sdk_core/base/multiple_io/multiple_io_epoll.h-37-class MultipleIOEpoll : public MultipleIOBase {
+sdk_core/base/multiple_io/multiple_io_epoll.h-38- public:
+sdk_core/base/multiple_io/multiple_io_epoll.h-39-  bool PollCreate(int size);
+sdk_core/base/multiple_io/multiple_io_epoll.h-40-  bool PollSetAdd(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_epoll.h-41-  bool PollSetRemove(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_epoll.h-42-  void Poll(int timeout);
+sdk_core/base/multiple_io/multiple_io_epoll.h-43-  void PollDestroy();
+sdk_core/base/multiple_io/multiple_io_epoll.h-44- private:
+sdk_core/base/multiple_io/multiple_io_epoll.h-45-  int epoll_fd_ = -1;
+sdk_core/base/multiple_io/multiple_io_epoll.h-46-  std::unique_ptr<struct epoll_event[]> pollset_;
+sdk_core/base/multiple_io/multiple_io_epoll.h-47-  int max_poll_size_ = 0;
+sdk_core/base/multiple_io/multiple_io_epoll.h-48-};
+sdk_core/base/multiple_io/multiple_io_epoll.h-49-
+sdk_core/base/multiple_io/multiple_io_epoll.h-50-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_epoll.h-51-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_epoll.h-52-
+sdk_core/base/multiple_io/multiple_io_epoll.h:53:#endif  // HAVE_EPOLL
+sdk_core/base/multiple_io/multiple_io_epoll.h-54-#endif  // MULTIPLE_IO_EPOLL_H_
+--
+sdk_core/base/multiple_io/multiple_io_select.h-23-//
+sdk_core/base/multiple_io/multiple_io_select.h-24-
+sdk_core/base/multiple_io/multiple_io_select.h-25-#ifndef MULTIPLE_IO_SELECT_H_
+sdk_core/base/multiple_io/multiple_io_select.h-26-#define MULTIPLE_IO_SELECT_H_
+sdk_core/base/multiple_io/multiple_io_select.h-27-
+sdk_core/base/multiple_io/multiple_io_select.h-28-#include "multiple_io_base.h"
+sdk_core/base/multiple_io/multiple_io_select.h-29-#include "livox_lidar_cfg.h"
+sdk_core/base/multiple_io/multiple_io_select.h-30-
+sdk_core/base/multiple_io/multiple_io_select.h:31:#ifdef HAVE_SELECT
+sdk_core/base/multiple_io/multiple_io_select.h-32-
+sdk_core/base/multiple_io/multiple_io_select.h-33-namespace livox {
+sdk_core/base/multiple_io/multiple_io_select.h-34-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_select.h-35-
+sdk_core/base/multiple_io/multiple_io_select.h-36-class MultipleIOSelect : public MultipleIOBase {
+sdk_core/base/multiple_io/multiple_io_select.h-37- public:
+sdk_core/base/multiple_io/multiple_io_select.h-38-  bool PollCreate(int size);
+sdk_core/base/multiple_io/multiple_io_select.h-39-  bool PollSetAdd(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_select.h-40-  bool PollSetRemove(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_select.h-41-  void Poll(int timeout);
+sdk_core/base/multiple_io/multiple_io_select.h-42-  void PollDestroy();
+sdk_core/base/multiple_io/multiple_io_select.h-43- private:
+sdk_core/base/multiple_io/multiple_io_select.h-44-  int max_fd_ = -1;
+sdk_core/base/multiple_io/multiple_io_select.h-45-  fd_set rfds_;
+sdk_core/base/multiple_io/multiple_io_select.h-46-  fd_set wfds_;
+sdk_core/base/multiple_io/multiple_io_select.h-47-  int max_poll_size_ = 0;
+sdk_core/base/multiple_io/multiple_io_select.h-48-};
+sdk_core/base/multiple_io/multiple_io_select.h-49-
+sdk_core/base/multiple_io/multiple_io_select.h-50-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_select.h-51-} // namespace livox
+sdk_core/base/multiple_io/multiple_io_select.h-52-
+sdk_core/base/multiple_io/multiple_io_select.h:53:#endif // HAVE_SELECT
+sdk_core/base/multiple_io/multiple_io_select.h-54-#endif // MULTIPLE_IO_SELECT_H_
+--
+sdk_core/base/multiple_io/multiple_io_kqueue.h-22-// SOFTWARE.
+sdk_core/base/multiple_io/multiple_io_kqueue.h-23-//
+sdk_core/base/multiple_io/multiple_io_kqueue.h-24-
+sdk_core/base/multiple_io/multiple_io_kqueue.h-25-#ifndef MULTIPLE_IO_KQUEUE_H_
+sdk_core/base/multiple_io/multiple_io_kqueue.h-26-#define MULTIPLE_IO_KQUEUE_H_
+sdk_core/base/multiple_io/multiple_io_kqueue.h-27-
+sdk_core/base/multiple_io/multiple_io_kqueue.h-28-#include "multiple_io_base.h"
+sdk_core/base/multiple_io/multiple_io_kqueue.h-29-#include "livox_lidar_cfg.h"
+sdk_core/base/multiple_io/multiple_io_kqueue.h:30:#ifdef HAVE_KQUEUE
+sdk_core/base/multiple_io/multiple_io_kqueue.h-31-
+sdk_core/base/multiple_io/multiple_io_kqueue.h-32-namespace livox {
+sdk_core/base/multiple_io/multiple_io_kqueue.h-33-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_kqueue.h-34-
+sdk_core/base/multiple_io/multiple_io_kqueue.h-35-class MultipleIOKqueue : public MultipleIOBase {
+sdk_core/base/multiple_io/multiple_io_kqueue.h-36- public:
+sdk_core/base/multiple_io/multiple_io_kqueue.h-37-  bool PollCreate(int size);
+sdk_core/base/multiple_io/multiple_io_kqueue.h-38-  bool PollSetAdd(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_kqueue.h-39-  bool PollSetRemove(PollFd poll_fd);
+sdk_core/base/multiple_io/multiple_io_kqueue.h-40-  void Poll(int timeout);
+sdk_core/base/multiple_io/multiple_io_kqueue.h-41-  void PollDestroy();
+sdk_core/base/multiple_io/multiple_io_kqueue.h-42- private:
+sdk_core/base/multiple_io/multiple_io_kqueue.h-43-  int kqueue_fd_ = -1;
+sdk_core/base/multiple_io/multiple_io_kqueue.h-44-  struct kevent kevent_ = {};
+sdk_core/base/multiple_io/multiple_io_kqueue.h-45-  std::unique_ptr<struct kevent[]> kevent_set_;
+sdk_core/base/multiple_io/multiple_io_kqueue.h-46-  int max_poll_size_ = 0;
+sdk_core/base/multiple_io/multiple_io_kqueue.h-47-  int set_size_ = 0;
+sdk_core/base/multiple_io/multiple_io_kqueue.h-48-};
+sdk_core/base/multiple_io/multiple_io_kqueue.h-49-
+sdk_core/base/multiple_io/multiple_io_kqueue.h-50-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_kqueue.h-51-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_kqueue.h-52-
+sdk_core/base/multiple_io/multiple_io_kqueue.h:53:#endif  // HAVE_KQUEUE
+sdk_core/base/multiple_io/multiple_io_kqueue.h-54-#endif  // MULTIPLE_IO_KQUEUE_H_
+--
+sdk_core/base/multiple_io/multiple_io_factory.h-32-#include "multiple_io_poll.h"
+sdk_core/base/multiple_io/multiple_io_factory.h-33-#include <memory>
+sdk_core/base/multiple_io/multiple_io_factory.h-34-
+sdk_core/base/multiple_io/multiple_io_factory.h-35-namespace livox {
+sdk_core/base/multiple_io/multiple_io_factory.h-36-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_factory.h-37-
+sdk_core/base/multiple_io/multiple_io_factory.h-38-class MultipleIOFactory {
+sdk_core/base/multiple_io/multiple_io_factory.h-39- public:
+sdk_core/base/multiple_io/multiple_io_factory.h:40:  static std::unique_ptr<MultipleIOBase> CreateMultipleIO() {
+sdk_core/base/multiple_io/multiple_io_factory.h:41:#if defined(HAVE_EPOLL)
+sdk_core/base/multiple_io/multiple_io_factory.h-42-    return std::unique_ptr<MultipleIOBase>(new MultipleIOEpoll());
+sdk_core/base/multiple_io/multiple_io_factory.h:43:#elif defined(HAVE_KQUEUE)
+sdk_core/base/multiple_io/multiple_io_factory.h-44-    return std::unique_ptr<MultipleIOBase>(new MultipleIOKqueue());
+sdk_core/base/multiple_io/multiple_io_factory.h:45:#elif defined(HAVE_SELECT)
+sdk_core/base/multiple_io/multiple_io_factory.h-46-    return std::unique_ptr<MultipleIOBase>(new MultipleIOSelect());
+sdk_core/base/multiple_io/multiple_io_factory.h:47:#elif defined(HAVE_POLL)
+sdk_core/base/multiple_io/multiple_io_factory.h-48-    return std::unique_ptr<MultipleIOBase>(new MultipleIOPoll());
+sdk_core/base/multiple_io/multiple_io_factory.h-49-#else
+sdk_core/base/multiple_io/multiple_io_factory.h-50-    return nullptr;
+sdk_core/base/multiple_io/multiple_io_factory.h-51-#endif
+sdk_core/base/multiple_io/multiple_io_factory.h-52-  }
+sdk_core/base/multiple_io/multiple_io_factory.h-53-};
+sdk_core/base/multiple_io/multiple_io_factory.h-54-
+sdk_core/base/multiple_io/multiple_io_factory.h-55-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_factory.h-56-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_factory.h-57-
+sdk_core/base/multiple_io/multiple_io_factory.h-58-#endif  // MULTIPLE_IO_FACTORY_H_
+--
+sdk_core/base/multiple_io/multiple_io_poll.cpp-19-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+sdk_core/base/multiple_io/multiple_io_poll.cpp-20-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+sdk_core/base/multiple_io/multiple_io_poll.cpp-21-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+sdk_core/base/multiple_io/multiple_io_poll.cpp-22-// SOFTWARE.
+sdk_core/base/multiple_io/multiple_io_poll.cpp-23-//
+sdk_core/base/multiple_io/multiple_io_poll.cpp-24-
+sdk_core/base/multiple_io/multiple_io_poll.cpp-25-#include "multiple_io_poll.h"
+sdk_core/base/multiple_io/multiple_io_poll.cpp-26-
+sdk_core/base/multiple_io/multiple_io_poll.cpp:27:#ifdef HAVE_POLL
+sdk_core/base/multiple_io/multiple_io_poll.cpp-28-
+sdk_core/base/multiple_io/multiple_io_poll.cpp-29-namespace livox {
+sdk_core/base/multiple_io/multiple_io_poll.cpp-30-namespace lidar {
+sdk_core/base/multiple_io/multiple_io_poll.cpp-31-
+sdk_core/base/multiple_io/multiple_io_poll.cpp-32-int GetEvent (FdEvent event) {
+sdk_core/base/multiple_io/multiple_io_poll.cpp-33-  int rv = 0;
+sdk_core/base/multiple_io/multiple_io_poll.cpp-34-  if (event & READBLE_EVENT)
+sdk_core/base/multiple_io/multiple_io_poll.cpp-35-      rv |= POLLIN;
+sdk_core/base/multiple_io/multiple_io_poll.cpp-36-  if (event & WRITABLE_EVENT)
+sdk_core/base/multiple_io/multiple_io_poll.cpp-37-      rv |= POLLOUT;
+sdk_core/base/multiple_io/multiple_io_poll.cpp-38-  return rv;
+sdk_core/base/multiple_io/multiple_io_poll.cpp-39-}
+sdk_core/base/multiple_io/multiple_io_poll.cpp-40-
+sdk_core/base/multiple_io/multiple_io_poll.cpp-41-bool MultipleIOPoll:: PollCreate(int size) {
+sdk_core/base/multiple_io/multiple_io_poll.cpp-42-  if (size <= 0 || size == INT_MAX ||
+sdk_core/base/multiple_io/multiple_io_poll.cpp-43-      epoll_fd_ >= 0 || pollset_ || wake_up_pipe_) {
+sdk_core/base/multiple_io/multiple_io_poll.cpp-44-    return false;
+sdk_core/base/multiple_io/multiple_io_poll.cpp-45-  }
+sdk_core/base/multiple_io/multiple_io_poll.cpp-46-  max_poll_size_ = size + 1;
+sdk_core/base/multiple_io/multiple_io_poll.cpp-47-  pollset_.reset(new struct pollfd[max_poll_size_]);
+--
+sdk_core/base/multiple_io/multiple_io_poll.cpp-115-    }
+sdk_core/base/multiple_io/multiple_io_poll.cpp-116-  }
+sdk_core/base/multiple_io/multiple_io_poll.cpp-117-  CheckTimer();
+sdk_core/base/multiple_io/multiple_io_poll.cpp-118-}
+sdk_core/base/multiple_io/multiple_io_poll.cpp-119-
+sdk_core/base/multiple_io/multiple_io_poll.cpp-120-} // namespace lidar
+sdk_core/base/multiple_io/multiple_io_poll.cpp-121-}  // namespace livox
+sdk_core/base/multiple_io/multiple_io_poll.cpp-122-
+sdk_core/base/multiple_io/multiple_io_poll.cpp:123:#endif // HAVE_POLL
+
+===== 3. IOThread Init / Start / Stop =====
+sdk_core/base/io_thread.cpp-20-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+sdk_core/base/io_thread.cpp-21-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+sdk_core/base/io_thread.cpp-22-// SOFTWARE.
+sdk_core/base/io_thread.cpp-23-//
+sdk_core/base/io_thread.cpp-24-
+sdk_core/base/io_thread.cpp-25-#include "io_thread.h"
+sdk_core/base/io_thread.cpp-26-#include "logging.h"
+sdk_core/base/io_thread.cpp-27-#include <utility>
+sdk_core/base/io_thread.cpp-28-
+sdk_core/base/io_thread.cpp-29-namespace livox {
+sdk_core/base/io_thread.cpp-30-namespace lidar {
+sdk_core/base/io_thread.cpp-31-
+sdk_core/base/io_thread.cpp:32:IOThread::~IOThread() {
+sdk_core/base/io_thread.cpp-33-  Stop();
+sdk_core/base/io_thread.cpp-34-}
+sdk_core/base/io_thread.cpp-35-
+sdk_core/base/io_thread.cpp:36:bool IOThread::Init(bool enable_timer, bool enable_wake) {
+sdk_core/base/io_thread.cpp-37-  if (loop_) {
+sdk_core/base/io_thread.cpp-38-    return false;
+sdk_core/base/io_thread.cpp-39-  }
+sdk_core/base/io_thread.cpp-40-
+sdk_core/base/io_thread.cpp-41-  std::shared_ptr<IOLoop> new_loop =
+sdk_core/base/io_thread.cpp-42-      std::make_shared<IOLoop>(enable_timer, enable_wake);
+sdk_core/base/io_thread.cpp-43-
+sdk_core/base/io_thread.cpp-44-  if (!new_loop->Init()) {
+sdk_core/base/io_thread.cpp-45-    LOG_ERROR("IO loop initialization failed.");
+sdk_core/base/io_thread.cpp-46-    return false;
+sdk_core/base/io_thread.cpp-47-  }
+sdk_core/base/io_thread.cpp-48-
+sdk_core/base/io_thread.cpp-49-  loop_ = std::move(new_loop);
+sdk_core/base/io_thread.cpp-50-  return true;
+sdk_core/base/io_thread.cpp-51-}
+sdk_core/base/io_thread.cpp-52-
+sdk_core/base/io_thread.cpp-53-void IOThread::ThreadFunc() {
+sdk_core/base/io_thread.cpp-54-  // Keep the loop alive until this worker has completely exited.
+sdk_core/base/io_thread.cpp-55-  std::shared_ptr<IOLoop> loop = loop_;
+sdk_core/base/io_thread.cpp-56-  if (!loop) {
+sdk_core/base/io_thread.cpp-57-    return;
+sdk_core/base/io_thread.cpp-58-  }
+sdk_core/base/io_thread.cpp-59-
+sdk_core/base/io_thread.cpp-60-  // Even after Stop is requested, continue while accepted tasks
+sdk_core/base/io_thread.cpp-61-  // remain queued. Stop closes the task submission gate first.
+sdk_core/base/io_thread.cpp-62-  while (!IsQuit() || !loop->IsShutdownAndDrained()) {
+sdk_core/base/io_thread.cpp-63-    loop->Loop();
+sdk_core/base/io_thread.cpp-64-  }
+sdk_core/base/io_thread.cpp-65-}
+sdk_core/base/io_thread.cpp-66-
+sdk_core/base/io_thread.cpp:67:bool IOThread::Start() {
+sdk_core/base/io_thread.cpp-68-  std::shared_ptr<IOLoop> loop = loop_;
+sdk_core/base/io_thread.cpp-69-
+sdk_core/base/io_thread.cpp-70-  if (!loop) {
+sdk_core/base/io_thread.cpp-71-    return false;
+sdk_core/base/io_thread.cpp-72-  }
+sdk_core/base/io_thread.cpp-73-
+sdk_core/base/io_thread.cpp-74-  if (!ThreadBase::Start()) {
+sdk_core/base/io_thread.cpp-75-    return false;
+sdk_core/base/io_thread.cpp-76-  }
+sdk_core/base/io_thread.cpp-77-
+sdk_core/base/io_thread.cpp-78-  if (!loop->StartAcceptingTasks()) {
+sdk_core/base/io_thread.cpp-79-    RequestStop();
+sdk_core/base/io_thread.cpp-80-    loop->BeginShutdown();
+sdk_core/base/io_thread.cpp-81-
+sdk_core/base/io_thread.cpp-82-    if (!Join()) {
+sdk_core/base/io_thread.cpp-83-      return false;
+sdk_core/base/io_thread.cpp-84-    }
+sdk_core/base/io_thread.cpp-85-
+sdk_core/base/io_thread.cpp-86-    return Uninit();
+sdk_core/base/io_thread.cpp-87-  }
+sdk_core/base/io_thread.cpp-88-
+sdk_core/base/io_thread.cpp-89-  return true;
+sdk_core/base/io_thread.cpp-90-}
+sdk_core/base/io_thread.cpp-91-
+sdk_core/base/io_thread.cpp:92:bool IOThread::Stop() {
+sdk_core/base/io_thread.cpp-93-  // RequestStop alone must not make ThreadFunc discard queued tasks.
+sdk_core/base/io_thread.cpp-94-  RequestStop();
+sdk_core/base/io_thread.cpp-95-
+sdk_core/base/io_thread.cpp-96-  std::shared_ptr<IOLoop> loop = loop_;
+sdk_core/base/io_thread.cpp-97-  if (loop) {
+sdk_core/base/io_thread.cpp-98-    loop->BeginShutdown();
+sdk_core/base/io_thread.cpp-99-  }
+sdk_core/base/io_thread.cpp-100-
+sdk_core/base/io_thread.cpp-101-  // Join is the callback/worker exit barrier.
+sdk_core/base/io_thread.cpp-102-  if (!Join()) {
+sdk_core/base/io_thread.cpp-103-    return false;
+sdk_core/base/io_thread.cpp-104-  }
+sdk_core/base/io_thread.cpp-105-
+sdk_core/base/io_thread.cpp-106-  // PollDestroy and WakeUpPipe destruction happen after Join.
+sdk_core/base/io_thread.cpp-107-
+sdk_core/base/io_thread.cpp-108-  return Uninit();
+sdk_core/base/io_thread.cpp-109-}
+sdk_core/base/io_thread.cpp-110-
+sdk_core/base/io_thread.cpp-111-bool IOThread::Uninit() {
+sdk_core/base/io_thread.cpp-112-  if (!loop_) {
+sdk_core/base/io_thread.cpp-113-    return true;
+sdk_core/base/io_thread.cpp-114-  }
+sdk_core/base/io_thread.cpp-115-
+sdk_core/base/io_thread.cpp-116-  if (!loop_->Uninit()) {
+sdk_core/base/io_thread.cpp-117-    return false;
+sdk_core/base/io_thread.cpp-118-  }
+sdk_core/base/io_thread.cpp-119-
+sdk_core/base/io_thread.cpp-120-  loop_.reset();
+sdk_core/base/io_thread.cpp-121-  return true;
+sdk_core/base/io_thread.cpp-122-}
+sdk_core/base/io_thread.cpp-123-
+sdk_core/base/io_thread.cpp-124-} // namespace lidar
+sdk_core/base/io_thread.cpp-125-}  // namespace livox
+
+===== 4. IOThread declarations and state =====
+sdk_core/base/io_thread.h-29-#include "thread_base.h"
+sdk_core/base/io_thread.h-30-
+sdk_core/base/io_thread.h-31-namespace livox {
+sdk_core/base/io_thread.h-32-namespace lidar {
+sdk_core/base/io_thread.h-33-
+sdk_core/base/io_thread.h:34:class IOThread : public ThreadBase {
+sdk_core/base/io_thread.h-35- public:
+sdk_core/base/io_thread.h-36-  IOThread() : loop_(nullptr) {}
+sdk_core/base/io_thread.h-37-  virtual ~IOThread();
+sdk_core/base/io_thread.h-38-
+sdk_core/base/io_thread.h-39-  bool Init(bool enable_timer = true, bool enable_wake = true);
+sdk_core/base/io_thread.h-40-
+sdk_core/base/io_thread.h-41-  // Stop accepting tasks, wake the loop, join the worker,
+sdk_core/base/io_thread.h-42-  // and destroy the loop after the worker has exited.
+sdk_core/base/io_thread.h-43-  bool Stop();
+sdk_core/base/io_thread.h-44-
+sdk_core/base/io_thread.h-45-  std::weak_ptr<IOLoop> GetLoop() {
+sdk_core/base/io_thread.h-46-    return loop_;
+sdk_core/base/io_thread.h-47-  }
+sdk_core/base/io_thread.h-48-
+sdk_core/base/io_thread.h-49-  void ThreadFunc();
+sdk_core/base/io_thread.h-50-  bool Start();
+sdk_core/base/io_thread.h-51- private:
+sdk_core/base/io_thread.h-52-  bool Uninit();
+sdk_core/base/io_thread.h-53-  std::shared_ptr<IOLoop> loop_;
+sdk_core/base/io_thread.h-54-};
+sdk_core/base/io_thread.h-55-
+sdk_core/base/io_thread.h-56-} // namespace lidar
+sdk_core/base/io_thread.h-57-}  // namespace livox
+sdk_core/base/io_thread.h-58-#endif  // LIVOX_IO_THREAD_H_
+
+===== 5. GeneralCommandHandler custom config map =====
+sdk_core/command_handler/general_command_handler.h-125-  void HandleDetectionData(uint32_t handle, uint16_t lidar_port, const CommPacket& packet);
+sdk_core/command_handler/general_command_handler.h-126-  void GetFirmwareType(const uint32_t handle, DeviceInfo& device_info);
+sdk_core/command_handler/general_command_handler.h-127-  livox_status QueryFwType(const uint32_t handle);
+sdk_core/command_handler/general_command_handler.h-128-  void UpdateFwType(const uint32_t handle, const uint8_t fw_type);
+sdk_core/command_handler/general_command_handler.h-129- private:
+sdk_core/command_handler/general_command_handler.h-130-  DeviceManager* device_manager_;
+sdk_core/command_handler/general_command_handler.h-131-  std::unique_ptr<CommPort> comm_port_;
+sdk_core/command_handler/general_command_handler.h-132-
+sdk_core/command_handler/general_command_handler.h:133:  std::map<uint32_t, LivoxLidarCfg> custom_lidars_cfg_map_;
+sdk_core/command_handler/general_command_handler.h-134-
+sdk_core/command_handler/general_command_handler.h-135-  std::mutex dev_type_mutex_;
+sdk_core/command_handler/general_command_handler.h-136-  std::map<uint32_t, uint8_t> device_dev_type_;
+sdk_core/command_handler/general_command_handler.h-137-
+sdk_core/command_handler/general_command_handler.h-138-  std::mutex devices_mutex_;
+sdk_core/command_handler/general_command_handler.h-139-  std::map<uint32_t, DeviceInfo> devices_;
+sdk_core/command_handler/general_command_handler.h-140-
+sdk_core/command_handler/general_command_handler.h-141-  std::mutex command_handle_mutex_;
+sdk_core/command_handler/general_command_handler.h-142-  std::map<uint8_t, std::shared_ptr<CommandHandler>> lidars_command_handler_;
+sdk_core/command_handler/general_command_handler.h-143-
+sdk_core/command_handler/general_command_handler.h-144-  std::mutex commands_mutex_;
+sdk_core/command_handler/general_command_handler.h-145-  std::map<uint32_t, std::pair<Command, TimePoint> > commands_;
+--
+sdk_core/command_handler/general_command_handler.cpp-84-  AddDetectedLidar(custom_lidars_cfg_ptr);
+sdk_core/command_handler/general_command_handler.cpp-85-  return true;
+sdk_core/command_handler/general_command_handler.cpp-86-}
+sdk_core/command_handler/general_command_handler.cpp-87-
+sdk_core/command_handler/general_command_handler.cpp-88-void GeneralCommandHandler::AddDetectedLidar(const std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr) {
+sdk_core/command_handler/general_command_handler.cpp-89-  for (auto it = custom_lidars_cfg_ptr->begin(); it != custom_lidars_cfg_ptr->end(); ++it) {
+sdk_core/command_handler/general_command_handler.cpp-90-    const LivoxLidarCfg& lidar_cfg = *it;
+sdk_core/command_handler/general_command_handler.cpp-91-    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());
+sdk_core/command_handler/general_command_handler.cpp:92:    if (custom_lidars_cfg_map_.find(lidar_ip) == custom_lidars_cfg_map_.end()) {
+sdk_core/command_handler/general_command_handler.cpp:93:      custom_lidars_cfg_map_[lidar_ip] = lidar_cfg;
+sdk_core/command_handler/general_command_handler.cpp-94-    }
+sdk_core/command_handler/general_command_handler.cpp-95-  }
+sdk_core/command_handler/general_command_handler.cpp-96-}
+sdk_core/command_handler/general_command_handler.cpp-97-
+sdk_core/command_handler/general_command_handler.cpp-98-void GeneralCommandHandler::Destory() {
+sdk_core/command_handler/general_command_handler.cpp-99-  device_manager_ = nullptr;
+sdk_core/command_handler/general_command_handler.cpp-100-  comm_port_.reset(nullptr);
+sdk_core/command_handler/general_command_handler.cpp-101-  {
+sdk_core/command_handler/general_command_handler.cpp-102-    std::lock_guard<std::mutex> lock(dev_type_mutex_);
+sdk_core/command_handler/general_command_handler.cpp-103-    device_dev_type_.clear();
+sdk_core/command_handler/general_command_handler.cpp-104-  }
+sdk_core/command_handler/general_command_handler.cpp-105-
+--
+sdk_core/command_handler/general_command_handler.cpp-270-  }
+sdk_core/command_handler/general_command_handler.cpp-271-  return true;
+sdk_core/command_handler/general_command_handler.cpp-272-}
+sdk_core/command_handler/general_command_handler.cpp-273-
+sdk_core/command_handler/general_command_handler.cpp-274-void GeneralCommandHandler::CreateCommandHandler(const uint8_t dev_type) {
+sdk_core/command_handler/general_command_handler.cpp-275-  if (!is_view_) {
+sdk_core/command_handler/general_command_handler.cpp-276-    std::lock_guard<std::mutex> lock(command_handle_mutex_);
+sdk_core/command_handler/general_command_handler.cpp-277-    if (dev_type == kLivoxLidarTypeIndustrialHAP) {      
+sdk_core/command_handler/general_command_handler.cpp:278:      if (!(lidars_command_handler_[dev_type]->Init(custom_lidars_cfg_map_))) {
+sdk_core/command_handler/general_command_handler.cpp-279-        LOG_ERROR("General command handler init failed, the lidar of type:{} command init failed.", dev_type);
+sdk_core/command_handler/general_command_handler.cpp-280-      }
+sdk_core/command_handler/general_command_handler.cpp-281-    } else if (dev_type == kLivoxLidarTypeMid360) {     
+sdk_core/command_handler/general_command_handler.cpp:282:      if (!(lidars_command_handler_[dev_type]->Init(custom_lidars_cfg_map_))) {
+sdk_core/command_handler/general_command_handler.cpp-283-        LOG_ERROR("General command handler init failed, the lidar of type:{} command init failed.", dev_type);
+sdk_core/command_handler/general_command_handler.cpp-284-      }
+sdk_core/command_handler/general_command_handler.cpp-285-    } else if (dev_type == kLivoxLidarTypePA) {     
+sdk_core/command_handler/general_command_handler.cpp:286:      if (!(lidars_command_handler_[dev_type]->Init(custom_lidars_cfg_map_))) {
+sdk_core/command_handler/general_command_handler.cpp-287-        LOG_ERROR("General command handler init failed, the lidar of type:{} command init failed.", dev_type);
+sdk_core/command_handler/general_command_handler.cpp-288-      }
+sdk_core/command_handler/general_command_handler.cpp-289-    } else if (dev_type == kLivoxLidarTypeMid360s) {
+sdk_core/command_handler/general_command_handler.cpp:290:      if (!(lidars_command_handler_[dev_type]->Init(custom_lidars_cfg_map_))) {
+sdk_core/command_handler/general_command_handler.cpp-291-        LOG_ERROR("General command handler init failed, the lidar of type:{} command init failed.", dev_type);
+sdk_core/command_handler/general_command_handler.cpp-292-      }
+sdk_core/command_handler/general_command_handler.cpp-293-    }
+sdk_core/command_handler/general_command_handler.cpp-294-    
+sdk_core/command_handler/general_command_handler.cpp-295-    return;
+sdk_core/command_handler/general_command_handler.cpp-296-  }
+sdk_core/command_handler/general_command_handler.cpp-297- 
+sdk_core/command_handler/general_command_handler.cpp-298-  
+sdk_core/command_handler/general_command_handler.cpp-299-  std::lock_guard<std::mutex> lock(command_handle_mutex_);
+sdk_core/command_handler/general_command_handler.cpp-300-  if (lidars_command_handler_.find(dev_type) == lidars_command_handler_.end()) {
+sdk_core/command_handler/general_command_handler.cpp-301-    if (dev_type == kLivoxLidarTypeIndustrialHAP) {
+sdk_core/command_handler/general_command_handler.cpp-302-      std::shared_ptr<HapCommandHandler> hap_command_handler_ptr(new HapCommandHandler(device_manager_));
+--
+sdk_core/command_handler/general_command_handler.cpp-700-      return true;
+sdk_core/command_handler/general_command_handler.cpp-701-    }
+sdk_core/command_handler/general_command_handler.cpp-702-    
+sdk_core/command_handler/general_command_handler.cpp-703-  }
+sdk_core/command_handler/general_command_handler.cpp-704-  return false;
+sdk_core/command_handler/general_command_handler.cpp-705-}
+sdk_core/command_handler/general_command_handler.cpp-706-
+sdk_core/command_handler/general_command_handler.cpp-707-const LivoxLidarCfg& GeneralCommandHandler::GetLidarCfg(const uint32_t handle) {
+sdk_core/command_handler/general_command_handler.cpp:708:  return custom_lidars_cfg_map_[handle];
+sdk_core/command_handler/general_command_handler.cpp-709-}
+sdk_core/command_handler/general_command_handler.cpp-710-
+sdk_core/command_handler/general_command_handler.cpp-711-livox_status GeneralCommandHandler::LivoxLidarRequestReset(uint32_t handle, LivoxLidarResetCallback cb, void* client_data) {
+sdk_core/command_handler/general_command_handler.cpp-712-  LivoxLidarResetRequest reset_request;
+sdk_core/command_handler/general_command_handler.cpp-713-  std::string sn;
+sdk_core/command_handler/general_command_handler.cpp-714-  if (devices_.find(handle) != devices_.end()) {
+sdk_core/command_handler/general_command_handler.cpp-715-    sn = devices_[handle].sn;
+sdk_core/command_handler/general_command_handler.cpp-716-  } else {
+sdk_core/command_handler/general_command_handler.cpp-717-    return kLivoxLidarStatusChannelNotExist;
+sdk_core/command_handler/general_command_handler.cpp-718-  }
+sdk_core/command_handler/general_command_handler.cpp-719-
+sdk_core/command_handler/general_command_handler.cpp-720-  if (sn.size() > 16) {
+
+===== 6. GeneralCommandHandler Init and Destory =====
+    55	
+    56	GeneralCommandHandler& GeneralCommandHandler::GetInstance() {
+    57	  static GeneralCommandHandler general_command_handler;
+    58	  return general_command_handler;
+    59	}
+    60	
+    61	bool GeneralCommandHandler::Init(const std::string& host_ip, const bool is_view, DeviceManager* device_manager) {
+    62	  is_view_ = is_view;
+    63	  detection_host_ip_ = host_ip;
+    64	  device_manager_ = device_manager;
+    65	  comm_port_.reset(new CommPort());
+    66	  return true; 
+    67	}
+    68	
+    69	bool GeneralCommandHandler::Init(std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr, DeviceManager* device_manager) {
+    70	  if (comm_port_ == nullptr) {
+    71	    is_view_ = false;
+    72	    device_manager_ = device_manager;
+    73	    comm_port_.reset(new CommPort());
+    74	  }
+    75	  if (lidars_command_handler_.find(kLivoxLidarTypeIndustrialHAP) == lidars_command_handler_.end()) {
+    76	    lidars_command_handler_[kLivoxLidarTypeIndustrialHAP].reset(new HapCommandHandler(device_manager_));
+    77	  }
+    78	  if (lidars_command_handler_.find(kLivoxLidarTypeMid360) == lidars_command_handler_.end()) {
+    79	    lidars_command_handler_[kLivoxLidarTypeMid360].reset(new Mid360CommandHandler(device_manager_));
+    80	  }
+    81	  if (lidars_command_handler_.find(kLivoxLidarTypeMid360s) == lidars_command_handler_.end()) {
+    82	    lidars_command_handler_[kLivoxLidarTypeMid360s].reset(new Mid360sCommandHandler(device_manager_));
+    83	  }
+    84	  AddDetectedLidar(custom_lidars_cfg_ptr);
+    85	  return true;
+    86	}
+    87	
+    88	void GeneralCommandHandler::AddDetectedLidar(const std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr) {
+    89	  for (auto it = custom_lidars_cfg_ptr->begin(); it != custom_lidars_cfg_ptr->end(); ++it) {
+    90	    const LivoxLidarCfg& lidar_cfg = *it;
+    91	    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());
+    92	    if (custom_lidars_cfg_map_.find(lidar_ip) == custom_lidars_cfg_map_.end()) {
+    93	      custom_lidars_cfg_map_[lidar_ip] = lidar_cfg;
+    94	    }
+    95	  }
+    96	}
+    97	
+    98	void GeneralCommandHandler::Destory() {
+    99	  device_manager_ = nullptr;
+   100	  comm_port_.reset(nullptr);
+   101	  {
+   102	    std::lock_guard<std::mutex> lock(dev_type_mutex_);
+   103	    device_dev_type_.clear();
+   104	  }
+   105	
+   106	  {
+   107	    std::lock_guard<std::mutex> lock(devices_mutex_);
+   108	    devices_.clear();
+   109	  }
+   110	
+   111	  {
+   112	    std::lock_guard<std::mutex> lock(command_handle_mutex_);
+   113	    lidars_command_handler_.clear();
+   114	  }
+   115	
+   116	  {
+   117	    std::mutex commands_mutex_;
+   118	    std::map<uint32_t, std::pair<Command, TimePoint> > commands_;
+   119	  }
+   120	
+   121	  livox_lidar_info_change_cb_ = nullptr;
+   122	  livox_lidar_info_change_client_data_ = nullptr;
+   123	
+   124	  detection_host_ip_ = "";
+   125	  is_view_ = false;
+   126	}
+   127	
+   128	GeneralCommandHandler::~GeneralCommandHandler() { 
+   129	  Destory();
+   130	}
+   131	
+   132	void GeneralCommandHandler::Handler(uint32_t handle, uint16_t lidar_port, uint8_t *buf, uint32_t buf_size) {
+   133	  if (buf == nullptr || buf_size == 0) {
+   134	    return;
+   135	  }
+   136	
+   137	  CommPacket packet;
+   138	  memset(&packet, 0, sizeof(packet));
+   139	
+   140	  if (!(comm_port_->ParseCommStream((uint8_t*)buf, buf_size, &packet))) {
+   141	    LOG_INFO("Parse GeneralCommandHandler Command Stream failed.");
+   142	    return;
+   143	  }
+   144	
+   145	  if (lidar_port == kDetectionPort && packet.cmd_id == kCommandIDLidarSearch) {
+
+===== 7. LoggerManager InitLoggerSavePath and StopAllLogger =====
+sdk_core/logger_handler/logger_manager.cpp-133-  // Only 200 MB of exception log space will be allocated.
+sdk_core/logger_handler/logger_manager.cpp-134-  if (lidar_logger_cfg_ptr->lidar_log_cache_size > 
+sdk_core/logger_handler/logger_manager.cpp-135-      kMaxExceptionLogCachSizeMb * (kExceptionLogCacheRatio + kRealtimeLogCacheRatio) / kExceptionLogCacheRatio) {
+sdk_core/logger_handler/logger_manager.cpp-136-    max_exceptionlog_cache_size_ = kMaxExceptionLogCachSizeMb * 1024 * 1024;
+sdk_core/logger_handler/logger_manager.cpp-137-    max_realtimelog_cache_size_ = (lidar_logger_cfg_ptr->lidar_log_cache_size - kMaxExceptionLogCachSizeMb) * 1024 * 1024;
+sdk_core/logger_handler/logger_manager.cpp-138-  } else {
+sdk_core/logger_handler/logger_manager.cpp-139-    max_realtimelog_cache_size_ = (lidar_logger_cfg_ptr->lidar_log_cache_size * kRealtimeLogCacheRatio /
+sdk_core/logger_handler/logger_manager.cpp-140-                                   (kExceptionLogCacheRatio + kRealtimeLogCacheRatio)) * 1024 * 1024;
+sdk_core/logger_handler/logger_manager.cpp-141-    max_exceptionlog_cache_size_ = (lidar_logger_cfg_ptr->lidar_log_cache_size * kExceptionLogCacheRatio /
+sdk_core/logger_handler/logger_manager.cpp-142-                                    (kExceptionLogCacheRatio + kRealtimeLogCacheRatio)) * 1024 * 1024;
+sdk_core/logger_handler/logger_manager.cpp-143-  }
+sdk_core/logger_handler/logger_manager.cpp-144-
+sdk_core/logger_handler/logger_manager.cpp:145:  if (!InitLoggerSavePath(lidar_logger_cfg_ptr->lidar_log_path)) {
+sdk_core/logger_handler/logger_manager.cpp-146-    LOG_ERROR("Init logger save path failed");
+sdk_core/logger_handler/logger_manager.cpp-147-    log_enable_.store(false);
+sdk_core/logger_handler/logger_manager.cpp-148-    comm_port_.reset();
+sdk_core/logger_handler/logger_manager.cpp-149-    return false;
+sdk_core/logger_handler/logger_manager.cpp-150-  }
+sdk_core/logger_handler/logger_manager.cpp-151-  
+sdk_core/logger_handler/logger_manager.cpp-152-  if (!ChangeHiddenFiles(lidar_logger_cfg_ptr->lidar_log_path)) {
+sdk_core/logger_handler/logger_manager.cpp-153-    LOG_ERROR("Change hidden files to normal files failed");
+sdk_core/logger_handler/logger_manager.cpp-154-  }
+sdk_core/logger_handler/logger_manager.cpp-155-
+sdk_core/logger_handler/logger_manager.cpp-156-  {
+sdk_core/logger_handler/logger_manager.cpp-157-    std::lock_guard<std::mutex> lock(mutex_);
+sdk_core/logger_handler/logger_manager.cpp-158-    cond_ = false;
+sdk_core/logger_handler/logger_manager.cpp-159-  }
+sdk_core/logger_handler/logger_manager.cpp-160-
+sdk_core/logger_handler/logger_manager.cpp-161-  log_cycle_delete_enable_.store(true);
+sdk_core/logger_handler/logger_manager.cpp-162-  try {
+sdk_core/logger_handler/logger_manager.cpp-163-    cycle_delete_thread_ =
+sdk_core/logger_handler/logger_manager.cpp-164-        std::make_shared<std::thread>(
+sdk_core/logger_handler/logger_manager.cpp-165-            &LoggerManager::CycleDelete, this);
+sdk_core/logger_handler/logger_manager.cpp-166-  } catch (...) {
+sdk_core/logger_handler/logger_manager.cpp-167-    LOG_ERROR("Failed to create logger cycle-delete thread.");
+sdk_core/logger_handler/logger_manager.cpp-168-    log_cycle_delete_enable_.store(false);
+sdk_core/logger_handler/logger_manager.cpp-169-    log_enable_.store(false);
+sdk_core/logger_handler/logger_manager.cpp-170-    comm_port_.reset();
+sdk_core/logger_handler/logger_manager.cpp-171-    return false;
+sdk_core/logger_handler/logger_manager.cpp-172-  }
+sdk_core/logger_handler/logger_manager.cpp-173-
+sdk_core/logger_handler/logger_manager.cpp-174-  initialized_ = true;
+sdk_core/logger_handler/logger_manager.cpp-175-  {
+sdk_core/logger_handler/logger_manager.cpp-176-    std::lock_guard<std::mutex> state_lock(state_mutex_);
+sdk_core/logger_handler/logger_manager.cpp-177-    accepting_callbacks_ = true;
+sdk_core/logger_handler/logger_manager.cpp-178-  }
+sdk_core/logger_handler/logger_manager.cpp-179-  return true;
+sdk_core/logger_handler/logger_manager.cpp-180-}
+sdk_core/logger_handler/logger_manager.cpp-181-
+sdk_core/logger_handler/logger_manager.cpp-182-bool LoggerManager::GetLogEnable() {
+sdk_core/logger_handler/logger_manager.cpp-183-  return log_enable_.load();
+sdk_core/logger_handler/logger_manager.cpp-184-}
+sdk_core/logger_handler/logger_manager.cpp-185-
+sdk_core/logger_handler/logger_manager.cpp:186:bool LoggerManager::InitLoggerSavePath(std::string log_root_path) {
+sdk_core/logger_handler/logger_manager.cpp-187-  if (log_root_path.empty()) {
+sdk_core/logger_handler/logger_manager.cpp-188-    LOG_ERROR("Logger root path is empty.");
+sdk_core/logger_handler/logger_manager.cpp-189-    return false;
+sdk_core/logger_handler/logger_manager.cpp-190-  }
+sdk_core/logger_handler/logger_manager.cpp-191-
+sdk_core/logger_handler/logger_manager.cpp-192-  std::string log_root_dir = log_root_path + (log_root_path.back() == '/' ? "" : "/") + "lidar_log/";
+sdk_core/logger_handler/logger_manager.cpp-193-  if (access(log_root_dir.c_str(), 0) != EXIT_SUCCESS) {
+sdk_core/logger_handler/logger_manager.cpp-194-    if (!MakeDirecotory(log_root_dir)) {
+sdk_core/logger_handler/logger_manager.cpp-195-      LOG_ERROR("Can't Create Dir {}", log_root_dir);
+sdk_core/logger_handler/logger_manager.cpp-196-      return false;
+sdk_core/logger_handler/logger_manager.cpp-197-    }
+sdk_core/logger_handler/logger_manager.cpp-198-  }
+sdk_core/logger_handler/logger_manager.cpp-199-  log_root_path_ = log_root_dir;
+sdk_core/logger_handler/logger_manager.cpp-200-  return true;
+sdk_core/logger_handler/logger_manager.cpp-201-}
+sdk_core/logger_handler/logger_manager.cpp-202-
+sdk_core/logger_handler/logger_manager.cpp-203-void LoggerManager::AddDevice(
+sdk_core/logger_handler/logger_manager.cpp-204-    const uint32_t handle,
+sdk_core/logger_handler/logger_manager.cpp-205-    const DetectionData* detection_data) {
+sdk_core/logger_handler/logger_manager.cpp-206-  if (detection_data == nullptr) {
+sdk_core/logger_handler/logger_manager.cpp-207-    return;
+sdk_core/logger_handler/logger_manager.cpp-208-  }
+sdk_core/logger_handler/logger_manager.cpp-209-
+sdk_core/logger_handler/logger_manager.cpp-210-  std::lock_guard<std::mutex> lock(state_mutex_);
+sdk_core/logger_handler/logger_manager.cpp-211-
+sdk_core/logger_handler/logger_manager.cpp-212-  if (is_destroy_.load() || !accepting_callbacks_) {
+sdk_core/logger_handler/logger_manager.cpp-213-    return;
+sdk_core/logger_handler/logger_manager.cpp-214-  }
+sdk_core/logger_handler/logger_manager.cpp-215-
+sdk_core/logger_handler/logger_manager.cpp-216-  if (devices_info_.find(handle) != devices_info_.end()) {
+sdk_core/logger_handler/logger_manager.cpp-217-    return;
+sdk_core/logger_handler/logger_manager.cpp-218-  }
+sdk_core/logger_handler/logger_manager.cpp-219-
+sdk_core/logger_handler/logger_manager.cpp-220-  auto& device_info = devices_info_[handle];
+sdk_core/logger_handler/logger_manager.cpp-221-  device_info.sn = detection_data->sn;
+sdk_core/logger_handler/logger_manager.cpp-222-  device_info.dev_type = detection_data->dev_type;
+sdk_core/logger_handler/logger_manager.cpp-223-
+sdk_core/logger_handler/logger_manager.cpp-224-  device_info.lidar_ip =
+sdk_core/logger_handler/logger_manager.cpp-225-      std::to_string(detection_data->lidar_ip[0]) + "." +
+sdk_core/logger_handler/logger_manager.cpp-226-      std::to_string(detection_data->lidar_ip[1]) + "." +
+sdk_core/logger_handler/logger_manager.cpp-227-      std::to_string(detection_data->lidar_ip[2]) + "." +
+sdk_core/logger_handler/logger_manager.cpp-228-      std::to_string(detection_data->lidar_ip[3]);
+sdk_core/logger_handler/logger_manager.cpp-229-
+sdk_core/logger_handler/logger_manager.cpp-230-  device_info.cmd_port = detection_data->cmd_port;
+sdk_core/logger_handler/logger_manager.cpp-231-}
+sdk_core/logger_handler/logger_manager.cpp-232-
+sdk_core/logger_handler/logger_manager.cpp-233-void LoggerManager::RemoveDevice(const uint32_t handle) {
+sdk_core/logger_handler/logger_manager.cpp-234-  std::lock_guard<std::mutex> lock(state_mutex_);
+sdk_core/logger_handler/logger_manager.cpp-235-  devices_info_.erase(handle);
+sdk_core/logger_handler/logger_manager.cpp-236-}
+sdk_core/logger_handler/logger_manager.cpp-237-
+sdk_core/logger_handler/logger_manager.cpp-238-livox_status LoggerManager::StartLogger(const uint32_t handle, const LivoxLidarLogType log_type,
+sdk_core/logger_handler/logger_manager.cpp-239-    LivoxLidarLoggerCallback cb, void* client_data) {
+sdk_core/logger_handler/logger_manager.cpp-240-  if (log_enable_.load() == false) {
+sdk_core/logger_handler/logger_manager.cpp-241-    LOG_INFO("Disable logger.");
+--
+sdk_core/logger_handler/logger_manager.cpp-521-        remove(
+sdk_core/logger_handler/logger_manager.cpp-522-            (exception_log_save_path + "/" +
+sdk_core/logger_handler/logger_manager.cpp-523-             exception_files_.begin()->second).c_str());
+sdk_core/logger_handler/logger_manager.cpp-524-
+sdk_core/logger_handler/logger_manager.cpp-525-        exception_files_.erase(exception_files_.begin());
+sdk_core/logger_handler/logger_manager.cpp-526-      }
+sdk_core/logger_handler/logger_manager.cpp-527-
+sdk_core/logger_handler/logger_manager.cpp-528-      exception_files_.clear();
+sdk_core/logger_handler/logger_manager.cpp-529-    }
+sdk_core/logger_handler/logger_manager.cpp-530-  }
+sdk_core/logger_handler/logger_manager.cpp-531-}
+sdk_core/logger_handler/logger_manager.cpp-532-
+sdk_core/logger_handler/logger_manager.cpp:533:void LoggerManager::StopAllLogger() {
+sdk_core/logger_handler/logger_manager.cpp-534-  if (!log_enable_.load()) {
+sdk_core/logger_handler/logger_manager.cpp-535-    return;
+sdk_core/logger_handler/logger_manager.cpp-536-  }
+sdk_core/logger_handler/logger_manager.cpp-537-
+sdk_core/logger_handler/logger_manager.cpp-538-  std::vector<uint32_t> handles;
+sdk_core/logger_handler/logger_manager.cpp-539-
+sdk_core/logger_handler/logger_manager.cpp-540-  {
+sdk_core/logger_handler/logger_manager.cpp-541-    std::lock_guard<std::mutex> lock(state_mutex_);
+sdk_core/logger_handler/logger_manager.cpp-542-
+sdk_core/logger_handler/logger_manager.cpp-543-    for (const auto& device : devices_info_) {
+sdk_core/logger_handler/logger_manager.cpp-544-      handles.push_back(device.first);
+sdk_core/logger_handler/logger_manager.cpp-545-    }
+sdk_core/logger_handler/logger_manager.cpp-546-  }
+sdk_core/logger_handler/logger_manager.cpp-547-
+sdk_core/logger_handler/logger_manager.cpp-548-  EnableDeviceLoggerRequest request = {};
+sdk_core/logger_handler/logger_manager.cpp-549-
+sdk_core/logger_handler/logger_manager.cpp-550-  request.log_type =
+sdk_core/logger_handler/logger_manager.cpp-551-      static_cast<uint8_t>(kLivoxLidarRealTimeLog);
+sdk_core/logger_handler/logger_manager.cpp-552-  request.enable = false;
+sdk_core/logger_handler/logger_manager.cpp-553-
+sdk_core/logger_handler/logger_manager.cpp-554-  for (const uint32_t handle : handles) {
+sdk_core/logger_handler/logger_manager.cpp-555-    GeneralCommandHandler::GetInstance().SendLoggerCommand(
+sdk_core/logger_handler/logger_manager.cpp-556-        handle,
+sdk_core/logger_handler/logger_manager.cpp-557-        kCommandIDLidarCollectionLog,
+sdk_core/logger_handler/logger_manager.cpp-558-        reinterpret_cast<uint8_t*>(&request),
+sdk_core/logger_handler/logger_manager.cpp-559-        sizeof(request),
+sdk_core/logger_handler/logger_manager.cpp-560-        MakeCommandCallback<LivoxLidarLoggerResponse>(
+sdk_core/logger_handler/logger_manager.cpp-561-            nullptr, nullptr));
+sdk_core/logger_handler/logger_manager.cpp-562-  }
+sdk_core/logger_handler/logger_manager.cpp-563-}
+sdk_core/logger_handler/logger_manager.cpp-564-
+sdk_core/logger_handler/logger_manager.cpp-565-livox_status LoggerManager::StopLogger(const uint32_t handle, const LivoxLidarLogType log_type,
+sdk_core/logger_handler/logger_manager.cpp-566-    LivoxLidarLoggerCallback cb, void* client_data) {
+sdk_core/logger_handler/logger_manager.cpp-567-
+sdk_core/logger_handler/logger_manager.cpp-568-  LOG_INFO("Stop Logger handler: {}, log_type: {}", handle, log_type);
+sdk_core/logger_handler/logger_manager.cpp-569-
+sdk_core/logger_handler/logger_manager.cpp-570-  EnableDeviceLoggerRequest enable_req = {};
+sdk_core/logger_handler/logger_manager.cpp-571-  enable_req.log_type = log_type;
+sdk_core/logger_handler/logger_manager.cpp-572-  enable_req.enable = false;
+sdk_core/logger_handler/logger_manager.cpp-573-
+sdk_core/logger_handler/logger_manager.cpp-574-  return GeneralCommandHandler::GetInstance().SendLoggerCommand(handle, 
+sdk_core/logger_handler/logger_manager.cpp-575-      kCommandIDLidarCollectionLog, (uint8_t*)&enable_req, sizeof(EnableDeviceLoggerRequest),
+sdk_core/logger_handler/logger_manager.cpp-576-      MakeCommandCallback<LivoxLidarLoggerResponse>(cb, client_data));
+sdk_core/logger_handler/logger_manager.cpp-577-}
+sdk_core/logger_handler/logger_manager.cpp-578-
+sdk_core/logger_handler/logger_manager.cpp-579-void LoggerManager::LoggerStopCallback(livox_status status, uint32_t handle, LivoxLidarLoggerResponse* response, void* client_data) {
+sdk_core/logger_handler/logger_manager.cpp-580-  if (status != kLivoxLidarStatusSuccess) {
+sdk_core/logger_handler/logger_manager.cpp-581-    LOG_ERROR("Lidar:{} stop logger failed, the status:{}", handle, status);
+sdk_core/logger_handler/logger_manager.cpp-582-    if (client_data) {
+sdk_core/logger_handler/logger_manager.cpp-583-      LoggerManager* manager = static_cast<LoggerManager*>(client_data);
+sdk_core/logger_handler/logger_manager.cpp-584-      manager->StopLogger(handle, kLivoxLidarRealTimeLog, LoggerManager::LoggerStopCallback, client_data);
+sdk_core/logger_handler/logger_manager.cpp-585-    }
+sdk_core/logger_handler/logger_manager.cpp-586-    return;
+sdk_core/logger_handler/logger_manager.cpp-587-  }
+sdk_core/logger_handler/logger_manager.cpp-588-
+--
+sdk_core/logger_handler/logger_manager.cpp-641-    cv_.notify_one();
+sdk_core/logger_handler/logger_manager.cpp-642-  }
+sdk_core/logger_handler/logger_manager.cpp-643-
+sdk_core/logger_handler/logger_manager.cpp-644-  if (cycle_delete_thread_) {
+sdk_core/logger_handler/logger_manager.cpp-645-    if (cycle_delete_thread_->joinable()) {
+sdk_core/logger_handler/logger_manager.cpp-646-      cycle_delete_thread_->join();
+sdk_core/logger_handler/logger_manager.cpp-647-    }
+sdk_core/logger_handler/logger_manager.cpp-648-
+sdk_core/logger_handler/logger_manager.cpp-649-    cycle_delete_thread_.reset();
+sdk_core/logger_handler/logger_manager.cpp-650-  }
+sdk_core/logger_handler/logger_manager.cpp-651-
+sdk_core/logger_handler/logger_manager.cpp-652-  // Keep device information until stop commands are submitted.
+sdk_core/logger_handler/logger_manager.cpp:653:  StopAllLogger();
+sdk_core/logger_handler/logger_manager.cpp-654-
+sdk_core/logger_handler/logger_manager.cpp-655-  std::map<uint32_t, std::shared_ptr<LoggerHandler>>
+sdk_core/logger_handler/logger_manager.cpp-656-      old_handlers;
+sdk_core/logger_handler/logger_manager.cpp-657-
+sdk_core/logger_handler/logger_manager.cpp-658-  {
+sdk_core/logger_handler/logger_manager.cpp-659-    std::lock_guard<std::mutex> state_lock(state_mutex_);
+sdk_core/logger_handler/logger_manager.cpp-660-
+sdk_core/logger_handler/logger_manager.cpp-661-    old_handlers.swap(handlers_);
+sdk_core/logger_handler/logger_manager.cpp-662-    devices_info_.clear();
+sdk_core/logger_handler/logger_manager.cpp-663-    comm_port_.reset();
+sdk_core/logger_handler/logger_manager.cpp-664-  }
+sdk_core/logger_handler/logger_manager.cpp-665-
+sdk_core/logger_handler/logger_manager.cpp-666-  // Destroy file handlers outside the state lock.
+sdk_core/logger_handler/logger_manager.cpp-667-  for (auto& item : old_handlers) {
+sdk_core/logger_handler/logger_manager.cpp-668-    if (item.second) {
+sdk_core/logger_handler/logger_manager.cpp-669-      item.second->Destory();
+sdk_core/logger_handler/logger_manager.cpp-670-    }
+sdk_core/logger_handler/logger_manager.cpp-671-  }
+sdk_core/logger_handler/logger_manager.cpp-672-
+sdk_core/logger_handler/logger_manager.cpp-673-  realtime_files_.clear();
+sdk_core/logger_handler/logger_manager.cpp-674-  exception_files_.clear();
+sdk_core/logger_handler/logger_manager.cpp-675-
+sdk_core/logger_handler/logger_manager.cpp-676-  if (log_enable_.load()) {
+sdk_core/logger_handler/logger_manager.cpp-677-    ChangeHiddenFiles(log_root_path_);
+sdk_core/logger_handler/logger_manager.cpp-678-  }
+sdk_core/logger_handler/logger_manager.cpp-679-
+sdk_core/logger_handler/logger_manager.cpp-680-  log_enable_.store(false);
+sdk_core/logger_handler/logger_manager.cpp-681-  initialized_ = false;
+sdk_core/logger_handler/logger_manager.cpp-682-return true;
+sdk_core/logger_handler/logger_manager.cpp-683-}
+sdk_core/logger_handler/logger_manager.cpp-684-
+sdk_core/logger_handler/logger_manager.cpp-685-LoggerManager::~LoggerManager() {
+sdk_core/logger_handler/logger_manager.cpp-686-  Destory();
+sdk_core/logger_handler/logger_manager.cpp-687-}
+sdk_core/logger_handler/logger_manager.cpp-688-
+sdk_core/logger_handler/logger_manager.cpp-689-
+sdk_core/logger_handler/logger_manager.cpp-690-} // namespace lidar
+sdk_core/logger_handler/logger_manager.cpp-691-}  // namespace livox
+--
+sdk_core/logger_handler/logger_manager.h-78-  bool GetLogEnable();
+sdk_core/logger_handler/logger_manager.h-79-  void AddDevice(const uint32_t handle, const DetectionData* detection_data);
+sdk_core/logger_handler/logger_manager.h-80-  void RemoveDevice(const uint32_t handle);
+sdk_core/logger_handler/logger_manager.h-81-  bool Destory();
+sdk_core/logger_handler/logger_manager.h-82-
+sdk_core/logger_handler/logger_manager.h-83-  livox_status StartLogger(const uint32_t handle, const LivoxLidarLogType log_type, LivoxLidarLoggerCallback cb, void* client_data);
+sdk_core/logger_handler/logger_manager.h-84-  livox_status StopLogger(const uint32_t handle, const LivoxLidarLogType log_type, LivoxLidarLoggerCallback cb, void* client_data);
+sdk_core/logger_handler/logger_manager.h-85-
+sdk_core/logger_handler/logger_manager.h-86-  void Handler(uint32_t handle, uint16_t lidar_port, uint8_t *buf, uint32_t buf_size);
+sdk_core/logger_handler/logger_manager.h-87-  static void LoggerStopCallback(livox_status status, uint32_t handle, LivoxLidarLoggerResponse* response, void* client_data);
+sdk_core/logger_handler/logger_manager.h-88-
+sdk_core/logger_handler/logger_manager.h-89-private:
+sdk_core/logger_handler/logger_manager.h:90:  bool InitLoggerSavePath(std::string log_root_path);
+sdk_core/logger_handler/logger_manager.h-91-  void CreateDeviceDir(const uint32_t handle, const LidarDeviceInfo& device_info);
+sdk_core/logger_handler/logger_manager.h-92-
+sdk_core/logger_handler/logger_manager.h-93-  void OnLoggerCreate(
+sdk_core/logger_handler/logger_manager.h-94-    const uint32_t handle,
+sdk_core/logger_handler/logger_manager.h-95-    const DeviceLoggerFilePushRequest& data,
+sdk_core/logger_handler/logger_manager.h-96-    const uint8_t* payload);
+sdk_core/logger_handler/logger_manager.h-97-
+sdk_core/logger_handler/logger_manager.h-98-void OnLoggerStopped(
+sdk_core/logger_handler/logger_manager.h-99-    const uint32_t handle,
+sdk_core/logger_handler/logger_manager.h-100-    const DeviceLoggerFilePushRequest& data,
+sdk_core/logger_handler/logger_manager.h-101-    const uint8_t* payload);
+sdk_core/logger_handler/logger_manager.h-102-
+sdk_core/logger_handler/logger_manager.h-103-void OnLoggerTransfer(
+sdk_core/logger_handler/logger_manager.h-104-    const uint32_t handle,
+sdk_core/logger_handler/logger_manager.h-105-    const DeviceLoggerFilePushRequest& data,
+sdk_core/logger_handler/logger_manager.h-106-    const uint8_t* payload);
+sdk_core/logger_handler/logger_manager.h-107-
+sdk_core/logger_handler/logger_manager.h-108-  void CycleDelete();
+sdk_core/logger_handler/logger_manager.h-109-
+sdk_core/logger_handler/logger_manager.h:110:  void StopAllLogger();
+sdk_core/logger_handler/logger_manager.h-111-private:
+sdk_core/logger_handler/logger_manager.h-112-  std::mutex lifecycle_mutex_;
+sdk_core/logger_handler/logger_manager.h-113-  // Protected by lifecycle_mutex_.
+sdk_core/logger_handler/logger_manager.h-114-  bool initialized_ = false;
+sdk_core/logger_handler/logger_manager.h-115-
+sdk_core/logger_handler/logger_manager.h-116-  std::mutex state_mutex_;
+sdk_core/logger_handler/logger_manager.h-117-  // Protected by state_mutex_.
+sdk_core/logger_handler/logger_manager.h-118-  bool accepting_callbacks_ = false;
+sdk_core/logger_handler/logger_manager.h-119-  std::atomic<bool> log_enable_;
+sdk_core/logger_handler/logger_manager.h-120-  std::atomic<bool> log_cycle_delete_enable_;
+sdk_core/logger_handler/logger_manager.h-121-  std::string log_root_path_;
+sdk_core/logger_handler/logger_manager.h-122-  uint64_t max_realtimelog_cache_size_;
+sdk_core/logger_handler/logger_manager.h-123-  uint64_t max_exceptionlog_cache_size_;
+sdk_core/logger_handler/logger_manager.h-124-
+sdk_core/logger_handler/logger_manager.h-125-  std::unique_ptr<CommPort> comm_port_;
+sdk_core/logger_handler/logger_manager.h-126-
+sdk_core/logger_handler/logger_manager.h-127-  std::shared_ptr<std::thread> cycle_delete_thread_;
+sdk_core/logger_handler/logger_manager.h-128-  bool cond_;
+sdk_core/logger_handler/logger_manager.h-129-  std::mutex mutex_;
+sdk_core/logger_handler/logger_manager.h-130-  std::condition_variable cv_;
+sdk_core/logger_handler/logger_manager.h-131-
+sdk_core/logger_handler/logger_manager.h-132-  std::map<uint32_t, LidarDeviceInfo> devices_info_;
+sdk_core/logger_handler/logger_manager.h-133-  std::map<uint32_t, std::shared_ptr<LoggerHandler>> handlers_;
+sdk_core/logger_handler/logger_manager.h-134-
+sdk_core/logger_handler/logger_manager.h-135-  std::multimap<std::string, std::string> realtime_files_;
+sdk_core/logger_handler/logger_manager.h-136-  std::multimap<std::string, std::string> exception_files_;
+sdk_core/logger_handler/logger_manager.h-137-
+sdk_core/logger_handler/logger_manager.h-138-  std::atomic<bool> is_destroy_;
+sdk_core/logger_handler/logger_manager.h-139-
+sdk_core/logger_handler/logger_manager.h-140-};
+sdk_core/logger_handler/logger_manager.h-141-
+sdk_core/logger_handler/logger_manager.h-142-} // namespace lidar
+sdk_core/logger_handler/logger_manager.h-143-}  // namespace livox
+sdk_core/logger_handler/logger_manager.h-144-
+sdk_core/logger_handler/logger_manager.h-145-#endif  // LIVOX_LOGGER_MANAGER_H_
+
+===== 8. Current worktree status =====
+ M sdk_core/CMakeLists.txt
+ M sdk_core/base/io_loop.cpp
+ M sdk_core/base/io_loop.h
+ M sdk_core/base/io_thread.cpp
+ M sdk_core/base/io_thread.h
+ M sdk_core/base/multiple_io/multiple_io_base.cpp
+ M sdk_core/base/multiple_io/multiple_io_base.h
+ M sdk_core/base/multiple_io/multiple_io_epoll.cpp
+ M sdk_core/base/multiple_io/multiple_io_poll.cpp
+ M sdk_core/base/multiple_io/multiple_io_select.cpp
+ M sdk_core/base/network/network_util.h
+ M sdk_core/base/network/unix/network_util.cpp
+ M sdk_core/base/network/win/network_util.cpp
+ M sdk_core/base/thread_base.cpp
+ M sdk_core/base/thread_base.h
+ M sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+ M sdk_core/base/wake_up/wake_up_pipe.h
+ M sdk_core/comm/define.h
+ M sdk_core/debug_point_cloud_handler/debug_point_cloud_manager.cpp
+ M sdk_core/device_manager.cpp
+ M sdk_core/device_manager.h
+ M sdk_core/livox_lidar_sdk.cpp
+ M sdk_core/logger_handler/logger_handler.cpp
+ M sdk_core/logger_handler/logger_handler.h
+ M sdk_core/logger_handler/logger_manager.cpp
+ M sdk_core/logger_handler/logger_manager.h
+ M sdk_core/parse_cfg_file.cpp
+ M sdk_core/upgrade/firmware.cpp
+ M tests/CMakeLists.txt
+ M tests/sdk_firmware_file_test.cpp
+?? TaskPlan.md
+?? sdk_core/base/socket_handle.h
+?? sdk_core/upgrade/md5.cpp
+?? sdk_core/upgrade/md5.h
+?? tests/sdk_epoll_test.cpp
+?? tests/sdk_init_rollback_test.cpp
+?? tests/sdk_io_loop_registration_test.cpp
+?? tests/sdk_io_thread_lifecycle_test.cpp
+?? tests/sdk_logger_handler_test.cpp
+?? tests/sdk_md5_test.cpp
+?? tests/sdk_socket_handle_test.cpp
+?? tests/sdk_thread_lifecycle_test.cpp
+?? tests/sdk_wakeup_pipe_test.cpp
+
