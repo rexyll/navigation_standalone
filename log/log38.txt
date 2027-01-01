@@ -1,0 +1,1474 @@
+earl@earl-VMware-Virtual-Platform:~/workspace/livox-sdk2-v1.3.1-remediation$ cd ~/workspace/livox-sdk2-v1.3.1-remediation
+
+python3 - <<'PY'
+from pathlib import Path
+from datetime import datetime
+import os
+import stat
+import shutil
+import tempfile
+
+repo = Path.cwd().resolve()
+expected = (Path.home() / "workspace/livox-sdk2-v1.3.1-remediation").resolve()
+if repo != expected:
+    raise RuntimeError(f"Unexpected repository: {repo}")
+
+parse_path = repo / "sdk_core/parse_cfg_file.cpp"
+test_path = repo / "tests/sdk_parse_cfg_file_test.cpp"
+
+for path in (parse_path, test_path):
+    if path.is_symlink() or not path.is_file():
+PYint(f"[PASS] Backup directory: {backup_dir}")ack verification.")ved.")ch"))e").");t.");
+[PASS] Non-object host_net_info array elements are rejected.
+[PASS] Explicit non-array lidar_ip values are rejected.
+[PASS] Non-string lidar_ip array elements are rejected.
+[PASS] Eight malformed nested-entry cases added.
+[PASS] Valid new-format custom lidar positive test added.
+[PASS] Existing old-format HAP and transaction tests preserved.
+[PASS] Both modified files passed read-back verification.
+[PASS] Backup directory: /home/earl/workspace/_backups/livox-sdk2-v1.3.1-remediation/20270101T223944_159284_parse-new-lidar-nested-validation
+earl@earl-VMware-Virtual-Platform:~/workspace/livox-sdk2-v1.3.1-remediation$ cd ~/workspace/livox-sdk2-v1.3.1-remediation
+
+echo "===== 1. Diff check ====="
+git diff --check
+
+echo
+echo "===== 2. Review ParseNewLidarCfg ====="
+git diff -- sdk_core/parse_cfg_file.cpp
+
+echo
+echo "===== 3. Build parser tests ====="
+cmake --build build -j"$(nproc)" \
+  --target sdk_parse_cfg_file_test sdk_init_rollback_test
+
+echo
+echo "===== 4. Run parser tests ====="
+ctest --test-dir build -V -R '^sdk_parse_cfg_file_test$'
+
+echo
+echo "===== 5. Repeat parser tests 20 times ====="
+ctest --test-dir build --output-on-failure \
+git diff --checkinal diff check ====="lure \====="
+===== 1. Diff check =====
+
+===== 2. Review ParseNewLidarCfg =====
+diff --git a/sdk_core/parse_cfg_file.cpp b/sdk_core/parse_cfg_file.cpp
+index 615d99c..546344d 100644
+--- a/sdk_core/parse_cfg_file.cpp
++++ b/sdk_core/parse_cfg_file.cpp
+@@ -24,11 +24,25 @@
+ #include "parse_cfg_file.h"
+ #include "base/logging.h"
+ 
++#include <cstdio>
+ #include <map>
++#include <memory>
+ #include <string>
+ 
+ namespace livox {
+ namespace lidar {
++namespace {
++
++struct FileCloser {
++  void operator()(std::FILE* file) const {
++    if (file != nullptr) {
++      std::fclose(file);
++    }
++  }
++};
++
++}  // namespace
++
+ 
+ const std::map<std::string, LivoxLidarDeviceType> dev_type_map = {
+   {"HAP",     kLivoxLidarTypeIndustrialHAP},
+@@ -44,130 +58,139 @@ bool ParseCfgFile::Parse(std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg
+                          std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr,
+                          std::shared_ptr<LivoxLidarLoggerCfg>& lidar_logger_cfg_ptr,
+                          std::shared_ptr<LivoxLidarSdkFrameworkCfg>& sdk_framework_cfg_ptr) {
+-  FILE* raw_file = std::fopen(path_.c_str(), "rb");
++  std::unique_ptr<std::FILE, FileCloser> raw_file(
++      std::fopen(path_.c_str(), "rb"));
+   if (!raw_file) {
+     LOG_INFO("Parse lidar config failed, can not open json config file!");
++    return false;
+   }
+   char read_buffer[32768];
+-  rapidjson::FileReadStream config_file(raw_file, read_buffer, sizeof(read_buffer));  
++  rapidjson::FileReadStream config_file(raw_file.get(), read_buffer, sizeof(read_buffer));
+   rapidjson::Document doc;
+   if (doc.ParseStream(config_file).HasParseError()) {
+-    if (raw_file) {
+-      std::fclose(raw_file);
+-    }
+     LOG_ERROR("Parse lidar config failed, parse the config file has error!");
+     return false;
+   }
+ 
+-  lidars_cfg_ptr.reset(new std::vector<LivoxLidarCfg>());
+-  custom_lidars_cfg_ptr.reset(new std::vector<LivoxLidarCfg>());
+-  lidar_logger_cfg_ptr.reset(new LivoxLidarLoggerCfg());
+-  sdk_framework_cfg_ptr.reset(new LivoxLidarSdkFrameworkCfg());
++  // Build parsing results privately. Caller-visible outputs are only
++  // replaced after every configuration section has been validated.
++  std::shared_ptr<std::vector<LivoxLidarCfg> > parsed_lidars_cfg_ptr;
++  std::shared_ptr<std::vector<LivoxLidarCfg> > parsed_custom_lidars_cfg_ptr;
++  std::shared_ptr<LivoxLidarLoggerCfg> parsed_lidar_logger_cfg_ptr;
++  std::shared_ptr<LivoxLidarSdkFrameworkCfg> parsed_sdk_framework_cfg_ptr;
++
++
++  parsed_lidars_cfg_ptr.reset(new std::vector<LivoxLidarCfg>());
++  parsed_custom_lidars_cfg_ptr.reset(new std::vector<LivoxLidarCfg>());
++  parsed_lidar_logger_cfg_ptr.reset(new LivoxLidarLoggerCfg());
++  parsed_sdk_framework_cfg_ptr.reset(new LivoxLidarSdkFrameworkCfg());
+ 
+   if (doc.HasMember("master_sdk")) {
+     if (doc["master_sdk"].IsBool()) {
+-      sdk_framework_cfg_ptr->master_sdk = doc["master_sdk"].GetBool();
+-      if (sdk_framework_cfg_ptr->master_sdk) {
++      parsed_sdk_framework_cfg_ptr->master_sdk = doc["master_sdk"].GetBool();
++      if (parsed_sdk_framework_cfg_ptr->master_sdk) {
+         LOG_INFO("set master/slave sdk to master sdk");
+       } else {
+         LOG_INFO("set master/slave sdk to slave sdk");
+       }
+     } else {
+       LOG_ERROR("set master/slave sdk error");
+-      if (raw_file) {
+-        std::fclose(raw_file);
+-      }
+       return false;
+     }
+   } else {
+     LOG_INFO("set master/slave sdk to master sdk by default");
+-    sdk_framework_cfg_ptr->master_sdk = true;
++    parsed_sdk_framework_cfg_ptr->master_sdk = true;
+   }
+ 
+   if (doc.HasMember("lidar_log_enable")) {
+     if (doc["lidar_log_enable"].IsBool()) {
+-      lidar_logger_cfg_ptr->lidar_log_enable = doc["lidar_log_enable"].GetBool();
++      parsed_lidar_logger_cfg_ptr->lidar_log_enable = doc["lidar_log_enable"].GetBool();
+     } else {
+       LOG_ERROR("Lidar log enable data type is error");
+-      if (raw_file) {
+-        std::fclose(raw_file);
+-      }
+       return false;
+     }
+ 
+     if (doc.HasMember("lidar_log_cache_size_MB") && doc["lidar_log_cache_size_MB"].IsUint()) {
+-      lidar_logger_cfg_ptr->lidar_log_cache_size = doc["lidar_log_cache_size_MB"].GetUint();
++      parsed_lidar_logger_cfg_ptr->lidar_log_cache_size = doc["lidar_log_cache_size_MB"].GetUint();
+     } else {
+       LOG_ERROR("Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint");
+-      if (raw_file) {
+-        std::fclose(raw_file);
+-      }
+       return false;
+     }
+ 
+     if (doc.HasMember("lidar_log_path") && doc["lidar_log_path"].IsString()) {
+-      lidar_logger_cfg_ptr->lidar_log_path = doc["lidar_log_path"].GetString();
++      parsed_lidar_logger_cfg_ptr->lidar_log_path = doc["lidar_log_path"].GetString();
+     } else {
+       LOG_ERROR("Parse json file failed, has not lidar_log_path member or lidar_log_path is uint");
+-      if (raw_file) {
+-        std::fclose(raw_file);
+-      }
+       return false;
+     }
+     LOG_INFO("Lidar log cfg, lidar_log_enable:{}, lidar_log_cache_size_MB:{}, lidar_log_path:{}",
+-        lidar_logger_cfg_ptr->lidar_log_enable, lidar_logger_cfg_ptr->lidar_log_cache_size,
+-        lidar_logger_cfg_ptr->lidar_log_path.c_str());
++        parsed_lidar_logger_cfg_ptr->lidar_log_enable, parsed_lidar_logger_cfg_ptr->lidar_log_cache_size,
++        parsed_lidar_logger_cfg_ptr->lidar_log_path.c_str());
+   } else {
+-    lidar_logger_cfg_ptr->lidar_log_enable = false;
+-    lidar_logger_cfg_ptr->lidar_log_cache_size = 0;
+-    lidar_logger_cfg_ptr->lidar_log_path = "./"; // TODO Executable program path
++    parsed_lidar_logger_cfg_ptr->lidar_log_enable = false;
++    parsed_lidar_logger_cfg_ptr->lidar_log_cache_size = 0;
++    parsed_lidar_logger_cfg_ptr->lidar_log_path = "./"; // TODO Executable program path
+     if (doc.HasMember("lidar_log_path") && doc["lidar_log_path"].IsString()) {
+-      lidar_logger_cfg_ptr->lidar_log_path = doc["lidar_log_path"].GetString();
++      parsed_lidar_logger_cfg_ptr->lidar_log_path = doc["lidar_log_path"].GetString();
+     }
+     LOG_INFO("Livox lidar logger disable.");
+   }
+ 
+ 
+-  if (doc.HasMember("HAP") && doc["HAP"].IsObject()) {
++  if (doc.HasMember("HAP")) {
++    if (!doc["HAP"].IsObject()) {
++      LOG_ERROR("Parse HAP configuration failed, HAP must be an object.");
++      return false;
++    }
++
+     uint8_t device_type = dev_type_map.at("HAP");
+     const rapidjson::Value &object = doc["HAP"];
+ 
+-    if (!ParseLidarCfg(object, device_type, lidars_cfg_ptr, custom_lidars_cfg_ptr)) {
+-      if (raw_file) {
+-        std::fclose(raw_file);
+-      }
++    if (!ParseLidarCfg(
++            object, device_type,
++            parsed_lidars_cfg_ptr, parsed_custom_lidars_cfg_ptr)) {
+       return false;
+     }
+   }
+ 
+-  if (doc.HasMember("MID360") && doc["MID360"].IsObject()) {
+-    uint8_t device_type = dev_type_map.at("MID360");    
++  if (doc.HasMember("MID360")) {
++    if (!doc["MID360"].IsObject()) {
++      LOG_ERROR("Parse MID360 configuration failed, MID360 must be an object.");
++      return false;
++    }
++
++    uint8_t device_type = dev_type_map.at("MID360");
+     const rapidjson::Value &object = doc["MID360"];
+ 
+-    if (!ParseLidarCfg(object, device_type, lidars_cfg_ptr, custom_lidars_cfg_ptr)) {
+-      if (raw_file) {
+-        std::fclose(raw_file);
+-      }
++    if (!ParseLidarCfg(
++            object, device_type,
++            parsed_lidars_cfg_ptr, parsed_custom_lidars_cfg_ptr)) {
+       return false;
+     }
+   }
+-  
+-  if (doc.HasMember("Mid360s") && doc["Mid360s"].IsObject()) {
+-    
+-      uint8_t device_type = dev_type_map.at("Mid360s");    
+-      const rapidjson::Value &object = doc["Mid360s"];
+-
+-      if (!ParseLidarCfg(object, device_type, lidars_cfg_ptr, custom_lidars_cfg_ptr)) {
+-        if (raw_file) {
+-          std::fclose(raw_file);
+-      }
++
++  if (doc.HasMember("Mid360s")) {
++    if (!doc["Mid360s"].IsObject()) {
++      LOG_ERROR("Parse Mid360s configuration failed, Mid360s must be an object.");
+       return false;
+     }
+-  }
+ 
+-  if (raw_file) {
+-    std::fclose(raw_file);
++    uint8_t device_type = dev_type_map.at("Mid360s");
++    const rapidjson::Value &object = doc["Mid360s"];
++
++    if (!ParseLidarCfg(
++            object, device_type,
++            parsed_lidars_cfg_ptr, parsed_custom_lidars_cfg_ptr)) {
++      return false;
++    }
+   }
++
++  // Commit all four outputs only after the complete parse succeeds.
++  lidars_cfg_ptr.swap(parsed_lidars_cfg_ptr);
++  custom_lidars_cfg_ptr.swap(parsed_custom_lidars_cfg_ptr);
++  lidar_logger_cfg_ptr.swap(parsed_lidar_logger_cfg_ptr);
++  sdk_framework_cfg_ptr.swap(parsed_sdk_framework_cfg_ptr);
++
+   return true;
+ }
+ 
+@@ -189,39 +212,61 @@ bool ParseCfgFile::ParseLidarCfg(const rapidjson::Value &object, const uint8_t&
+   return true;
+ }
+ 
+-bool ParseCfgFile::ParseNewLidarCfg(const rapidjson::Value &object, const uint8_t& device_type, std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg_ptr, std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr) {
++bool ParseCfgFile::ParseNewLidarCfg(
++    const rapidjson::Value &object,
++    const uint8_t& device_type,
++    std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg_ptr,
++    std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr) {
+   const rapidjson::Value &host_net_info_object = object["host_net_info"];
+-  size_t config_num = host_net_info_object.Size();
++  const size_t config_num = host_net_info_object.Size();
+ 
+   for (size_t i = 0; i < config_num; ++i) {
+-    if (!host_net_info_object[i].HasMember("lidar_ip") || !host_net_info_object[i]["lidar_ip"].IsArray()) {
+-      LivoxLidarCfg lidar_cfg;
++    const rapidjson::Value &host_net_entry = host_net_info_object[i];
+ 
+-      if (!ParseTypeLidarCfg(object, host_net_info_object[i], device_type, lidar_cfg)) {
++    // HasMember() requires an object in RapidJSON.
++    if (!host_net_entry.IsObject()) {
++      LOG_ERROR("Parse lidar config failed, host_net_info array element is not object.");
++      return false;
++    }
++
++    if (host_net_entry.HasMember("lidar_ip")) {
++      // An explicitly supplied lidar_ip must use the new-format array.
++      // Do not silently reinterpret malformed new-format data as old format.
++      if (!host_net_entry["lidar_ip"].IsArray()) {
++        LOG_ERROR("Parse lidar config failed, lidar_ip is not array.");
+         return false;
+       }
+ 
+-      lidars_cfg_ptr->push_back(std::move(lidar_cfg));
+-      continue;
+-    }
++      const rapidjson::Value &lidar_ip_arr = host_net_entry["lidar_ip"];
++      const size_t lidar_ip_num = lidar_ip_arr.Size();
+ 
+-    const rapidjson::Value &lidar_ip_arr = host_net_info_object[i]["lidar_ip"];
+-    size_t lidar_ip_num = lidar_ip_arr.Size();
+-    for (size_t j = 0; j < lidar_ip_num; ++j) {
+-      LivoxLidarCfg lidar_cfg;
++      for (size_t j = 0; j < lidar_ip_num; ++j) {
++        const rapidjson::Value &lidar_ip = lidar_ip_arr[j];
++        if (!lidar_ip.IsString()) {
++          LOG_ERROR("Parse lidar ip failed, lidar_ip array element is not string.");
++          return false;
++        }
+ 
+-      const rapidjson::Value &lidar_ip = lidar_ip_arr[j];
+-      if (!lidar_ip.IsString()) {
+-        LOG_ERROR("Parse lidar ip failed, has not lidar_ip member or lidar_ip is not object.");
+-        return false;
++        LivoxLidarCfg lidar_cfg;
++        lidar_cfg.lidar_net_info.lidar_ipaddr = lidar_ip.GetString();
++
++        if (!ParseTypeLidarCfg(
++                object, host_net_entry, device_type, lidar_cfg)) {
++          return false;
++        }
++
++        custom_lidars_cfg_ptr->push_back(std::move(lidar_cfg));
+       }
+-      lidar_cfg.lidar_net_info.lidar_ipaddr = lidar_ip.GetString();
++    } else {
++      // Old-format single-LiDAR entry: lidar_ip is absent.
++      LivoxLidarCfg lidar_cfg;
+ 
+-      if (!ParseTypeLidarCfg(object, host_net_info_object[i], device_type, lidar_cfg)) {
++      if (!ParseTypeLidarCfg(
++              object, host_net_entry, device_type, lidar_cfg)) {
+         return false;
+       }
+ 
+-      custom_lidars_cfg_ptr->push_back(std::move(lidar_cfg));
++      lidars_cfg_ptr->push_back(std::move(lidar_cfg));
+     }
+   }
+ 
+
+===== 3. Build parser tests =====
+[  3%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/parse_cfg_file.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/parse_cfg_file.cpp:25:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[  7%] Linking CXX static library liblivox_lidar_sdk_static.a
+[ 96%] Built target livox_lidar_sdk_static
+[100%] Building CXX object tests/CMakeFiles/sdk_parse_cfg_file_test.dir/sdk_parse_cfg_file_test.cpp.o
+[100%] Linking CXX executable sdk_parse_cfg_file_test
+[100%] Built target sdk_parse_cfg_file_test
+[ 96%] Built target livox_lidar_sdk_static
+[100%] Linking CXX executable sdk_init_rollback_test
+[100%] Built target sdk_init_rollback_test
+
+===== 4. Run parser tests =====
+Internal ctest changing into directory: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+UpdateCTestConfiguration  from :/home/earl/workspace/livox-sdk2-v1.3.1-remediation/build/DartConfiguration.tcl
+Parse Config file:/home/earl/workspace/livox-sdk2-v1.3.1-remediation/build/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/home/earl/workspace/livox-sdk2-v1.3.1-remediation/build/DartConfiguration.tcl
+Parse Config file:/home/earl/workspace/livox-sdk2-v1.3.1-remediation/build/DartConfiguration.tcl
+Test project /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 16
+    Start 16: sdk_parse_cfg_file_test
+
+16: Test command: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build/tests/sdk_parse_cfg_file_test
+16: Working Directory: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build/tests
+16: Test timeout computed to be: 10
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [2027-01-01 22:39:57.567] [console] [info] Parse lidar config failed, can not open json config file!  [parse_cfg_file.cpp] [Parse] [64]
+16: [PASS] Missing configuration file returns the expected result on every attempt
+16: [PASS] Missing configuration file does not leak file descriptors
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.567] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar config failed, parse the config file has error!  [parse_cfg_file.cpp] [Parse] [71]
+16: [PASS] Malformed JSON returns the expected result on every attempt
+16: [PASS] Malformed JSON does not leak file descriptors
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [2027-01-01 22:39:57.568] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [PASS] Invalid master_sdk type returns the expected result on every attempt
+16: [PASS] Invalid master_sdk type does not leak file descriptors
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse json file failed, has not lidar_log_cache_size_MB member or lidar_log_cache_size_MB is uint  [parse_cfg_file.cpp] [Parse] [116]
+16: [PASS] Incomplete logger configuration returns the expected result on every attempt
+16: [PASS] Incomplete logger configuration does not leak file descriptors
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.568] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.568] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.568] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not host_net_info member or host_net_info is not object or arry.  [parse_cfg_file.cpp] [ParseLidarCfg] [209]
+16: [PASS] Lidar section without host_net_info returns the expected result on every attempt
+16: [PASS] Lidar section without host_net_info does not leak file descriptors
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse lidar net info failed, has not cmd_data_port member or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseLidarNetInfo] [312]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [289]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [PASS] Lidar network configuration missing required fields returns the expected result on every attempt
+16: [PASS] Lidar network configuration missing required fields does not leak file descriptors
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse HAP configuration failed, HAP must be an object.  [parse_cfg_file.cpp] [Parse] [142]
+16: [PASS] HAP section with null value returns the expected result on every attempt
+16: [PASS] HAP section with null value does not leak file descriptors
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.569] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.569] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.569] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse MID360 configuration failed, MID360 must be an object.  [parse_cfg_file.cpp] [Parse] [158]
+16: [PASS] MID360 section with array value returns the expected result on every attempt
+16: [PASS] MID360 section with array value does not leak file descriptors
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse Mid360s configuration failed, Mid360s must be an object.  [parse_cfg_file.cpp] [Parse] [174]
+16: [PASS] Mid360s section with string value returns the expected result on every attempt
+16: [PASS] Mid360s section with string value does not leak file descriptors
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] host_net_info null array element returns the expected result on every attempt
+16: [PASS] host_net_info null array element does not leak file descriptors
+16: [2027-01-01 22:39:57.570] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.570] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.570] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] host_net_info numeric array element returns the expected result on every attempt
+16: [PASS] host_net_info numeric array element does not leak file descriptors
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.571] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.571] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.571] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] host_net_info string array element returns the expected result on every attempt
+16: [PASS] host_net_info string array element does not leak file descriptors
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, host_net_info array element is not object.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [228]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] host_net_info nested array element returns the expected result on every attempt
+16: [PASS] host_net_info nested array element does not leak file descriptors
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.572] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.572] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.572] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] lidar_ip null instead of array returns the expected result on every attempt
+16: [PASS] lidar_ip null instead of array does not leak file descriptors
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] lidar_ip number instead of array returns the expected result on every attempt
+16: [PASS] lidar_ip number instead of array does not leak file descriptors
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.573] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.573] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.573] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar config failed, lidar_ip is not array.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [236]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] lidar_ip object instead of array returns the expected result on every attempt
+16: [PASS] lidar_ip object instead of array does not leak file descriptors
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse lidar ip failed, lidar_ip array element is not string.  [parse_cfg_file.cpp] [ParseNewLidarCfg] [246]
+16: [2027-01-01 22:39:57.574] [console] [error] Parse hap lidar new cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [200]
+16: [PASS] lidar_ip array with numeric element returns the expected result on every attempt
+16: [PASS] lidar_ip array with numeric element does not leak file descriptors
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.574] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [PASS] Successful empty JSON parse returns the expected result on every attempt
+16: [PASS] Successful empty JSON parse does not leak file descriptors
+16: [2027-01-01 22:39:57.574] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.575] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [PASS] Valid lidar_ip array produces one custom lidar configuration
+16: [2027-01-01 22:39:57.575] [console] [error] set master/slave sdk error  [parse_cfg_file.cpp] [Parse] [97]
+16: [PASS] Early Parse failure preserves all caller-owned output objects
+16: [2027-01-01 22:39:57.575] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.575] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [PASS] Successful Parse commits all four parsed output objects
+16: [2027-01-01 22:39:57.575] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.575] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [PASS] HAP section parses successfully on its own
+16: [2027-01-01 22:39:57.575] [console] [info] set master/slave sdk to master sdk by default  [parse_cfg_file.cpp] [Parse] [101]
+16: [2027-01-01 22:39:57.575] [console] [info] Livox lidar logger disable.  [parse_cfg_file.cpp] [Parse] [136]
+16: [2027-01-01 22:39:57.575] [console] [error] Parse host net info failed, has not cmd_data_port or cmd_data_port is not uint.  [parse_cfg_file.cpp] [ParseHostNetInfo] [382]
+16: [2027-01-01 22:39:57.575] [console] [error] Parse host net info failed.  [parse_cfg_file.cpp] [ParseTypeLidarCfg] [293]
+16: [2027-01-01 22:39:57.575] [console] [error] Parse hap lidar old cfg failed.  [parse_cfg_file.cpp] [ParseLidarCfg] [205]
+16: [PASS] Later MID360 failure preserves all caller-owned output objects
+16: 
+16: Checks: 41
+16: Failures: 0
+1/1 Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+
+The following tests passed:
+	sdk_parse_cfg_file_test
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+
+===== 5. Repeat parser tests 20 times =====
+Internal ctest changing into directory: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+Test project /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+    Start 16: sdk_parse_cfg_file_test
+    Test #16: sdk_parse_cfg_file_test ..........   Passed    0.01 sec
+    Start 16: sdk_parse_cfg_file_test
+1/1 Test #16: sdk_parse_cfg_file_test ..........   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.31 sec
+
+===== 6. Initialization rollback test =====
+Internal ctest changing into directory: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+Test project /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+    Start 15: sdk_init_rollback_test
+1/1 Test #15: sdk_init_rollback_test ...........   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+
+===== 7. Full regression =====
+Internal ctest changing into directory: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+Test project /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+      Start  1: sdk_protocol_test
+ 1/22 Test  #1: sdk_protocol_test ...................   Passed    0.00 sec
+      Start  2: sdk_command_callback_test
+ 2/22 Test  #2: sdk_command_callback_test ...........   Passed    0.00 sec
+      Start  3: sdk_lidar_state_info_test
+ 3/22 Test  #3: sdk_lidar_state_info_test ...........   Passed    0.00 sec
+      Start  4: sdk_firmware_transfer_test
+ 4/22 Test  #4: sdk_firmware_transfer_test ..........   Passed    0.00 sec
+      Start  5: sdk_firmware_file_test
+ 5/22 Test  #5: sdk_firmware_file_test ..............   Passed    0.01 sec
+      Start  6: sdk_md5_test
+ 6/22 Test  #6: sdk_md5_test ........................   Passed    0.01 sec
+      Start  7: sdk_thread_lifecycle_test
+ 7/22 Test  #7: sdk_thread_lifecycle_test ...........   Passed    0.01 sec
+      Start  8: sdk_wakeup_pipe_test
+ 8/22 Test  #8: sdk_wakeup_pipe_test ................   Passed    0.08 sec
+      Start  9: sdk_io_thread_lifecycle_test
+ 9/22 Test  #9: sdk_io_thread_lifecycle_test ........   Passed    0.01 sec
+      Start 10: sdk_epoll_test
+10/22 Test #10: sdk_epoll_test ......................   Passed    0.40 sec
+      Start 11: sdk_logger_handler_test
+11/22 Test #11: sdk_logger_handler_test .............   Passed    0.81 sec
+      Start 12: sdk_file_manager_test
+12/22 Test #12: sdk_file_manager_test ...............   Passed    0.01 sec
+      Start 13: sdk_socket_handle_test
+13/22 Test #13: sdk_socket_handle_test ..............   Passed    0.00 sec
+      Start 14: sdk_io_loop_registration_test
+14/22 Test #14: sdk_io_loop_registration_test .......   Passed    0.25 sec
+      Start 15: sdk_init_rollback_test
+15/22 Test #15: sdk_init_rollback_test ..............   Passed    0.00 sec
+      Start 16: sdk_parse_cfg_file_test
+16/22 Test #16: sdk_parse_cfg_file_test .............   Passed    0.01 sec
+      Start 17: sdk_poll_backend_test
+17/22 Test #17: sdk_poll_backend_test ...............   Passed    0.57 sec
+      Start 18: sdk_select_backend_test
+18/22 Test #18: sdk_select_backend_test .............   Passed    0.17 sec
+      Start 19: sdk_comm_port_concurrency_test
+19/22 Test #19: sdk_comm_port_concurrency_test ......   Passed    0.08 sec
+      Start 20: sdk_data_handler_concurrency_test
+20/22 Test #20: sdk_data_handler_concurrency_test ...   Passed    0.06 sec
+      Start 21: sdk_command_lifecycle_test
+21/22 Test #21: sdk_command_lifecycle_test ..........   Passed    0.05 sec
+      Start 22: sdk_ip_to_u8_test
+22/22 Test #22: sdk_ip_to_u8_test ...................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 22
+
+Total Test time (real) =   2.57 sec
+
+===== 8. Final diff check =====
+
