@@ -1,0 +1,2688 @@
+earl@earl-VMware-Virtual-Platform:\~/workspace/livox-sdk2-v1.3.1-remediation$ cd \~/workspace/livox-sdk2-v1.3.1-remediation\
+\
+echo "===== 1. DeviceManager::Destory ====="\
+grep -n -A180 -B15 -E 'DeviceManager::Destory|DeviceManager::Destroy' \\\
+&#x20; sdk_core/device_manager.cpp\
+\
+echo\
+echo "===== 2. Socket close / destroy call sites ====="\
+grep -R -n -E \\\
+&#x20; '::close|close\\(|CloseSocket|Close.\*Socket|socket_vec\_|vec_broadcast_socket\_|detection_socket\_|detection_broadcast_socket\_' \\\
+&#x20; sdk_core/device_manager.cpp sdk_core/device_manager.h\
+\
+echo\
+echo "===== 3. Socket registration state and callback definitions ====="\
+grep -n -A100 -B20 -E \\\
+&#x20; 'RegisterSocket|CompleteSocketRegistration|SocketRegistration|socket_registration\_|socket_state_mutex\_' \\\
+&#x20; sdk_core/device_manager.cpp sdk_core/device_manager.h\
+\===== 1. DeviceManager::Destory =====\
+1829-    return false;\
+1830-  }\
+1831-\
+1832-  auto state_it =\
+1833-      socket_registration_states\_.find(channel_it->second);\
+1834-\
+1835-  if (state_it == socket_registration_states\_.end() ||\
+1836-      state_it->second != SocketRegistrationState::Registered) {\
+1837-    return false;\
+1838-  }\
+1839-\
+1840-  sock = channel_it->second;\
+1841-  return true;\
+1842-}\
+1843-\
+1844:bool DeviceManager::Destory() {\
+1845-  // Reject new callback work and dynamic socket creation.\
+1846-  is_shutting_down\_.store(true);\
+1847-  is_stop_detection\_.store(true);\
+1848-\
+1849-  // Stop the discovery producer before stopping its IO worker.\
+1850-  if (detection_thread\_) {\
+1851-    if (detection_thread\_->joinable()) {\
+1852-      if (detection_thread\_->get_id() == std::this_thread::get_id()) {\
+1853:        LOG_ERROR("DeviceManager::Destory cannot join its detection thread.");\
+1854-        return false;\
+1855-      }\
+1856-      detection_thread\_->join();\
+1857-    }\
+1858-    detection_thread\_.reset();\
+1859-  }\
+1860-\
+1861-  // Stop in dependency order:\
+1862-  // detection -> command -> data.\
+1863-  //\
+1864-  // Detection callbacks may create command/data sockets.\
+1865-  // Command callbacks in view mode may create data sockets.\
+1866-  // Data IO must therefore remain alive until both producers stop.\
+1867-  const auto stop_io_thread =\
+1868-      []\(std::shared_ptr\<IOThread>& thread, const char\* role) -> bool {\
+1869-        if (!thread) {\
+1870-          return true;\
+1871-        }\
+1872-\
+1873-        if (!thread->Stop()) {\
+1874-          LOG_ERROR(\
+1875-              "Stop {} IO thread failed. Socket cleanup is deferred.",\
+1876-              role);\
+1877-          return false;\
+1878-        }\
+1879-\
+1880-        thread.reset();\
+1881-        return true;\
+1882-      };\
+1883-\
+1884-  if (!stop_io_thread(detection_io_thread\_, "detection")) {\
+1885-    return false;\
+1886-  }\
+1887-\
+1888-  if (!stop_io_thread(cmd_io_thread\_, "command")) {\
+1889-    return false;\
+1890-  }\
+1891-\
+1892-  if (!stop_io_thread(data_io_thread\_, "data")) {\
+1893-    return false;\
+1894-  }\
+1895-\
+1896-  // All IO workers have exited and all Poll backends have been destroyed.\
+1897-  // Serialize public send paths before closing owned socket descriptors.\
+1898-  {\
+1899-    std::lock_guard\<std::mutex> command_send_lock(mutex_cmd_channel\_);\
+1900-    std::lock_guard\<std::mutex> logger_send_lock(mutex_logger_cmd_channel\_);\
+1901-    std::lock_guard\<std::mutex> state_lock(socket_state_mutex\_);\
+1902-\
+1903-    std::set\<socket_t> closed_sockets;\
+1904-\
+1905-    const auto close_socket_once =\
+1906-        [&closed_sockets]\(socket_t& sock) {\
+1907-          const socket_handle_t handle =\
+1908-              static_cast\<socket_handle_t>(sock);\
+1909-\
+1910-          if (IsSocketHandleValid(handle) &&\
+1911-              closed_sockets.insert(sock).second) {\
+1912-            util::CloseSock(sock);\
+1913-          }\
+1914-\
+1915-          sock = static_cast\<socket_t>(kInvalidSocketHandle);\
+1916-        };\
+1917-\
+1918-    for (socket_t& sock : socket_vec\_) {\
+1919-      close_socket_once(sock);\
+1920-    }\
+1921-    socket_vec\_.clear();\
+1922-\
+1923-    for (socket_t& sock : vec_broadcast_socket\_) {\
+1924-      close_socket_once(sock);\
+1925-    }\
+1926-    vec_broadcast_socket\_.clear();\
+1927-\
+1928-    close_socket_once(detection_socket\_);\
+1929-    close_socket_once(detection_broadcast_socket\_);\
+1930-\
+1931-    channel_info\_.clear();\
+1932-    custom_command_channel\_.clear();\
+1933-    command_channel\_.clear();\
+1934-    data_channel\_.clear();\
+1935-    custom_lidars_cfg_map\_.clear();\
+1936-\
+1937-    socket_registration_callbacks\_.clear();\
+1938-    socket_registration_states\_.clear();\
+1939-  }\
+1940-\
+1941-  // Release configuration and channel state after all callbacks stop.\
+1942-  lidars_cfg_ptr\_.reset();\
+1943-  custom_lidars_cfg_ptr\_.reset();\
+1944-  lidar_logger_cfg_ptr\_.reset();\
+1945-  sdk_framework_cfg_ptr\_.reset();\
+1946-\
+1947-  type_lidars_cfg_map\_.clear();\
+1948-\
+1949-  comm_port\_.reset();\
+1950-\
+1951-  {\
+1952-    std::lock_guard\<std::mutex> lock(lidars_dev_type_mutex\_);\
+1953-    lidars_dev_type\_.clear();\
+1954-  }\
+1955-\
+1956-  {\
+1957-    std::lock_guard\<std::mutex> lock(view_device_mutex\_);\
+1958-    view_devices\_.clear();\
+1959-  }\
+1960-\
+1961-  {\
+1962-    std::lock_guard\<std::mutex> lock(view_lidars_info_mutex\_);\
+1963-    view_lidars_info\_.clear();\
+1964-  }\
+1965-\
+1966-  is_view\_ = false;\
+1967-  detection_host_ip\_.clear();\
+1968-  is_stop_detection\_.store(true);\
+1969-  return true;\
+1970-}\
+1971-\
+1972-\
+1973-DeviceManager::\~DeviceManager() {\
+1974-  Destory();\
+1975-}\
+1976-\
+1977-} // namespace lidar\
+1978-} // namespace livox\
+\
+\===== 2. Socket close / destroy call sites =====\
+sdk_core/device_manager.cpp:59:      detection_socket\_(kInvalidSocketHandle),\
+sdk_core/device_manager.cpp:60:      detection_broadcast_socket\_(kInvalidSocketHandle),\
+sdk_core/device_manager.cpp:507:  detection_broadcast_socket\_ = util::CreateSocket(\
+sdk_core/device_manager.cpp:515:  if (!IsSocketHandleValid(detection_broadcast_socket\_)) {\
+sdk_core/device_manager.cpp:522:          detection_broadcast_socket\_,\
+sdk_core/device_manager.cpp:548:    detection_socket\_ = new_socket;\
+sdk_core/device_manager.cpp:675:            vec_broadcast_socket\_.push_back(broadcast_socket);\
+sdk_core/device_manager.cpp:754:          socket_vec\_.push_back(sock);\
+sdk_core/device_manager.cpp:845:          socket_vec\_.push_back(sock);\
+sdk_core/device_manager.cpp:902:  int byte_send = sendto(detection_socket\_, (const char\*)buf.data(), size, 0,\
+sdk_core/device_manager.cpp:1702:      sock = detection_socket\_;\
+sdk_core/device_manager.cpp:1783:      sock = detection_socket\_;\
+sdk_core/device_manager.cpp:1918:    for (socket_t& sock : socket_vec\_) {\
+sdk_core/device_manager.cpp:1921:    socket_vec\_.clear();\
+sdk_core/device_manager.cpp:1923:    for (socket_t& sock : vec_broadcast_socket\_) {\
+sdk_core/device_manager.cpp:1926:    vec_broadcast_socket\_.clear();\
+sdk_core/device_manager.cpp:1928:    close_socket_once(detection_socket\_);\
+sdk_core/device_manager.cpp:1929:    close_socket_once(detection_broadcast_socket\_);\
+sdk_core/device_manager.h:195:  socket_t detection_socket\_;\
+sdk_core/device_manager.h:196:  socket_t detection_broadcast_socket\_;\
+sdk_core/device_manager.h:210:  std::vector\<socket_t> socket_vec\_;\
+sdk_core/device_manager.h:220:  std::vector\<socket_t> vec_broadcast_socket\_;\
+\
+\===== 3. Socket registration state and callback definitions =====\
+sdk_core/device_manager.cpp-202-  }\
+sdk_core/device_manager.cpp-203-\
+sdk_core/device_manager.cpp-204-  LOG_INFO("Init livox lidars succ.");\
+sdk_core/device_manager.cpp-205-  return true;\
+sdk_core/device_manager.cpp-206-}\
+sdk_core/device_manager.cpp-207-\
+sdk_core/device_manager.cpp-208-void DeviceManager::GetLidarConfigMap() {\
+sdk_core/device_manager.cpp-209-  for (auto it = lidars_cfg_ptr\_->begin(); it != lidars_cfg_ptr\_->end(); ++it) {\
+sdk_core/device_manager.cpp-210-    const LivoxLidarCfg& lidar_cfg = \*it;\
+sdk_core/device_manager.cpp-211-    type_lidars_cfg_map\_[lidar_cfg.device_type] = lidar_cfg;\
+sdk_core/device_manager.cpp-212-  }\
+sdk_core/device_manager.cpp-213-\
+sdk_core/device_manager.cpp-214-  for (auto it = custom_lidars_cfg_ptr\_->begin(); it != custom_lidars_cfg_ptr\_->end(); ++it) {\
+sdk_core/device_manager.cpp-215-    const LivoxLidarCfg& lidar_cfg = \*it;\
+sdk_core/device_manager.cpp-216-    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());\
+sdk_core/device_manager.cpp-217-    custom_lidars_cfg_map\_[lidar_ip] = lidar_cfg;\
+sdk_core/device_manager.cpp-218-  }\
+sdk_core/device_manager.cpp-219-}\
+sdk_core/device_manager.cpp-220-\
+sdk_core/device_manager.cpp-221-std::vector\<LivoxLidarCfg> DeviceManager::GetCustomLidarCfgSnapshot() {\
+sdk_core/device_manager.cpp:222:  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-223-  if (custom_lidars_cfg_ptr\_ == nullptr) {\
+sdk_core/device_manager.cpp-224-    return std::vector\<LivoxLidarCfg>();\
+sdk_core/device_manager.cpp-225-  }\
+sdk_core/device_manager.cpp-226-  return \*custom_lidars_cfg_ptr\_;\
+sdk_core/device_manager.cpp-227-}\
+sdk_core/device_manager.cpp-228-\
+sdk_core/device_manager.cpp-229-bool DeviceManager::CreateIOThread() {\
+sdk_core/device_manager.cpp-230-  if (!CreateDetectionIOThread()) {\
+sdk_core/device_manager.cpp-231-    LOG_ERROR("Device manager init failed, create detection io thread failed.");\
+sdk_core/device_manager.cpp-232-    return false;\
+sdk_core/device_manager.cpp-233-  }\
+sdk_core/device_manager.cpp-234-\
+sdk_core/device_manager.cpp-235-  if (!CreateCommandIOThread()) {\
+sdk_core/device_manager.cpp-236-    LOG_ERROR("Device manager init failed, create comman io thread failed.");\
+sdk_core/device_manager.cpp-237-    return false;\
+sdk_core/device_manager.cpp-238-  }\
+sdk_core/device_manager.cpp-239-  \
+sdk_core/device_manager.cpp-240-  if (!CreateDataIOThread()) {\
+sdk_core/device_manager.cpp-241-    LOG_ERROR("Device manager init failed, create data io thread failed.");\
+sdk_core/device_manager.cpp-242-    return false;\
+sdk_core/device_manager.cpp-243-  }\
+sdk_core/device_manager.cpp-244-  return true;\
+sdk_core/device_manager.cpp-245-}\
+sdk_core/device_manager.cpp-246-\
+sdk_core/device_manager.cpp-247-bool DeviceManager::CreateDetectionIOThread() {\
+sdk_core/device_manager.cpp-248-  detection_io_thread\_ = std::make_shared\<IOThread>();\
+sdk_core/device_manager.cpp-249-  if (detection_io_thread\_ == nullptr || !(detection_io_thread\_->Init(true, false))) {\
+sdk_core/device_manager.cpp-250-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");\
+sdk_core/device_manager.cpp-251-    return false;\
+sdk_core/device_manager.cpp-252-  }\
+sdk_core/device_manager.cpp-253-  return detection_io_thread\_->Start();\
+sdk_core/device_manager.cpp-254-}\
+sdk_core/device_manager.cpp-255-\
+sdk_core/device_manager.cpp-256-bool DeviceManager::CreateCommandIOThread() {\
+sdk_core/device_manager.cpp-257-  cmd_io_thread\_ = std::make_shared\<IOThread>();\
+sdk_core/device_manager.cpp-258-  if (cmd_io_thread\_ == nullptr || !(cmd_io_thread\_->Init(true, false))) {\
+sdk_core/device_manager.cpp-259-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");\
+sdk_core/device_manager.cpp-260-    return false;\
+sdk_core/device_manager.cpp-261-  }\
+sdk_core/device_manager.cpp-262-  return cmd_io_thread\_->Start();\
+sdk_core/device_manager.cpp-263-}\
+sdk_core/device_manager.cpp-264-\
+sdk_core/device_manager.cpp-265-bool DeviceManager::CreateDataIOThread() {\
+sdk_core/device_manager.cpp-266-  data_io_thread\_ = std::make_shared\<IOThread>();\
+sdk_core/device_manager.cpp-267-  if (data_io_thread\_ == nullptr || !(data_io_thread\_->Init(true, false))) {\
+sdk_core/device_manager.cpp-268-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");\
+sdk_core/device_manager.cpp-269-    return false;\
+sdk_core/device_manager.cpp-270-  }\
+sdk_core/device_manager.cpp-271-  return data_io_thread\_->Start();\
+sdk_core/device_manager.cpp-272-}\
+sdk_core/device_manager.cpp-273-\
+sdk_core/device_manager.cpp-274-bool DeviceManager::CreateChannel() {\
+sdk_core/device_manager.cpp-275-  // Take the startup configuration snapshot before registering the\
+sdk_core/device_manager.cpp-276-  // detection socket, which can immediately start delivering OnData.\
+sdk_core/device_manager.cpp-277-  const std::vector\<LivoxLidarCfg> custom_lidars_cfg_snapshot =\
+sdk_core/device_manager.cpp-278-      GetCustomLidarCfgSnapshot();\
+sdk_core/device_manager.cpp-279-\
+sdk_core/device_manager.cpp-280-  if (!CreateDetectionChannel()) {\
+sdk_core/device_manager.cpp-281-    LOG_ERROR("Create detection channel registration failed.");\
+sdk_core/device_manager.cpp-282-    return false;\
+sdk_core/device_manager.cpp-283-  }\
+sdk_core/device_manager.cpp-284-\
+sdk_core/device_manager.cpp-285-  for (const auto& lidar_cfg : custom_lidars_cfg_snapshot) {\
+sdk_core/device_manager.cpp-286-    const HostNetInfo& host_net_info = lidar_cfg.host_net_info;\
+sdk_core/device_manager.cpp-287-\
+sdk_core/device_manager.cpp-288-    if (!CreateDataChannel(host_net_info, true)) {\
+sdk_core/device_manager.cpp-289-      LOG_ERROR("Create data channel registration failed.");\
+sdk_core/device_manager.cpp-290-      return false;\
+sdk_core/device_manager.cpp-291-    }\
+sdk_core/device_manager.cpp-292-\
+sdk_core/device_manager.cpp-293-    if (!CreateCommandChannel(\
+sdk_core/device_manager.cpp-294-            lidar_cfg.device_type, host_net_info, true)) {\
+sdk_core/device_manager.cpp-295-      LOG_ERROR("Create command channel registration failed.");\
+sdk_core/device_manager.cpp-296-      return false;\
+sdk_core/device_manager.cpp-297-    }\
+sdk_core/device_manager.cpp-298-  }\
+sdk_core/device_manager.cpp-299-\
+sdk_core/device_manager.cpp-300-  return true;\
+sdk_core/device_manager.cpp-301-}\
+sdk_core/device_manager.cpp-302-\
+sdk_core/device_manager.cpp-303-\
+sdk_core/device_manager.cpp:304:bool DeviceManager::RegisterSocket(\
+sdk_core/device_manager.cpp-305-    const std::shared_ptr\<IOThread>& io_thread,\
+sdk_core/device_manager.cpp-306-    socket_t sock,\
+sdk_core/device_manager.cpp-307-    bool wait_for_registration,\
+sdk_core/device_manager.cpp-308-    const IOLoop::AddDelegateCallback& callback) {\
+sdk_core/device_manager.cpp-309-  struct WaitState {\
+sdk_core/device_manager.cpp-310-    std::mutex mutex;\
+sdk_core/device_manager.cpp-311-    std::condition_variable condition;\
+sdk_core/device_manager.cpp-312-    bool done{false};\
+sdk_core/device_manager.cpp-313-    bool success{false};\
+sdk_core/device_manager.cpp-314-  };\
+sdk_core/device_manager.cpp-315-\
+sdk_core/device_manager.cpp-316-  std::shared_ptr\<WaitState> waiter;\
+sdk_core/device_manager.cpp-317-\
+sdk_core/device_manager.cpp-318-  if (wait_for_registration) {\
+sdk_core/device_manager.cpp-319-    waiter = std::make_shared\<WaitState>();\
+sdk_core/device_manager.cpp-320-  }\
+sdk_core/device_manager.cpp-321-\
+sdk_core/device_manager.cpp-322-  const bool needs_notification =\
+sdk_core/device_manager.cpp-323-      static_cast\<bool>(waiter) || static_cast\<bool>(callback);\
+sdk_core/device_manager.cpp-324-\
+sdk_core/device_manager.cpp-325-  IOLoop::AddDelegateCallback requester_callback;\
+sdk_core/device_manager.cpp-326-\
+sdk_core/device_manager.cpp-327-  if (needs_notification) {\
+sdk_core/device_manager.cpp-328-    requester_callback =\
+sdk_core/device_manager.cpp-329-        [waiter, callback]\(bool result) {\
+sdk_core/device_manager.cpp-330-          if (waiter) {\
+sdk_core/device_manager.cpp-331-            {\
+sdk_core/device_manager.cpp-332-              std::lock_guard\<std::mutex> lock(waiter->mutex);\
+sdk_core/device_manager.cpp-333-              waiter->done = true;\
+sdk_core/device_manager.cpp-334-              waiter->success = result;\
+sdk_core/device_manager.cpp-335-            }\
+sdk_core/device_manager.cpp-336-            waiter->condition.notify_all();\
+sdk_core/device_manager.cpp-337-          }\
+sdk_core/device_manager.cpp-338-\
+sdk_core/device_manager.cpp-339-          if (callback) {\
+sdk_core/device_manager.cpp-340-            try {\
+sdk_core/device_manager.cpp-341-              callback(result);\
+sdk_core/device_manager.cpp-342-            } catch (...) {\
+sdk_core/device_manager.cpp-343-              // Application callbacks must not escape into IO workers.\
+sdk_core/device_manager.cpp-344-            }\
+sdk_core/device_manager.cpp-345-          }\
+sdk_core/device_manager.cpp-346-        };\
+sdk_core/device_manager.cpp-347-  }\
+sdk_core/device_manager.cpp-348-\
+sdk_core/device_manager.cpp-349-  bool submit = false;\
+sdk_core/device_manager.cpp-350-  bool immediate = false;\
+sdk_core/device_manager.cpp-351-  bool immediate_result = false;\
+sdk_core/device_manager.cpp-352-\
+sdk_core/device_manager.cpp-353-  {\
+sdk_core/device_manager.cpp:354:    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-355-\
+sdk_core/device_manager.cpp-356-    if (is_shutting_down\_.load() ||\
+sdk_core/device_manager.cpp-357-        !IsSocketHandleValid(static_cast\<socket_handle_t>(sock))) {\
+sdk_core/device_manager.cpp-358-      immediate = true;\
+sdk_core/device_manager.cpp-359-      immediate_result = false;\
+sdk_core/device_manager.cpp-360-    } else {\
+sdk_core/device_manager.cpp:361:      auto it = socket_registration_states\_.find(sock);\
+sdk_core/device_manager.cpp-362-\
+sdk_core/device_manager.cpp:363:      if (it != socket_registration_states\_.end() &&\
+sdk_core/device_manager.cpp:364:          it->second == SocketRegistrationState::Registered) {\
+sdk_core/device_manager.cpp-365-        immediate = true;\
+sdk_core/device_manager.cpp-366-        immediate_result = true;\
+sdk_core/device_manager.cpp-367-      } else {\
+sdk_core/device_manager.cpp:368:        if (it == socket_registration_states\_.end() ||\
+sdk_core/device_manager.cpp:369:            it->second == SocketRegistrationState::Failed) {\
+sdk_core/device_manager.cpp:370:          socket_registration_states\_[sock] =\
+sdk_core/device_manager.cpp:371:              SocketRegistrationState::Pending;\
+sdk_core/device_manager.cpp-372-          submit = true;\
+sdk_core/device_manager.cpp-373-        }\
+sdk_core/device_manager.cpp-374-\
+sdk_core/device_manager.cpp-375-        if (needs_notification) {\
+sdk_core/device_manager.cpp:376:          socket_registration_callbacks\_[sock].push_back(\
+sdk_core/device_manager.cpp-377-              requester_callback);\
+sdk_core/device_manager.cpp-378-        }\
+sdk_core/device_manager.cpp-379-      }\
+sdk_core/device_manager.cpp-380-    }\
+sdk_core/device_manager.cpp-381-  }\
+sdk_core/device_manager.cpp-382-\
+sdk_core/device_manager.cpp-383-  if (immediate) {\
+sdk_core/device_manager.cpp-384-    if (requester_callback) {\
+sdk_core/device_manager.cpp-385-      requester_callback(immediate_result);\
+sdk_core/device_manager.cpp-386-    }\
+sdk_core/device_manager.cpp-387-    return immediate_result;\
+sdk_core/device_manager.cpp-388-  }\
+sdk_core/device_manager.cpp-389-\
+sdk_core/device_manager.cpp-390-  bool queued = true;\
+sdk_core/device_manager.cpp-391-\
+sdk_core/device_manager.cpp-392-  if (submit) {\
+sdk_core/device_manager.cpp-393-    auto loop = io_thread ? io_thread->GetLoop().lock() : nullptr;\
+sdk_core/device_manager.cpp-394-\
+sdk_core/device_manager.cpp-395-    if (!loop) {\
+sdk_core/device_manager.cpp-396-      queued = false;\
+sdk_core/device_manager.cpp:397:      CompleteSocketRegistration(sock, false);\
+sdk_core/device_manager.cpp-398-    } else {\
+sdk_core/device_manager.cpp-399-      try {\
+sdk_core/device_manager.cpp-400-        queued = loop->AddDelegate(\
+sdk_core/device_manager.cpp-401-            sock,\
+sdk_core/device_manager.cpp-402-            this,\
+sdk_core/device_manager.cpp-403-            nullptr,\
+sdk_core/device_manager.cpp-404-            [this, sock]\(bool registered) {\
+sdk_core/device_manager.cpp:405:              CompleteSocketRegistration(sock, registered);\
+sdk_core/device_manager.cpp-406-            });\
+sdk_core/device_manager.cpp-407-      } catch (...) {\
+sdk_core/device_manager.cpp-408-        queued = false;\
+sdk_core/device_manager.cpp:409:        CompleteSocketRegistration(sock, false);\
+sdk_core/device_manager.cpp-410-      }\
+sdk_core/device_manager.cpp-411-    }\
+sdk_core/device_manager.cpp-412-  }\
+sdk_core/device_manager.cpp-413-\
+sdk_core/device_manager.cpp-414-  if (!wait_for_registration) {\
+sdk_core/device_manager.cpp-415-    // Runtime registration can originate in an IO worker.\
+sdk_core/device_manager.cpp-416-    // Never wait for another IO worker here.\
+sdk_core/device_manager.cpp-417-    return queued;\
+sdk_core/device_manager.cpp-418-  }\
+sdk_core/device_manager.cpp-419-\
+sdk_core/device_manager.cpp-420-  std::unique_lock\<std::mutex> lock(waiter->mutex);\
+sdk_core/device_manager.cpp-421-\
+sdk_core/device_manager.cpp-422-  const bool completed = waiter->condition.wait_for(\
+sdk_core/device_manager.cpp-423-      lock,\
+sdk_core/device_manager.cpp-424-      std::chrono::milliseconds(5000),\
+sdk_core/device_manager.cpp-425-      [&waiter]\() {\
+sdk_core/device_manager.cpp-426-        return waiter->done;\
+sdk_core/device_manager.cpp-427-      });\
+sdk_core/device_manager.cpp-428-\
+sdk_core/device_manager.cpp-429-  if (!completed) {\
+sdk_core/device_manager.cpp-430-    LOG_ERROR(\
+sdk_core/device_manager.cpp-431-        "Timed out waiting for socket registration, socket:{}",\
+sdk_core/device_manager.cpp-432-        sock);\
+sdk_core/device_manager.cpp-433-    return false;\
+sdk_core/device_manager.cpp-434-  }\
+sdk_core/device_manager.cpp-435-\
+sdk_core/device_manager.cpp-436-  return waiter->success;\
+sdk_core/device_manager.cpp-437-}\
+sdk_core/device_manager.cpp-438-\
+sdk_core/device_manager.cpp-439-\
+sdk_core/device_manager.cpp:440:void DeviceManager::CompleteSocketRegistration(\
+sdk_core/device_manager.cpp-441-    socket_t sock,\
+sdk_core/device_manager.cpp-442-    bool registered) {\
+sdk_core/device_manager.cpp-443-  std::vector\<IOLoop::AddDelegateCallback> callbacks;\
+sdk_core/device_manager.cpp-444-  bool result = false;\
+sdk_core/device_manager.cpp-445-\
+sdk_core/device_manager.cpp-446-  {\
+sdk_core/device_manager.cpp:447:    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-448-\
+sdk_core/device_manager.cpp:449:    auto state_it = socket_registration_states\_.find(sock);\
+sdk_core/device_manager.cpp-450-\
+sdk_core/device_manager.cpp:451:    if (state_it == socket_registration_states\_.end() ||\
+sdk_core/device_manager.cpp:452:        state_it->second != SocketRegistrationState::Pending) {\
+sdk_core/device_manager.cpp-453-      return;\
+sdk_core/device_manager.cpp-454-    }\
+sdk_core/device_manager.cpp-455-\
+sdk_core/device_manager.cpp-456-    result = registered && !is_shutting_down\_.load();\
+sdk_core/device_manager.cpp-457-\
+sdk_core/device_manager.cpp-458-    state_it->second = result\
+sdk_core/device_manager.cpp:459:        ? SocketRegistrationState::Registered\
+sdk_core/device_manager.cpp:460:        : SocketRegistrationState::Failed;\
+sdk_core/device_manager.cpp-461-\
+sdk_core/device_manager.cpp:462:    auto callback_it = socket_registration_callbacks\_.find(sock);\
+sdk_core/device_manager.cpp-463-\
+sdk_core/device_manager.cpp:464:    if (callback_it != socket_registration_callbacks\_.end()) {\
+sdk_core/device_manager.cpp-465-      callbacks = std::move(callback_it->second);\
+sdk_core/device_manager.cpp:466:      socket_registration_callbacks\_.erase(callback_it);\
+sdk_core/device_manager.cpp-467-    }\
+sdk_core/device_manager.cpp-468-  }\
+sdk_core/device_manager.cpp-469-\
+sdk_core/device_manager.cpp-470-  if (!result) {\
+sdk_core/device_manager.cpp-471-    LOG_ERROR(\
+sdk_core/device_manager.cpp-472-        "Socket Poll backend registration failed, socket:{}",\
+sdk_core/device_manager.cpp-473-        sock);\
+sdk_core/device_manager.cpp-474-  }\
+sdk_core/device_manager.cpp-475-\
+sdk_core/device_manager.cpp-476-  // Do not close a failed socket here. DeviceManager retains ownership\
+sdk_core/device_manager.cpp-477-  // and can retry registration using the same descriptor.\
+sdk_core/device_manager.cpp-478-  for (const auto& callback : callbacks) {\
+sdk_core/device_manager.cpp-479-    if (callback) {\
+sdk_core/device_manager.cpp-480-      try {\
+sdk_core/device_manager.cpp-481-        callback(result);\
+sdk_core/device_manager.cpp-482-      } catch (...) {\
+sdk_core/device_manager.cpp-483-        // Continue notifying the remaining waiters.\
+sdk_core/device_manager.cpp-484-      }\
+sdk_core/device_manager.cpp-485-    }\
+sdk_core/device_manager.cpp-486-  }\
+sdk_core/device_manager.cpp-487-}\
+sdk_core/device_manager.cpp-488-\
+sdk_core/device_manager.cpp-489-\
+sdk_core/device_manager.cpp-490-bool DeviceManager::IsSocketRegistered(socket_t sock) {\
+sdk_core/device_manager.cpp:491:  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-492-\
+sdk_core/device_manager.cpp:493:  auto it = socket_registration_states\_.find(sock);\
+sdk_core/device_manager.cpp-494-\
+sdk_core/device_manager.cpp:495:  return it != socket_registration_states\_.end() &&\
+sdk_core/device_manager.cpp:496:      it->second == SocketRegistrationState::Registered;\
+sdk_core/device_manager.cpp-497-}\
+sdk_core/device_manager.cpp-498-\
+sdk_core/device_manager.cpp-499-\
+sdk_core/device_manager.cpp-500-bool DeviceManager::CreateDetectionChannel() {\
+sdk_core/device_manager.cpp-501-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-502-    return false;\
+sdk_core/device_manager.cpp-503-  }\
+sdk_core/device_manager.cpp-504-\
+sdk_core/device_manager.cpp-505-#ifdef WIN32\
+sdk_core/device_manager.cpp-506-#else\
+sdk_core/device_manager.cpp-507-  detection_broadcast_socket\_ = util::CreateSocket(\
+sdk_core/device_manager.cpp-508-      kDetectionPort,\
+sdk_core/device_manager.cpp-509-      true,\
+sdk_core/device_manager.cpp-510-      true,\
+sdk_core/device_manager.cpp-511-      true,\
+sdk_core/device_manager.cpp-512-      "255.255.255.255",\
+sdk_core/device_manager.cpp-513-      "");\
+sdk_core/device_manager.cpp-514-\
+sdk_core/device_manager.cpp-515-  if (!IsSocketHandleValid(detection_broadcast_socket\_)) {\
+sdk_core/device_manager.cpp-516-    LOG_ERROR("Create detection broadcast socket failed.");\
+sdk_core/device_manager.cpp-517-    return false;\
+sdk_core/device_manager.cpp-518-  }\
+sdk_core/device_manager.cpp-519-\
+sdk_core/device_manager.cpp:520:  if (!RegisterSocket(\
+sdk_core/device_manager.cpp-521-          detection_io_thread\_,\
+sdk_core/device_manager.cpp-522-          detection_broadcast_socket\_,\
+sdk_core/device_manager.cpp-523-          true)) {\
+sdk_core/device_manager.cpp-524-    LOG_ERROR("Register detection broadcast socket failed.");\
+sdk_core/device_manager.cpp-525-    return false;\
+sdk_core/device_manager.cpp-526-  }\
+sdk_core/device_manager.cpp-527-#endif\
+sdk_core/device_manager.cpp-528-\
+sdk_core/device_manager.cpp-529-  const std::string key =\
+sdk_core/device_manager.cpp-530-      detection_host_ip\_ + ":" + std::to_string(kDetectionPort);\
+sdk_core/device_manager.cpp-531-\
+sdk_core/device_manager.cpp-532-  socket_t new_socket = util::CreateSocket(\
+sdk_core/device_manager.cpp-533-      kDetectionPort,\
+sdk_core/device_manager.cpp-534-      true,\
+sdk_core/device_manager.cpp-535-      true,\
+sdk_core/device_manager.cpp-536-      true,\
+sdk_core/device_manager.cpp-537-      detection_host_ip\_,\
+sdk_core/device_manager.cpp-538-      "");\
+sdk_core/device_manager.cpp-539-\
+sdk_core/device_manager.cpp-540-  if (!IsSocketHandleValid(new_socket)) {\
+sdk_core/device_manager.cpp-541-    LOG_ERROR("Create detection socket failed.");\
+sdk_core/device_manager.cpp-542-    return false;\
+sdk_core/device_manager.cpp-543-  }\
+sdk_core/device_manager.cpp-544-\
+sdk_core/device_manager.cpp-545-  {\
+sdk_core/device_manager.cpp:546:    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-547-\
+sdk_core/device_manager.cpp-548-    detection_socket\_ = new_socket;\
+sdk_core/device_manager.cpp-549-    channel_info\_[key] = new_socket;\
+sdk_core/device_manager.cpp-550-\
+sdk_core/device_manager.cpp-551-    if (custom_command_channel\_.find(key) ==\
+sdk_core/device_manager.cpp-552-        custom_command_channel\_.end()) {\
+sdk_core/device_manager.cpp-553-      custom_command_channel\_[key] = new_socket;\
+sdk_core/device_manager.cpp-554-    }\
+sdk_core/device_manager.cpp-555-  }\
+sdk_core/device_manager.cpp-556-\
+sdk_core/device_manager.cpp:557:  if (!RegisterSocket(detection_io_thread\_, new_socket, true)) {\
+sdk_core/device_manager.cpp-558-    LOG_ERROR("Register detection socket failed.");\
+sdk_core/device_manager.cpp-559-    return false;\
+sdk_core/device_manager.cpp-560-  }\
+sdk_core/device_manager.cpp-561-\
+sdk_core/device_manager.cpp-562-  return true;\
+sdk_core/device_manager.cpp-563-}\
+sdk_core/device_manager.cpp-564-\
+sdk_core/device_manager.cpp-565-bool DeviceManager::CreateDataChannel(\
+sdk_core/device_manager.cpp-566-    const HostNetInfo& host_net_info,\
+sdk_core/device_manager.cpp-567-    bool wait_for_registration) {\
+sdk_core/device_manager.cpp-568-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-569-    return false;\
+sdk_core/device_manager.cpp-570-  }\
+sdk_core/device_manager.cpp-571-\
+sdk_core/device_manager.cpp-572-  if (!CreateDataSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-573-          host_net_info.host_ip,\
+sdk_core/device_manager.cpp-574-          host_net_info.point_data_port,\
+sdk_core/device_manager.cpp-575-          host_net_info.multicast_ip,\
+sdk_core/device_manager.cpp-576-          wait_for_registration)) {\
+sdk_core/device_manager.cpp-577-    LOG_ERROR("Create point data socket or register it failed.");\
+sdk_core/device_manager.cpp-578-    return false;\
+sdk_core/device_manager.cpp-579-  }\
+sdk_core/device_manager.cpp-580-\
+sdk_core/device_manager.cpp-581-  if (!CreateDataSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-582-          host_net_info.host_ip,\
+sdk_core/device_manager.cpp-583-          host_net_info.imu_data_port,\
+sdk_core/device_manager.cpp-584-          host_net_info.multicast_ip,\
+sdk_core/device_manager.cpp-585-          wait_for_registration)) {\
+sdk_core/device_manager.cpp-586-    LOG_ERROR("Create IMU data socket or register it failed.");\
+sdk_core/device_manager.cpp-587-    return false;\
+sdk_core/device_manager.cpp-588-  }\
+sdk_core/device_manager.cpp-589-\
+sdk_core/device_manager.cpp-590-  if (!CreateDataSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-591-          host_net_info.host_ip,\
+sdk_core/device_manager.cpp-592-          kHostDebugPointCloudPort,\
+sdk_core/device_manager.cpp-593-          host_net_info.multicast_ip,\
+sdk_core/device_manager.cpp-594-          wait_for_registration)) {\
+sdk_core/device_manager.cpp-595-    LOG_ERROR("Create debug point cloud socket or register it failed.");\
+sdk_core/device_manager.cpp-596-    return false;\
+sdk_core/device_manager.cpp-597-  }\
+sdk_core/device_manager.cpp-598-\
+sdk_core/device_manager.cpp-599-  return true;\
+sdk_core/device_manager.cpp-600-}\
+sdk_core/device_manager.cpp-601-\
+sdk_core/device_manager.cpp-602-bool DeviceManager::CreateCommandChannel(\
+sdk_core/device_manager.cpp-603-    const uint8_t dev_type,\
+sdk_core/device_manager.cpp-604-    const HostNetInfo& host_net_info,\
+sdk_core/device_manager.cpp-605-    bool wait_for_registration) {\
+sdk_core/device_manager.cpp-606-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-607-    return false;\
+sdk_core/device_manager.cpp-608-  }\
+sdk_core/device_manager.cpp-609-\
+sdk_core/device_manager.cpp-610-  if (sdk_framework_cfg_ptr\_->master_sdk) {\
+sdk_core/device_manager.cpp-611-    if (!CreateCmdSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-612-            dev_type,\
+sdk_core/device_manager.cpp-613-            host_net_info.host_ip,\
+sdk_core/device_manager.cpp-614-            host_net_info.cmd_data_port,\
+sdk_core/device_manager.cpp-615-            kCmd,\
+sdk_core/device_manager.cpp-616-            wait_for_registration)) {\
+sdk_core/device_manager.cpp-617-      LOG_ERROR("Create command socket registration failed.");\
+sdk_core/device_manager.cpp-618-      return false;\
+sdk_core/device_manager.cpp-619-    }\
+sdk_core/device_manager.cpp-620-  }\
+sdk_core/device_manager.cpp-621-\
+sdk_core/device_manager.cpp-622-  if (!CreateCmdSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-623-          dev_type,\
+sdk_core/device_manager.cpp-624-          host_net_info.host_ip,\
+sdk_core/device_manager.cpp-625-          host_net_info.push_msg_port,\
+sdk_core/device_manager.cpp-626-          kPush,\
+sdk_core/device_manager.cpp-627-          wait_for_registration)) {\
+sdk_core/device_manager.cpp-628-    LOG_ERROR("Create push socket registration failed.");\
+sdk_core/device_manager.cpp-629-    return false;\
+sdk_core/device_manager.cpp-630-  }\
+sdk_core/device_manager.cpp-631-\
+sdk_core/device_manager.cpp-632-  if (dev_type == kLivoxLidarTypePA) {\
+sdk_core/device_manager.cpp-633-    if (!CreateCmdSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-634-            dev_type,\
+sdk_core/device_manager.cpp-635-            host_net_info.host_ip,\
+sdk_core/device_manager.cpp-636-            kPaHostFaultPort,\
+sdk_core/device_manager.cpp-637-            kFault,\
+sdk_core/device_manager.cpp-638-            wait_for_registration)) {\
+sdk_core/device_manager.cpp-639-      LOG_ERROR("Create fault socket registration failed.");\
+sdk_core/device_manager.cpp-640-      return false;\
+sdk_core/device_manager.cpp-641-    }\
+sdk_core/device_manager.cpp-642-  }\
+sdk_core/device_manager.cpp-643-\
+sdk_core/device_manager.cpp-644-#ifdef WIN32\
+sdk_core/device_manager.cpp-645-#else\
+sdk_core/device_manager.cpp-646-  if (dev_type == kLivoxLidarTypeMid360 ||\
+sdk_core/device_manager.cpp-647-      dev_type == kLivoxLidarTypeMid360s) {\
+sdk_core/device_manager.cpp-648-    const std::string broadcast_key =\
+sdk_core/device_manager.cpp-649-        "\_\_broadcast\_\_:" + host_net_info.host_ip + ":" +\
+sdk_core/device_manager.cpp-650-        std::to_string(host_net_info.push_msg_port);\
+sdk_core/device_manager.cpp-651-\
+sdk_core/device_manager.cpp-652-    socket_t broadcast_socket = kInvalidSocketHandle;\
+sdk_core/device_manager.cpp-653-    bool shutting_down = false;\
+sdk_core/device_manager.cpp-654-\
+sdk_core/device_manager.cpp-655-    {\
+sdk_core/device_manager.cpp:656:      std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-657-\
+sdk_core/device_manager.cpp-658-      if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-659-        shutting_down = true;\
+sdk_core/device_manager.cpp-660-      } else {\
+sdk_core/device_manager.cpp-661-        auto it = channel_info\_.find(broadcast_key);\
+sdk_core/device_manager.cpp-662-\
+sdk_core/device_manager.cpp-663-        if (it != channel_info\_.end()) {\
+sdk_core/device_manager.cpp-664-          broadcast_socket = it->second;\
+sdk_core/device_manager.cpp-665-        } else {\
+sdk_core/device_manager.cpp-666-          broadcast_socket = util::CreateSocket(\
+sdk_core/device_manager.cpp-667-              host_net_info.push_msg_port,\
+sdk_core/device_manager.cpp-668-              true,\
+sdk_core/device_manager.cpp-669-              true,\
+sdk_core/device_manager.cpp-670-              true,\
+sdk_core/device_manager.cpp-671-              "255.255.255.255",\
+sdk_core/device_manager.cpp-672-              "");\
+sdk_core/device_manager.cpp-673-\
+sdk_core/device_manager.cpp-674-          if (IsSocketHandleValid(broadcast_socket)) {\
+sdk_core/device_manager.cpp-675-            vec_broadcast_socket\_.push_back(broadcast_socket);\
+sdk_core/device_manager.cpp-676-            channel_info\_[broadcast_key] = broadcast_socket;\
+sdk_core/device_manager.cpp-677-          }\
+sdk_core/device_manager.cpp-678-        }\
+sdk_core/device_manager.cpp-679-      }\
+sdk_core/device_manager.cpp-680-    }\
+sdk_core/device_manager.cpp-681-\
+sdk_core/device_manager.cpp-682-    if (shutting_down ||\
+sdk_core/device_manager.cpp-683-        !IsSocketHandleValid(broadcast_socket)) {\
+sdk_core/device_manager.cpp-684-      LOG_ERROR("Create broadcast socket failed.");\
+sdk_core/device_manager.cpp-685-      return false;\
+sdk_core/device_manager.cpp-686-    }\
+sdk_core/device_manager.cpp-687-\
+sdk_core/device_manager.cpp:688:    if (!RegisterSocket(\
+sdk_core/device_manager.cpp-689-            cmd_io_thread\_,\
+sdk_core/device_manager.cpp-690-            broadcast_socket,\
+sdk_core/device_manager.cpp-691-            wait_for_registration)) {\
+sdk_core/device_manager.cpp-692-      LOG_ERROR("Register broadcast socket failed.");\
+sdk_core/device_manager.cpp-693-      return false;\
+sdk_core/device_manager.cpp-694-    }\
+sdk_core/device_manager.cpp-695-  }\
+sdk_core/device_manager.cpp-696-#endif\
+sdk_core/device_manager.cpp-697-\
+sdk_core/device_manager.cpp-698-  if (LoggerManager::GetInstance().GetLogEnable()) {\
+sdk_core/device_manager.cpp-699-    if (!CreateCmdSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-700-            dev_type,\
+sdk_core/device_manager.cpp-701-            host_net_info.host_ip,\
+sdk_core/device_manager.cpp-702-            host_net_info.log_data_port,\
+sdk_core/device_manager.cpp-703-            kLog,\
+sdk_core/device_manager.cpp-704-            wait_for_registration)) {\
+sdk_core/device_manager.cpp-705-      LOG_ERROR("Create logger socket registration failed.");\
+sdk_core/device_manager.cpp-706-      return false;\
+sdk_core/device_manager.cpp-707-    }\
+sdk_core/device_manager.cpp-708-  }\
+sdk_core/device_manager.cpp-709-\
+sdk_core/device_manager.cpp-710-  return true;\
+sdk_core/device_manager.cpp-711-}\
+sdk_core/device_manager.cpp-712-\
+sdk_core/device_manager.cpp-713-bool DeviceManager::CreateCmdSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-714-    const uint8_t dev_type,\
+sdk_core/device_manager.cpp-715-    const std::string& host_ip,\
+sdk_core/device_manager.cpp-716-    const uint16_t port,\
+sdk_core/device_manager.cpp-717-    const HostSocketType type,\
+sdk_core/device_manager.cpp-718-    bool wait_for_registration) {\
+sdk_core/device_manager.cpp-719-  (void)type;\
+sdk_core/device_manager.cpp-720-\
+sdk_core/device_manager.cpp-721-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-722-    return false;\
+sdk_core/device_manager.cpp-723-  }\
+sdk_core/device_manager.cpp-724-\
+sdk_core/device_manager.cpp-725-  if (host_ip.empty() || port == 0 || port == kLogPort) {\
+sdk_core/device_manager.cpp-726-    return true;\
+sdk_core/device_manager.cpp-727-  }\
+sdk_core/device_manager.cpp-728-\
+sdk_core/device_manager.cpp-729-  const std::string key = host_ip + ":" + std::to_string(port);\
+sdk_core/device_manager.cpp-730-\
+sdk_core/device_manager.cpp-731-  socket_t sock = kInvalidSocketHandle;\
+sdk_core/device_manager.cpp-732-  bool shutting_down = false;\
+sdk_core/device_manager.cpp-733-\
+sdk_core/device_manager.cpp-734-  {\
+sdk_core/device_manager.cpp:735:    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-736-\
+sdk_core/device_manager.cpp-737-    if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-738-      shutting_down = true;\
+sdk_core/device_manager.cpp-739-    } else {\
+sdk_core/device_manager.cpp-740-      auto it = channel_info\_.find(key);\
+sdk_core/device_manager.cpp-741-\
+sdk_core/device_manager.cpp-742-      if (it != channel_info\_.end()) {\
+sdk_core/device_manager.cpp-743-        sock = it->second;\
+sdk_core/device_manager.cpp-744-      } else {\
+sdk_core/device_manager.cpp-745-        if (host_ip == "local") {\
+sdk_core/device_manager.cpp-746-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-747-              port, true, true, true, "", "");\
+sdk_core/device_manager.cpp-748-        } else {\
+sdk_core/device_manager.cpp-749-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-750-              port, true, true, true, host_ip, "");\
+sdk_core/device_manager.cpp-751-        }\
+sdk_core/device_manager.cpp-752-\
+sdk_core/device_manager.cpp-753-        if (IsSocketHandleValid(sock)) {\
+sdk_core/device_manager.cpp-754-          socket_vec\_.push_back(sock);\
+sdk_core/device_manager.cpp-755-          channel_info\_[key] = sock;\
+sdk_core/device_manager.cpp-756-        }\
+sdk_core/device_manager.cpp-757-      }\
+sdk_core/device_manager.cpp-758-\
+sdk_core/device_manager.cpp-759-      if (IsSocketHandleValid(sock)) {\
+sdk_core/device_manager.cpp-760-        command_channel\_.insert(sock);\
+sdk_core/device_manager.cpp-761-        custom_command_channel\_[key] = sock;\
+sdk_core/device_manager.cpp-762-      }\
+sdk_core/device_manager.cpp-763-    }\
+sdk_core/device_manager.cpp-764-  }\
+sdk_core/device_manager.cpp-765-\
+sdk_core/device_manager.cpp-766-  if (shutting_down ||\
+sdk_core/device_manager.cpp-767-      !IsSocketHandleValid(sock)) {\
+sdk_core/device_manager.cpp-768-    LOG_ERROR(\
+sdk_core/device_manager.cpp-769-        "Create command socket failed, dev_type:{} ip:{} port:{}",\
+sdk_core/device_manager.cpp-770-        dev_type,\
+sdk_core/device_manager.cpp-771-        host_ip,\
+sdk_core/device_manager.cpp-772-        port);\
+sdk_core/device_manager.cpp-773-    return false;\
+sdk_core/device_manager.cpp-774-  }\
+sdk_core/device_manager.cpp-775-\
+sdk_core/device_manager.cpp:776:  return RegisterSocket(\
+sdk_core/device_manager.cpp-777-      cmd_io_thread\_,\
+sdk_core/device_manager.cpp-778-      sock,\
+sdk_core/device_manager.cpp-779-      wait_for_registration);\
+sdk_core/device_manager.cpp-780-}\
+sdk_core/device_manager.cpp-781-\
+sdk_core/device_manager.cpp-782-bool DeviceManager::CreateDataSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-783-    const std::string& host_ip,\
+sdk_core/device_manager.cpp-784-    const uint16_t port,\
+sdk_core/device_manager.cpp-785-    const std::string& multicast_ip,\
+sdk_core/device_manager.cpp-786-    bool wait_for_registration,\
+sdk_core/device_manager.cpp-787-    bool view_socket,\
+sdk_core/device_manager.cpp-788-    const IOLoop::AddDelegateCallback& callback) {\
+sdk_core/device_manager.cpp-789-  const auto notify = [&callback]\(bool result) {\
+sdk_core/device_manager.cpp-790-    if (callback) {\
+sdk_core/device_manager.cpp-791-      try {\
+sdk_core/device_manager.cpp-792-        callback(result);\
+sdk_core/device_manager.cpp-793-      } catch (...) {\
+sdk_core/device_manager.cpp-794-        // Do not propagate application callback exceptions.\
+sdk_core/device_manager.cpp-795-      }\
+sdk_core/device_manager.cpp-796-    }\
+sdk_core/device_manager.cpp-797-  };\
+sdk_core/device_manager.cpp-798-\
+sdk_core/device_manager.cpp-799-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-800-    notify(false);\
+sdk_core/device_manager.cpp-801-    return false;\
+sdk_core/device_manager.cpp-802-  }\
+sdk_core/device_manager.cpp-803-\
+sdk_core/device_manager.cpp-804-  if (!view_socket &&\
+sdk_core/device_manager.cpp-805-      (host_ip.empty() || port == 0 ||\
+sdk_core/device_manager.cpp-806-       port == kLogPort || port == kDetectionPort)) {\
+sdk_core/device_manager.cpp-807-    notify(true);\
+sdk_core/device_manager.cpp-808-    return true;\
+sdk_core/device_manager.cpp-809-  }\
+sdk_core/device_manager.cpp-810-\
+sdk_core/device_manager.cpp-811-  if (view_socket && (host_ip.empty() || port == 0)) {\
+sdk_core/device_manager.cpp-812-    LOG_ERROR("Invalid view socket host or port.");\
+sdk_core/device_manager.cpp-813-    notify(false);\
+sdk_core/device_manager.cpp-814-    return false;\
+sdk_core/device_manager.cpp-815-  }\
+sdk_core/device_manager.cpp-816-\
+sdk_core/device_manager.cpp-817-  const std::string key = host_ip + ":" + std::to_string(port);\
+sdk_core/device_manager.cpp-818-\
+sdk_core/device_manager.cpp-819-  socket_t sock = kInvalidSocketHandle;\
+sdk_core/device_manager.cpp-820-  bool shutting_down = false;\
+sdk_core/device_manager.cpp-821-\
+sdk_core/device_manager.cpp-822-  {\
+sdk_core/device_manager.cpp:823:    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-824-\
+sdk_core/device_manager.cpp-825-    if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-826-      shutting_down = true;\
+sdk_core/device_manager.cpp-827-    } else {\
+sdk_core/device_manager.cpp-828-      auto it = channel_info\_.find(key);\
+sdk_core/device_manager.cpp-829-\
+sdk_core/device_manager.cpp-830-      if (it != channel_info\_.end()) {\
+sdk_core/device_manager.cpp-831-        sock = it->second;\
+sdk_core/device_manager.cpp-832-      } else {\
+sdk_core/device_manager.cpp-833-        if (view_socket) {\
+sdk_core/device_manager.cpp-834-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-835-              port, true, true, true, host_ip, "");\
+sdk_core/device_manager.cpp-836-        } else if (host_ip == "local") {\
+sdk_core/device_manager.cpp-837-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-838-              port, true, true, false, "", multicast_ip);\
+sdk_core/device_manager.cpp-839-        } else {\
+sdk_core/device_manager.cpp-840-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-841-              port, true, true, false, host_ip, multicast_ip);\
+sdk_core/device_manager.cpp-842-        }\
+sdk_core/device_manager.cpp-843-\
+sdk_core/device_manager.cpp-844-        if (IsSocketHandleValid(sock)) {\
+sdk_core/device_manager.cpp-845-          socket_vec\_.push_back(sock);\
+sdk_core/device_manager.cpp-846-          channel_info\_[key] = sock;\
+sdk_core/device_manager.cpp-847-        }\
+sdk_core/device_manager.cpp-848-      }\
+sdk_core/device_manager.cpp-849-\
+sdk_core/device_manager.cpp-850-      if (IsSocketHandleValid(sock)) {\
+sdk_core/device_manager.cpp-851-        data_channel\_.insert(sock);\
+sdk_core/device_manager.cpp-852-      }\
+sdk_core/device_manager.cpp-853-    }\
+sdk_core/device_manager.cpp-854-  }\
+sdk_core/device_manager.cpp-855-\
+sdk_core/device_manager.cpp-856-  if (shutting_down ||\
+sdk_core/device_manager.cpp-857-      !IsSocketHandleValid(sock)) {\
+sdk_core/device_manager.cpp-858-    LOG_ERROR(\
+sdk_core/device_manager.cpp-859-        "Create data socket failed, ip:{} port:{}",\
+sdk_core/device_manager.cpp-860-        host_ip,\
+sdk_core/device_manager.cpp-861-        port);\
+sdk_core/device_manager.cpp-862-    notify(false);\
+sdk_core/device_manager.cpp-863-    return false;\
+sdk_core/device_manager.cpp-864-  }\
+sdk_core/device_manager.cpp-865-\
+sdk_core/device_manager.cpp:866:  return RegisterSocket(\
+sdk_core/device_manager.cpp-867-      data_io_thread\_,\
+sdk_core/device_manager.cpp-868-      sock,\
+sdk_core/device_manager.cpp-869-      wait_for_registration,\
+sdk_core/device_manager.cpp-870-      callback);\
+sdk_core/device_manager.cpp-871-}\
+sdk_core/device_manager.cpp-872-\
+sdk_core/device_manager.cpp-873-void DeviceManager::DetectionLidars() {\
+sdk_core/device_manager.cpp-874-  while (!is_stop_detection\_) {\
+sdk_core/device_manager.cpp-875-    Detection();\
+sdk_core/device_manager.cpp-876-    std::this_thread::sleep_for(std::chrono::seconds(1));\
+sdk_core/device_manager.cpp-877-  }\
+sdk_core/device_manager.cpp-878-}\
+sdk_core/device_manager.cpp-879-\
+sdk_core/device_manager.cpp-880-void DeviceManager::Detection() {\
+sdk_core/device_manager.cpp-881-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+sdk_core/device_manager.cpp-882-\
+sdk_core/device_manager.cpp-883-  CommPacket packet;\
+sdk_core/device_manager.cpp-884-  packet.protocol = kLidarSdk;\
+sdk_core/device_manager.cpp-885-  packet.version = kSdkVer;\
+sdk_core/device_manager.cpp-886-  packet.seq_num = GenerateSeq::GetSeq();\
+sdk_core/device_manager.cpp-887-  packet.cmd_id = kCommandIDLidarSearch;\
+sdk_core/device_manager.cpp-888-  packet.cmd_type = kCommandTypeCmd;\
+sdk_core/device_manager.cpp-889-  packet.sender_type = kHostSend;\
+sdk_core/device_manager.cpp-890-  packet.data = req_buff;\
+sdk_core/device_manager.cpp-891-  packet.data_len = 0;\
+sdk_core/device_manager.cpp-892-\
+sdk_core/device_manager.cpp-893-  std::vector\<uint8_t> buf(kMaxCommandBufferSize + 1);\
+sdk_core/device_manager.cpp-894-  int size = 0;\
+sdk_core/device_manager.cpp-895-  comm_port\_->Pack(buf.data(), kMaxCommandBufferSize, (uint32_t \*)&size, packet);\
+sdk_core/device_manager.cpp-896-\
+sdk_core/device_manager.cpp-897-  struct sockaddr_in servaddr;\
+sdk_core/device_manager.cpp-898-  servaddr.sin_family = AF_INET;\
+sdk_core/device_manager.cpp-899-  servaddr.sin_addr.s_addr = inet_addr("255.255.255.255");\
+sdk_core/device_manager.cpp-900-  servaddr.sin_port = htons(kDetectionPort);\
+sdk_core/device_manager.cpp-901-\
+sdk_core/device_manager.cpp-902-  int byte_send = sendto(detection_socket\_, (const char\*)buf.data(), size, 0,\
+sdk_core/device_manager.cpp-903-      (const struct sockaddr \*) &servaddr, sizeof(servaddr));\
+sdk_core/device_manager.cpp-904-  if (byte_send < 0) {\
+sdk_core/device_manager.cpp-905-    LOG_INFO("Detection lidars failed, Send to lidar failed.");\
+sdk_core/device_manager.cpp-906-  }\
+sdk_core/device_manager.cpp-907-}\
+sdk_core/device_manager.cpp-908-\
+sdk_core/device_manager.cpp-909-\
+sdk_core/device_manager.cpp-910-void DeviceManager::OnError(socket_t sock, void \*client_data) {\
+sdk_core/device_manager.cpp-911-  (void)client_data;\
+sdk_core/device_manager.cpp-912-\
+sdk_core/device_manager.cpp-913-#if defined(\_\_linux\_\_)\
+sdk_core/device_manager.cpp-914-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-915-    return;\
+sdk_core/device_manager.cpp-916-  }\
+sdk_core/device_manager.cpp-917-\
+sdk_core/device_manager.cpp-918-  // Drain IP_RECVERR completely before consuming the socket-level error.\
+sdk_core/device_manager.cpp-919-  bool error_queue_empty = false;\
+sdk_core/device_manager.cpp-920-  for (;;) {\
+sdk_core/device_manager.cpp-921-    char payload[1] = {};\
+sdk_core/device_manager.cpp-922-    sockaddr_storage destination = {};\
+sdk_core/device_manager.cpp-923-\
+sdk_core/device_manager.cpp-924-    alignas(cmsghdr) unsigned char control[\
+sdk_core/device_manager.cpp-925-        CMSG_SPACE(sizeof(sock_extended_err) + sizeof(sockaddr_in))] = {};\
+sdk_core/device_manager.cpp-926-\
+sdk_core/device_manager.cpp-927-    iovec iov = {};\
+sdk_core/device_manager.cpp-928-    iov.iov_base = payload;\
+sdk_core/device_manager.cpp-929-    iov.iov_len = sizeof(payload);\
+sdk_core/device_manager.cpp-930-\
+sdk_core/device_manager.cpp-931-    msghdr message = {};\
+sdk_core/device_manager.cpp-932-    message.msg_name = \&destination;\
+sdk_core/device_manager.cpp-933-    message.msg_namelen = sizeof(destination);\
+sdk_core/device_manager.cpp-934-    message.msg_iov = \&iov;\
+sdk_core/device_manager.cpp-935-    message.msg_iovlen = 1;\
+sdk_core/device_manager.cpp-936-    message.msg_control = control;\
+sdk_core/device_manager.cpp-937-    message.msg_controllen = sizeof(control);\
+sdk_core/device_manager.cpp-938-\
+sdk_core/device_manager.cpp-939-    const ssize_t received =\
+sdk_core/device_manager.cpp-940-        ::recvmsg(sock, &message, MSG_ERRQUEUE | MSG_DONTWAIT);\
+sdk_core/device_manager.cpp-941-\
+sdk_core/device_manager.cpp-942-    if (received < 0) {\
+sdk_core/device_manager.cpp-943-      const int receive_error = errno;\
+sdk_core/device_manager.cpp-944-\
+sdk_core/device_manager.cpp-945-      if (receive_error == EINTR) {\
+sdk_core/device_manager.cpp-946-        continue;\
+sdk_core/device_manager.cpp-947-      }\
+sdk_core/device_manager.cpp-948-\
+sdk_core/device_manager.cpp-949-      if (receive_error == EAGAIN || receive_error == EWOULDBLOCK) {\
+sdk_core/device_manager.cpp-950-        error_queue_empty = true;\
+sdk_core/device_manager.cpp-951-        break;\
+sdk_core/device_manager.cpp-952-      }\
+sdk_core/device_manager.cpp-953-\
+sdk_core/device_manager.cpp-954-      LOG_WARN(\
+sdk_core/device_manager.cpp-955-          "Failed to drain UDP error queue: socket={} errno={} ({})",\
+sdk_core/device_manager.cpp-956-          static_cast\<long long>(sock),\
+sdk_core/device_manager.cpp-957-          receive_error,\
+sdk_core/device_manager.cpp-958-          ::strerror(receive_error));\
+sdk_core/device_manager.cpp-959-      break;\
+sdk_core/device_manager.cpp-960-    }\
+sdk_core/device_manager.cpp-961-\
+sdk_core/device_manager.cpp-962-    if (message.msg_flags & MSG_CTRUNC) {\
+sdk_core/device_manager.cpp-963-      LOG_WARN(\
+sdk_core/device_manager.cpp-964-          "UDP error queue ancillary data was truncated: socket={}",\
+sdk_core/device_manager.cpp-965-          static_cast\<long long>(sock));\
+sdk_core/device_manager.cpp-966-    }\
+\--\
+sdk_core/device_manager.cpp-1117-        view_lidar_info_ptr = view_lidars_info\_[handle];\
+sdk_core/device_manager.cpp-1118-      }\
+sdk_core/device_manager.cpp-1119-    }\
+sdk_core/device_manager.cpp-1120-\
+sdk_core/device_manager.cpp-1121-    if (view_lidar_info_ptr != nullptr) {\
+sdk_core/device_manager.cpp-1122-      if (port == view_lidar_info_ptr->lidar_point_port || port == view_lidar_info_ptr->lidar_imu_data_port) {\
+sdk_core/device_manager.cpp-1123-        DataHandler::GetInstance().Handle(view_lidar_info_ptr->dev_type, handle, (uint8_t\*)(buf.get()), size);\
+sdk_core/device_manager.cpp-1124-      } else {\
+sdk_core/device_manager.cpp-1125-        GeneralCommandHandler::GetInstance().Handler(view_lidar_info_ptr->dev_type, handle, port, (uint8_t\*)(buf.get()), size);\
+sdk_core/device_manager.cpp-1126-      }\
+sdk_core/device_manager.cpp-1127-    } else {\
+sdk_core/device_manager.cpp-1128-      GeneralCommandHandler::GetInstance().Handler(handle, port, (uint8_t\*)(buf.get()), size);\
+sdk_core/device_manager.cpp-1129-    }\
+sdk_core/device_manager.cpp-1130-    return;\
+sdk_core/device_manager.cpp-1131-  }\
+sdk_core/device_manager.cpp-1132-\
+sdk_core/device_manager.cpp-1133-  LivoxLidarCfg custom_lidar_cfg;\
+sdk_core/device_manager.cpp-1134-  bool has_custom_lidar_cfg = false;\
+sdk_core/device_manager.cpp-1135-\
+sdk_core/device_manager.cpp-1136-  {\
+sdk_core/device_manager.cpp:1137:    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-1138-\
+sdk_core/device_manager.cpp-1139-    auto it = custom_lidars_cfg_map\_.find(handle);\
+sdk_core/device_manager.cpp-1140-    if (it != custom_lidars_cfg_map\_.end()) {\
+sdk_core/device_manager.cpp-1141-      custom_lidar_cfg = it->second;\
+sdk_core/device_manager.cpp-1142-      has_custom_lidar_cfg = true;\
+sdk_core/device_manager.cpp-1143-    }\
+sdk_core/device_manager.cpp-1144-  }\
+sdk_core/device_manager.cpp-1145-\
+sdk_core/device_manager.cpp-1146-  if (has_custom_lidar_cfg) {\
+sdk_core/device_manager.cpp-1147-    const LivoxLidarCfg& lidar_cfg = custom_lidar_cfg;\
+sdk_core/device_manager.cpp-1148-\
+sdk_core/device_manager.cpp-1149-    // A later detection packet retries sockets previously marked Failed.\
+sdk_core/device_manager.cpp-1150-    // This function can run on an IO worker, so both calls are async.\
+sdk_core/device_manager.cpp-1151-    if (port == kDetectionPort) {\
+sdk_core/device_manager.cpp-1152-      if (!CreateDataChannel(lidar_cfg.host_net_info, false)) {\
+sdk_core/device_manager.cpp-1153-        LOG_ERROR("Retry dynamic data-channel registration failed.");\
+sdk_core/device_manager.cpp-1154-      }\
+sdk_core/device_manager.cpp-1155-\
+sdk_core/device_manager.cpp-1156-      if (!CreateCommandChannel(\
+sdk_core/device_manager.cpp-1157-              lidar_cfg.device_type,\
+sdk_core/device_manager.cpp-1158-              lidar_cfg.host_net_info,\
+sdk_core/device_manager.cpp-1159-              false)) {\
+sdk_core/device_manager.cpp-1160-        LOG_ERROR("Retry dynamic command-channel registration failed.");\
+sdk_core/device_manager.cpp-1161-      }\
+sdk_core/device_manager.cpp-1162-    }\
+sdk_core/device_manager.cpp-1163-\
+sdk_core/device_manager.cpp-1164-    if (port == lidar_cfg.lidar_net_info.imu_data_port ||\
+sdk_core/device_manager.cpp-1165-        port == lidar_cfg.lidar_net_info.point_data_port) {\
+sdk_core/device_manager.cpp-1166-      DataHandler::GetInstance().Handle(\
+sdk_core/device_manager.cpp-1167-          lidar_cfg.device_type,\
+sdk_core/device_manager.cpp-1168-          handle,\
+sdk_core/device_manager.cpp-1169-          reinterpret_cast\<uint8_t\*>(buf.get()),\
+sdk_core/device_manager.cpp-1170-          size);\
+sdk_core/device_manager.cpp-1171-      return;\
+sdk_core/device_manager.cpp-1172-    }\
+sdk_core/device_manager.cpp-1173-\
+sdk_core/device_manager.cpp-1174-    if (port == kDetectionPort ||\
+sdk_core/device_manager.cpp-1175-        port == lidar_cfg.lidar_net_info.cmd_data_port ||\
+sdk_core/device_manager.cpp-1176-        port == lidar_cfg.lidar_net_info.push_msg_port ||\
+sdk_core/device_manager.cpp-1177-        port == lidar_cfg.lidar_net_info.log_data_port ||\
+sdk_core/device_manager.cpp-1178-        port == kPaLidarFaultPort) {\
+sdk_core/device_manager.cpp-1179-      GeneralCommandHandler::GetInstance().Handler(\
+sdk_core/device_manager.cpp-1180-          lidar_cfg.device_type,\
+sdk_core/device_manager.cpp-1181-          handle,\
+sdk_core/device_manager.cpp-1182-          port,\
+sdk_core/device_manager.cpp-1183-          reinterpret_cast\<uint8_t\*>(buf.get()),\
+sdk_core/device_manager.cpp-1184-          size);\
+sdk_core/device_manager.cpp-1185-      return;\
+sdk_core/device_manager.cpp-1186-    }\
+sdk_core/device_manager.cpp-1187-\
+sdk_core/device_manager.cpp-1188-    return;\
+sdk_core/device_manager.cpp-1189-  }\
+sdk_core/device_manager.cpp-1190-\
+sdk_core/device_manager.cpp-1191-  // parse the device type info from config_ptr and add to custom_lidars_cfg_map\_\
+sdk_core/device_manager.cpp-1192-  if (port != kDetectionPort) {\
+sdk_core/device_manager.cpp-1193-    return;\
+sdk_core/device_manager.cpp-1194-  }\
+sdk_core/device_manager.cpp-1195-\
+sdk_core/device_manager.cpp-1196-  CommPacket packet;\
+sdk_core/device_manager.cpp-1197-  memset(&packet, 0, sizeof(packet));\
+sdk_core/device_manager.cpp-1198-  if (!(comm_port\_->ParseCommStream((uint8_t\*)(buf.get()), size, &packet))) {\
+sdk_core/device_manager.cpp-1199-    LOG_INFO("Parse Command Stream failed.");\
+sdk_core/device_manager.cpp-1200-    return;\
+sdk_core/device_manager.cpp-1201-  }\
+sdk_core/device_manager.cpp-1202-  if (packet.cmd_id != kCommandIDLidarSearch) {\
+sdk_core/device_manager.cpp-1203-    return;\
+sdk_core/device_manager.cpp-1204-  }\
+sdk_core/device_manager.cpp-1205-  if (packet.data == nullptr || packet.data_len == 0) {\
+sdk_core/device_manager.cpp-1206-    return;\
+sdk_core/device_manager.cpp-1207-  }\
+sdk_core/device_manager.cpp-1208-  DetectionData\* detection_data = (DetectionData\*)(packet.data);\
+sdk_core/device_manager.cpp-1209-  if (detection_data->ret_code != 0) {\
+sdk_core/device_manager.cpp-1210-    return;\
+sdk_core/device_manager.cpp-1211-  }\
+sdk_core/device_manager.cpp-1212-\
+sdk_core/device_manager.cpp-1213-  const auto template_it =\
+sdk_core/device_manager.cpp-1214-      type_lidars_cfg_map\_.find(detection_data->dev_type);\
+sdk_core/device_manager.cpp-1215-  if (template_it == type_lidars_cfg_map\_.end()) {\
+sdk_core/device_manager.cpp-1216-    return;\
+sdk_core/device_manager.cpp-1217-  }\
+sdk_core/device_manager.cpp-1218-\
+sdk_core/device_manager.cpp-1219-  // Keep the configured device-type template immutable at runtime.\
+sdk_core/device_manager.cpp-1220-  LivoxLidarCfg lidar_cfg = template_it->second;\
+sdk_core/device_manager.cpp-1221-  lidar_cfg.lidar_net_info.lidar_ipaddr = lidar_ip;\
+sdk_core/device_manager.cpp-1222-\
+sdk_core/device_manager.cpp-1223-  {\
+sdk_core/device_manager.cpp:1224:    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-1225-\
+sdk_core/device_manager.cpp-1226-    if (custom_lidars_cfg_ptr\_ == nullptr) {\
+sdk_core/device_manager.cpp-1227-      return;\
+sdk_core/device_manager.cpp-1228-    }\
+sdk_core/device_manager.cpp-1229-\
+sdk_core/device_manager.cpp-1230-    // Recheck the handle while holding the same lock used by readers\
+sdk_core/device_manager.cpp-1231-    // and writers of custom_lidars_cfg_map\_ and custom_lidars_cfg_ptr\_.\
+sdk_core/device_manager.cpp-1232-    const auto existing_it = custom_lidars_cfg_map\_.find(handle);\
+sdk_core/device_manager.cpp-1233-    if (existing_it == custom_lidars_cfg_map\_.end()) {\
+sdk_core/device_manager.cpp-1234-      custom_lidars_cfg_map\_.emplace(handle, lidar_cfg);\
+sdk_core/device_manager.cpp-1235-      custom_lidars_cfg_ptr\_->push_back(lidar_cfg);\
+sdk_core/device_manager.cpp-1236-    } else {\
+sdk_core/device_manager.cpp-1237-      // Another discovery path may already have inserted this device.\
+sdk_core/device_manager.cpp-1238-      lidar_cfg = existing_it->second;\
+sdk_core/device_manager.cpp-1239-    }\
+sdk_core/device_manager.cpp-1240-  }\
+sdk_core/device_manager.cpp-1241-  GeneralCommandHandler::GetInstance().Init(this);\
+sdk_core/device_manager.cpp-1242-  GeneralCommandHandler::GetInstance().CreateCommandHandler(detection_data->dev_type);\
+sdk_core/device_manager.cpp-1243-\
+sdk_core/device_manager.cpp-1244-  const std::vector\<LivoxLidarCfg> custom_lidars_cfg_snapshot =\
+sdk_core/device_manager.cpp-1245-      GetCustomLidarCfgSnapshot();\
+sdk_core/device_manager.cpp-1246-\
+sdk_core/device_manager.cpp-1247-  for (const auto& lidar_cfg : custom_lidars_cfg_snapshot) {\
+sdk_core/device_manager.cpp-1248-    const HostNetInfo& host_net_info = lidar_cfg.host_net_info;\
+sdk_core/device_manager.cpp-1249-    if (!CreateDataChannel(host_net_info, false)) {\
+sdk_core/device_manager.cpp-1250-      LOG_ERROR("Create data channel failed.");\
+sdk_core/device_manager.cpp-1251-      return;\
+sdk_core/device_manager.cpp-1252-    }\
+sdk_core/device_manager.cpp-1253-\
+sdk_core/device_manager.cpp-1254-    if (!CreateCommandChannel(\
+sdk_core/device_manager.cpp-1255-            lidar_cfg.device_type, host_net_info, false)) {\
+sdk_core/device_manager.cpp-1256-      LOG_ERROR("Create command channel failed.");\
+sdk_core/device_manager.cpp-1257-      return;\
+sdk_core/device_manager.cpp-1258-    }\
+sdk_core/device_manager.cpp-1259-  }\
+sdk_core/device_manager.cpp-1260-  return;\
+sdk_core/device_manager.cpp-1261-}\
+sdk_core/device_manager.cpp-1262-\
+sdk_core/device_manager.cpp-1263-void DeviceManager::HandleDetectionData(\
+sdk_core/device_manager.cpp-1264-    uint32_t handle,\
+sdk_core/device_manager.cpp-1265-    DetectionData\* detection_data,\
+sdk_core/device_manager.cpp-1266-    bool is_get_loader_mode,\
+sdk_core/device_manager.cpp-1267-    bool is_load_mode) {\
+sdk_core/device_manager.cpp-1268-  if (handle == 0 || detection_data == nullptr) {\
+sdk_core/device_manager.cpp-1269-    return;\
+sdk_core/device_manager.cpp-1270-  }\
+sdk_core/device_manager.cpp-1271-\
+sdk_core/device_manager.cpp-1272-  if (is_view\_) {\
+sdk_core/device_manager.cpp-1273-    bool should_query = false;\
+sdk_core/device_manager.cpp-1274-    bool should_update = false;\
+sdk_core/device_manager.cpp-1275-    std::shared_ptr\<ViewLidarIpInfo> view_lidar_info_ptr;\
+sdk_core/device_manager.cpp-1276-\
+sdk_core/device_manager.cpp-1277-    {\
+sdk_core/device_manager.cpp-1278-      std::lock_guard\<std::mutex> lock(view_device_mutex\_);\
+sdk_core/device_manager.cpp-1279-\
+sdk_core/device_manager.cpp-1280-      auto it = view_devices\_.find(handle);\
+sdk_core/device_manager.cpp-1281-      if (it == view_devices\_.end()) {\
+sdk_core/device_manager.cpp-1282-        ViewDevice& new_device = view_devices\_[handle];\
+sdk_core/device_manager.cpp-1283-        new_device.handle = handle;\
+sdk_core/device_manager.cpp-1284-        new_device.dev_type = detection_data->dev_type;\
+sdk_core/device_manager.cpp-1285-        new_device.cmd_port = detection_data->cmd_port;\
+sdk_core/device_manager.cpp-1286-        new_device.is_get.store(false);\
+sdk_core/device_manager.cpp-1287-        new_device.is_getting.store(false);\
+sdk_core/device_manager.cpp-1288-        new_device.is_set.store(false);\
+sdk_core/device_manager.cpp-1289-        it = view_devices\_.find(handle);\
+sdk_core/device_manager.cpp-1290-      }\
+sdk_core/device_manager.cpp-1291-\
+sdk_core/device_manager.cpp-1292-      ViewDevice& view_device = it->second;\
+sdk_core/device_manager.cpp-1293-\
+sdk_core/device_manager.cpp-1294-      if (is_get_loader_mode && !is_load_mode) {\
+sdk_core/device_manager.cpp-1295-        if (!view_device.is_get.load()) {\
+sdk_core/device_manager.cpp-1296-          bool expected = false;\
+sdk_core/device_manager.cpp-1297-          should_query =\
+sdk_core/device_manager.cpp-1298-              view_device.is_getting.compare_exchange_strong(\
+sdk_core/device_manager.cpp-1299-                  expected, true);\
+sdk_core/device_manager.cpp-1300-        } else if (!view_device.is_set.load()) {\
+sdk_core/device_manager.cpp-1301-          should_update = true;\
+sdk_core/device_manager.cpp-1302-        }\
+sdk_core/device_manager.cpp-1303-      }\
+sdk_core/device_manager.cpp-1304-    }\
+sdk_core/device_manager.cpp-1305-\
+sdk_core/device_manager.cpp-1306-    // Never hold view_device_mutex\_ while submitting a command.\
+sdk_core/device_manager.cpp-1307-    if (should_query) {\
+sdk_core/device_manager.cpp-1308-      const livox_status status = GetLivoxLidarInternalInfo(handle);\
+sdk_core/device_manager.cpp-1309-      if (status != kLivoxLidarStatusSuccess) {\
+sdk_core/device_manager.cpp-1310-        ResetViewInfoQuery(handle);\
+sdk_core/device_manager.cpp-1311-        LOG_ERROR(\
+sdk_core/device_manager.cpp-1312-            "Submit view lidar internal-info query failed, "\
+sdk_core/device_manager.cpp-1313-            "handle:{} status:{}",\
+sdk_core/device_manager.cpp-1314-            handle, status);\
+sdk_core/device_manager.cpp-1315-      }\
+sdk_core/device_manager.cpp-1316-    } else if (should_update) {\
+sdk_core/device_manager.cpp-1317-      {\
+sdk_core/device_manager.cpp-1318-        std::lock_guard\<std::mutex> lock(view_lidars_info_mutex\_);\
+sdk_core/device_manager.cpp-1319-        auto it = view_lidars_info\_.find(handle);\
+sdk_core/device_manager.cpp-1320-        if (it != view_lidars_info\_.end()) {\
+sdk_core/device_manager.cpp-1321-          view_lidar_info_ptr = it->second;\
+sdk_core/device_manager.cpp-1322-        }\
+sdk_core/device_manager.cpp-1323-      }\
+sdk_core/device_manager.cpp-1324-\
+\--\
+sdk_core/device_manager.cpp-1681-  }\
+sdk_core/device_manager.cpp-1682-\
+sdk_core/device_manager.cpp-1683-  GeneralCommandHandler::GetInstance().CommandsHandle(now);\
+sdk_core/device_manager.cpp-1684-}\
+sdk_core/device_manager.cpp-1685-\
+sdk_core/device_manager.cpp-1686-int DeviceManager::SendCommand(\
+sdk_core/device_manager.cpp-1687-    const uint8_t dev_type,\
+sdk_core/device_manager.cpp-1688-    const uint32_t handle,\
+sdk_core/device_manager.cpp-1689-    const std::vector\<uint8_t>& buf,\
+sdk_core/device_manager.cpp-1690-    const int16_t size,\
+sdk_core/device_manager.cpp-1691-    const struct sockaddr \*addr,\
+sdk_core/device_manager.cpp-1692-    socklen_t addrlen) {\
+sdk_core/device_manager.cpp-1693-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-1694-    return -1;\
+sdk_core/device_manager.cpp-1695-  }\
+sdk_core/device_manager.cpp-1696-\
+sdk_core/device_manager.cpp-1697-  socket_t sock = kInvalidSocketHandle;\
+sdk_core/device_manager.cpp-1698-\
+sdk_core/device_manager.cpp-1699-  if (!GetCmdChannel(dev_type, handle, sock)) {\
+sdk_core/device_manager.cpp-1700-    {\
+sdk_core/device_manager.cpp:1701:      std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-1702-      sock = detection_socket\_;\
+sdk_core/device_manager.cpp-1703-    }\
+sdk_core/device_manager.cpp-1704-\
+sdk_core/device_manager.cpp-1705-    LOG_WARN(\
+sdk_core/device_manager.cpp-1706-        "Get cmd channel failed, using detection socket, handle:{}",\
+sdk_core/device_manager.cpp-1707-        handle);\
+sdk_core/device_manager.cpp-1708-  }\
+sdk_core/device_manager.cpp-1709-\
+sdk_core/device_manager.cpp-1710-  std::lock_guard\<std::mutex> send_lock(mutex_cmd_channel\_);\
+sdk_core/device_manager.cpp-1711-\
+sdk_core/device_manager.cpp-1712-  if (is_shutting_down\_.load() ||\
+sdk_core/device_manager.cpp-1713-      !IsSocketHandleValid(static_cast\<socket_handle_t>(sock)) ||\
+sdk_core/device_manager.cpp-1714-      !IsSocketRegistered(sock)) {\
+sdk_core/device_manager.cpp-1715-    LOG_ERROR(\
+sdk_core/device_manager.cpp-1716-        "SendCommand rejected: socket invalid or not registered, "\
+sdk_core/device_manager.cpp-1717-        "handle:{}",\
+sdk_core/device_manager.cpp-1718-        handle);\
+sdk_core/device_manager.cpp-1719-    return -1;\
+sdk_core/device_manager.cpp-1720-  }\
+sdk_core/device_manager.cpp-1721-\
+sdk_core/device_manager.cpp-1722-  return sendto(\
+sdk_core/device_manager.cpp-1723-      sock,\
+sdk_core/device_manager.cpp-1724-      reinterpret_cast\<const char\*>(buf.data()),\
+sdk_core/device_manager.cpp-1725-      size,\
+sdk_core/device_manager.cpp-1726-      0,\
+sdk_core/device_manager.cpp-1727-      addr,\
+sdk_core/device_manager.cpp-1728-      addrlen);\
+sdk_core/device_manager.cpp-1729-}\
+sdk_core/device_manager.cpp-1730-\
+sdk_core/device_manager.cpp-1731-bool DeviceManager::GetCmdChannel(\
+sdk_core/device_manager.cpp-1732-    const uint8_t dev_type,\
+sdk_core/device_manager.cpp-1733-    const uint32_t handle,\
+sdk_core/device_manager.cpp-1734-    socket_t& sock) {\
+sdk_core/device_manager.cpp-1735-  (void)dev_type;\
+sdk_core/device_manager.cpp-1736-\
+sdk_core/device_manager.cpp:1737:  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-1738-\
+sdk_core/device_manager.cpp-1739-  auto cfg_it = custom_lidars_cfg_map\_.find(handle);\
+sdk_core/device_manager.cpp-1740-\
+sdk_core/device_manager.cpp-1741-  if (cfg_it == custom_lidars_cfg_map\_.end()) {\
+sdk_core/device_manager.cpp-1742-    return false;\
+sdk_core/device_manager.cpp-1743-  }\
+sdk_core/device_manager.cpp-1744-\
+sdk_core/device_manager.cpp-1745-  const std::string key =\
+sdk_core/device_manager.cpp-1746-      cfg_it->second.host_net_info.host_ip + ":" +\
+sdk_core/device_manager.cpp-1747-      std::to_string(cfg_it->second.host_net_info.cmd_data_port);\
+sdk_core/device_manager.cpp-1748-\
+sdk_core/device_manager.cpp-1749-  auto channel_it = custom_command_channel\_.find(key);\
+sdk_core/device_manager.cpp-1750-\
+sdk_core/device_manager.cpp-1751-  if (channel_it == custom_command_channel\_.end()) {\
+sdk_core/device_manager.cpp-1752-    return false;\
+sdk_core/device_manager.cpp-1753-  }\
+sdk_core/device_manager.cpp-1754-\
+sdk_core/device_manager.cpp-1755-  auto state_it =\
+sdk_core/device_manager.cpp:1756:      socket_registration_states\_.find(channel_it->second);\
+sdk_core/device_manager.cpp-1757-\
+sdk_core/device_manager.cpp:1758:  if (state_it == socket_registration_states\_.end() ||\
+sdk_core/device_manager.cpp:1759:      state_it->second != SocketRegistrationState::Registered) {\
+sdk_core/device_manager.cpp-1760-    return false;\
+sdk_core/device_manager.cpp-1761-  }\
+sdk_core/device_manager.cpp-1762-\
+sdk_core/device_manager.cpp-1763-  sock = channel_it->second;\
+sdk_core/device_manager.cpp-1764-  return true;\
+sdk_core/device_manager.cpp-1765-}\
+sdk_core/device_manager.cpp-1766-\
+sdk_core/device_manager.cpp-1767-int DeviceManager::SendLoggerCommand(\
+sdk_core/device_manager.cpp-1768-    const uint8_t dev_type,\
+sdk_core/device_manager.cpp-1769-    const uint32_t handle,\
+sdk_core/device_manager.cpp-1770-    const std::vector\<uint8_t>& buf,\
+sdk_core/device_manager.cpp-1771-    const int16_t size,\
+sdk_core/device_manager.cpp-1772-    const struct sockaddr \*addr,\
+sdk_core/device_manager.cpp-1773-    socklen_t addrlen) {\
+sdk_core/device_manager.cpp-1774-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-1775-    return -1;\
+sdk_core/device_manager.cpp-1776-  }\
+sdk_core/device_manager.cpp-1777-\
+sdk_core/device_manager.cpp-1778-  socket_t sock = kInvalidSocketHandle;\
+sdk_core/device_manager.cpp-1779-\
+sdk_core/device_manager.cpp-1780-  if (!GetLoggerCmdChannel(dev_type, handle, sock)) {\
+sdk_core/device_manager.cpp-1781-    {\
+sdk_core/device_manager.cpp:1782:      std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-1783-      sock = detection_socket\_;\
+sdk_core/device_manager.cpp-1784-    }\
+sdk_core/device_manager.cpp-1785-  }\
+sdk_core/device_manager.cpp-1786-\
+sdk_core/device_manager.cpp-1787-  std::lock_guard\<std::mutex> send_lock(mutex_logger_cmd_channel\_);\
+sdk_core/device_manager.cpp-1788-\
+sdk_core/device_manager.cpp-1789-  if (is_shutting_down\_.load() ||\
+sdk_core/device_manager.cpp-1790-      !IsSocketHandleValid(static_cast\<socket_handle_t>(sock)) ||\
+sdk_core/device_manager.cpp-1791-      !IsSocketRegistered(sock)) {\
+sdk_core/device_manager.cpp-1792-    LOG_ERROR(\
+sdk_core/device_manager.cpp-1793-        "SendLoggerCommand rejected: socket invalid or not registered, "\
+sdk_core/device_manager.cpp-1794-        "handle:{}",\
+sdk_core/device_manager.cpp-1795-        handle);\
+sdk_core/device_manager.cpp-1796-    return -1;\
+sdk_core/device_manager.cpp-1797-  }\
+sdk_core/device_manager.cpp-1798-\
+sdk_core/device_manager.cpp-1799-  return sendto(\
+sdk_core/device_manager.cpp-1800-      sock,\
+sdk_core/device_manager.cpp-1801-      reinterpret_cast\<const char\*>(buf.data()),\
+sdk_core/device_manager.cpp-1802-      size,\
+sdk_core/device_manager.cpp-1803-      0,\
+sdk_core/device_manager.cpp-1804-      addr,\
+sdk_core/device_manager.cpp-1805-      addrlen);\
+sdk_core/device_manager.cpp-1806-}\
+sdk_core/device_manager.cpp-1807-\
+sdk_core/device_manager.cpp-1808-bool DeviceManager::GetLoggerCmdChannel(\
+sdk_core/device_manager.cpp-1809-    const uint8_t dev_type,\
+sdk_core/device_manager.cpp-1810-    const uint32_t handle,\
+sdk_core/device_manager.cpp-1811-    socket_t& sock) {\
+sdk_core/device_manager.cpp-1812-  (void)dev_type;\
+sdk_core/device_manager.cpp-1813-\
+sdk_core/device_manager.cpp:1814:  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-1815-\
+sdk_core/device_manager.cpp-1816-  auto cfg_it = custom_lidars_cfg_map\_.find(handle);\
+sdk_core/device_manager.cpp-1817-\
+sdk_core/device_manager.cpp-1818-  if (cfg_it == custom_lidars_cfg_map\_.end()) {\
+sdk_core/device_manager.cpp-1819-    return false;\
+sdk_core/device_manager.cpp-1820-  }\
+sdk_core/device_manager.cpp-1821-\
+sdk_core/device_manager.cpp-1822-  const std::string key =\
+sdk_core/device_manager.cpp-1823-      cfg_it->second.host_net_info.host_ip + ":" +\
+sdk_core/device_manager.cpp-1824-      std::to_string(cfg_it->second.host_net_info.log_data_port);\
+sdk_core/device_manager.cpp-1825-\
+sdk_core/device_manager.cpp-1826-  auto channel_it = custom_command_channel\_.find(key);\
+sdk_core/device_manager.cpp-1827-\
+sdk_core/device_manager.cpp-1828-  if (channel_it == custom_command_channel\_.end()) {\
+sdk_core/device_manager.cpp-1829-    return false;\
+sdk_core/device_manager.cpp-1830-  }\
+sdk_core/device_manager.cpp-1831-\
+sdk_core/device_manager.cpp-1832-  auto state_it =\
+sdk_core/device_manager.cpp:1833:      socket_registration_states\_.find(channel_it->second);\
+sdk_core/device_manager.cpp-1834-\
+sdk_core/device_manager.cpp:1835:  if (state_it == socket_registration_states\_.end() ||\
+sdk_core/device_manager.cpp:1836:      state_it->second != SocketRegistrationState::Registered) {\
+sdk_core/device_manager.cpp-1837-    return false;\
+sdk_core/device_manager.cpp-1838-  }\
+sdk_core/device_manager.cpp-1839-\
+sdk_core/device_manager.cpp-1840-  sock = channel_it->second;\
+sdk_core/device_manager.cpp-1841-  return true;\
+sdk_core/device_manager.cpp-1842-}\
+sdk_core/device_manager.cpp-1843-\
+sdk_core/device_manager.cpp-1844-bool DeviceManager::Destory() {\
+sdk_core/device_manager.cpp-1845-  // Reject new callback work and dynamic socket creation.\
+sdk_core/device_manager.cpp-1846-  is_shutting_down\_.store(true);\
+sdk_core/device_manager.cpp-1847-  is_stop_detection\_.store(true);\
+sdk_core/device_manager.cpp-1848-\
+sdk_core/device_manager.cpp-1849-  // Stop the discovery producer before stopping its IO worker.\
+sdk_core/device_manager.cpp-1850-  if (detection_thread\_) {\
+sdk_core/device_manager.cpp-1851-    if (detection_thread\_->joinable()) {\
+sdk_core/device_manager.cpp-1852-      if (detection_thread\_->get_id() == std::this_thread::get_id()) {\
+sdk_core/device_manager.cpp-1853-        LOG_ERROR("DeviceManager::Destory cannot join its detection thread.");\
+sdk_core/device_manager.cpp-1854-        return false;\
+sdk_core/device_manager.cpp-1855-      }\
+sdk_core/device_manager.cpp-1856-      detection_thread\_->join();\
+sdk_core/device_manager.cpp-1857-    }\
+sdk_core/device_manager.cpp-1858-    detection_thread\_.reset();\
+sdk_core/device_manager.cpp-1859-  }\
+sdk_core/device_manager.cpp-1860-\
+sdk_core/device_manager.cpp-1861-  // Stop in dependency order:\
+sdk_core/device_manager.cpp-1862-  // detection -> command -> data.\
+sdk_core/device_manager.cpp-1863-  //\
+sdk_core/device_manager.cpp-1864-  // Detection callbacks may create command/data sockets.\
+sdk_core/device_manager.cpp-1865-  // Command callbacks in view mode may create data sockets.\
+sdk_core/device_manager.cpp-1866-  // Data IO must therefore remain alive until both producers stop.\
+sdk_core/device_manager.cpp-1867-  const auto stop_io_thread =\
+sdk_core/device_manager.cpp-1868-      []\(std::shared_ptr\<IOThread>& thread, const char\* role) -> bool {\
+sdk_core/device_manager.cpp-1869-        if (!thread) {\
+sdk_core/device_manager.cpp-1870-          return true;\
+sdk_core/device_manager.cpp-1871-        }\
+sdk_core/device_manager.cpp-1872-\
+sdk_core/device_manager.cpp-1873-        if (!thread->Stop()) {\
+sdk_core/device_manager.cpp-1874-          LOG_ERROR(\
+sdk_core/device_manager.cpp-1875-              "Stop {} IO thread failed. Socket cleanup is deferred.",\
+sdk_core/device_manager.cpp-1876-              role);\
+sdk_core/device_manager.cpp-1877-          return false;\
+sdk_core/device_manager.cpp-1878-        }\
+sdk_core/device_manager.cpp-1879-\
+sdk_core/device_manager.cpp-1880-        thread.reset();\
+sdk_core/device_manager.cpp-1881-        return true;\
+sdk_core/device_manager.cpp-1882-      };\
+sdk_core/device_manager.cpp-1883-\
+sdk_core/device_manager.cpp-1884-  if (!stop_io_thread(detection_io_thread\_, "detection")) {\
+sdk_core/device_manager.cpp-1885-    return false;\
+sdk_core/device_manager.cpp-1886-  }\
+sdk_core/device_manager.cpp-1887-\
+sdk_core/device_manager.cpp-1888-  if (!stop_io_thread(cmd_io_thread\_, "command")) {\
+sdk_core/device_manager.cpp-1889-    return false;\
+sdk_core/device_manager.cpp-1890-  }\
+sdk_core/device_manager.cpp-1891-\
+sdk_core/device_manager.cpp-1892-  if (!stop_io_thread(data_io_thread\_, "data")) {\
+sdk_core/device_manager.cpp-1893-    return false;\
+sdk_core/device_manager.cpp-1894-  }\
+sdk_core/device_manager.cpp-1895-\
+sdk_core/device_manager.cpp-1896-  // All IO workers have exited and all Poll backends have been destroyed.\
+sdk_core/device_manager.cpp-1897-  // Serialize public send paths before closing owned socket descriptors.\
+sdk_core/device_manager.cpp-1898-  {\
+sdk_core/device_manager.cpp-1899-    std::lock_guard\<std::mutex> command_send_lock(mutex_cmd_channel\_);\
+sdk_core/device_manager.cpp-1900-    std::lock_guard\<std::mutex> logger_send_lock(mutex_logger_cmd_channel\_);\
+sdk_core/device_manager.cpp:1901:    std::lock_guard\<std::mutex> state_lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-1902-\
+sdk_core/device_manager.cpp-1903-    std::set\<socket_t> closed_sockets;\
+sdk_core/device_manager.cpp-1904-\
+sdk_core/device_manager.cpp-1905-    const auto close_socket_once =\
+sdk_core/device_manager.cpp-1906-        [&closed_sockets]\(socket_t& sock) {\
+sdk_core/device_manager.cpp-1907-          const socket_handle_t handle =\
+sdk_core/device_manager.cpp-1908-              static_cast\<socket_handle_t>(sock);\
+sdk_core/device_manager.cpp-1909-\
+sdk_core/device_manager.cpp-1910-          if (IsSocketHandleValid(handle) &&\
+sdk_core/device_manager.cpp-1911-              closed_sockets.insert(sock).second) {\
+sdk_core/device_manager.cpp-1912-            util::CloseSock(sock);\
+sdk_core/device_manager.cpp-1913-          }\
+sdk_core/device_manager.cpp-1914-\
+sdk_core/device_manager.cpp-1915-          sock = static_cast\<socket_t>(kInvalidSocketHandle);\
+sdk_core/device_manager.cpp-1916-        };\
+sdk_core/device_manager.cpp-1917-\
+sdk_core/device_manager.cpp-1918-    for (socket_t& sock : socket_vec\_) {\
+sdk_core/device_manager.cpp-1919-      close_socket_once(sock);\
+sdk_core/device_manager.cpp-1920-    }\
+sdk_core/device_manager.cpp-1921-    socket_vec\_.clear();\
+sdk_core/device_manager.cpp-1922-\
+sdk_core/device_manager.cpp-1923-    for (socket_t& sock : vec_broadcast_socket\_) {\
+sdk_core/device_manager.cpp-1924-      close_socket_once(sock);\
+sdk_core/device_manager.cpp-1925-    }\
+sdk_core/device_manager.cpp-1926-    vec_broadcast_socket\_.clear();\
+sdk_core/device_manager.cpp-1927-\
+sdk_core/device_manager.cpp-1928-    close_socket_once(detection_socket\_);\
+sdk_core/device_manager.cpp-1929-    close_socket_once(detection_broadcast_socket\_);\
+sdk_core/device_manager.cpp-1930-\
+sdk_core/device_manager.cpp-1931-    channel_info\_.clear();\
+sdk_core/device_manager.cpp-1932-    custom_command_channel\_.clear();\
+sdk_core/device_manager.cpp-1933-    command_channel\_.clear();\
+sdk_core/device_manager.cpp-1934-    data_channel\_.clear();\
+sdk_core/device_manager.cpp-1935-    custom_lidars_cfg_map\_.clear();\
+sdk_core/device_manager.cpp-1936-\
+sdk_core/device_manager.cpp:1937:    socket_registration_callbacks\_.clear();\
+sdk_core/device_manager.cpp:1938:    socket_registration_states\_.clear();\
+sdk_core/device_manager.cpp-1939-  }\
+sdk_core/device_manager.cpp-1940-\
+sdk_core/device_manager.cpp-1941-  // Release configuration and channel state after all callbacks stop.\
+sdk_core/device_manager.cpp-1942-  lidars_cfg_ptr\_.reset();\
+sdk_core/device_manager.cpp-1943-  custom_lidars_cfg_ptr\_.reset();\
+sdk_core/device_manager.cpp-1944-  lidar_logger_cfg_ptr\_.reset();\
+sdk_core/device_manager.cpp-1945-  sdk_framework_cfg_ptr\_.reset();\
+sdk_core/device_manager.cpp-1946-\
+sdk_core/device_manager.cpp-1947-  type_lidars_cfg_map\_.clear();\
+sdk_core/device_manager.cpp-1948-\
+sdk_core/device_manager.cpp-1949-  comm_port\_.reset();\
+sdk_core/device_manager.cpp-1950-\
+sdk_core/device_manager.cpp-1951-  {\
+sdk_core/device_manager.cpp-1952-    std::lock_guard\<std::mutex> lock(lidars_dev_type_mutex\_);\
+sdk_core/device_manager.cpp-1953-    lidars_dev_type\_.clear();\
+sdk_core/device_manager.cpp-1954-  }\
+sdk_core/device_manager.cpp-1955-\
+sdk_core/device_manager.cpp-1956-  {\
+sdk_core/device_manager.cpp-1957-    std::lock_guard\<std::mutex> lock(view_device_mutex\_);\
+sdk_core/device_manager.cpp-1958-    view_devices\_.clear();\
+sdk_core/device_manager.cpp-1959-  }\
+sdk_core/device_manager.cpp-1960-\
+sdk_core/device_manager.cpp-1961-  {\
+sdk_core/device_manager.cpp-1962-    std::lock_guard\<std::mutex> lock(view_lidars_info_mutex\_);\
+sdk_core/device_manager.cpp-1963-    view_lidars_info\_.clear();\
+sdk_core/device_manager.cpp-1964-  }\
+sdk_core/device_manager.cpp-1965-\
+sdk_core/device_manager.cpp-1966-  is_view\_ = false;\
+sdk_core/device_manager.cpp-1967-  detection_host_ip\_.clear();\
+sdk_core/device_manager.cpp-1968-  is_stop_detection\_.store(true);\
+sdk_core/device_manager.cpp-1969-  return true;\
+sdk_core/device_manager.cpp-1970-}\
+sdk_core/device_manager.cpp-1971-\
+sdk_core/device_manager.cpp-1972-\
+sdk_core/device_manager.cpp-1973-DeviceManager::\~DeviceManager() {\
+sdk_core/device_manager.cpp-1974-  Destory();\
+sdk_core/device_manager.cpp-1975-}\
+sdk_core/device_manager.cpp-1976-\
+sdk_core/device_manager.cpp-1977-} // namespace lidar\
+sdk_core/device_manager.cpp-1978-} // namespace livox\
+\--\
+sdk_core/device_manager.h-114-  std::vector\<LivoxLidarCfg> GetCustomLidarCfgSnapshot();\
+sdk_core/device_manager.h-115-\
+sdk_core/device_manager.h-116-  void HandleDetectionData(uint32_t handle, DetectionData\* detection_data, bool is_get_loader_mode, bool is_load_mode);\
+sdk_core/device_manager.h-117-\
+sdk_core/device_manager.h-118-  int SendCommand(const uint8_t dev_type, const uint32_t handle, const std::vector\<uint8_t>& buf, \
+sdk_core/device_manager.h-119-    const int16_t size, const struct sockaddr \*addr, socklen_t addrlen);\
+sdk_core/device_manager.h-120-  int SendLoggerCommand(const uint8_t dev_type, const uint32_t handle, const std::vector\<uint8_t>& buf, \
+sdk_core/device_manager.h-121-    const int16_t size, const struct sockaddr \*addr, socklen_t addrlen);\
+sdk_core/device_manager.h-122-  \
+sdk_core/device_manager.h-123-  static void GetLivoxLidarInternalInfoCallback(livox_status status, uint32_t handle,\
+sdk_core/device_manager.h-124-        LivoxLidarDiagInternalInfoResponse\* response, void\* client_data);\
+sdk_core/device_manager.h-125-  void UpdateViewLidarCfgCallback(const uint32_t handle);\
+sdk_core/device_manager.h-126-\
+sdk_core/device_manager.h-127-  void OnData(socket_t sock, void \*);\
+sdk_core/device_manager.h-128-  void OnError(socket_t sock, void \*);\
+sdk_core/device_manager.h-129-  void OnTimer(TimePoint now);\
+sdk_core/device_manager.h-130-  \
+sdk_core/device_manager.h-131-  std::shared_ptr\<LivoxLidarSdkFrameworkCfg> sdk_framework_cfg_ptr\_;\
+sdk_core/device_manager.h-132-\
+sdk_core/device_manager.h-133- private:\
+sdk_core/device_manager.h:134:  enum class SocketRegistrationState {\
+sdk_core/device_manager.h-135-    Pending,\
+sdk_core/device_manager.h-136-    Registered,\
+sdk_core/device_manager.h-137-    Failed\
+sdk_core/device_manager.h-138-  };\
+sdk_core/device_manager.h-139-\
+sdk_core/device_manager.h:140:  bool RegisterSocket(\
+sdk_core/device_manager.h-141-      const std::shared_ptr\<IOThread>& io_thread,\
+sdk_core/device_manager.h-142-      socket_t sock,\
+sdk_core/device_manager.h-143-      bool wait_for_registration,\
+sdk_core/device_manager.h-144-      const IOLoop::AddDelegateCallback& callback =\
+sdk_core/device_manager.h-145-          IOLoop::AddDelegateCallback());\
+sdk_core/device_manager.h-146-\
+sdk_core/device_manager.h:147:  void CompleteSocketRegistration(socket_t sock, bool registered);\
+sdk_core/device_manager.h-148-  bool IsSocketRegistered(socket_t sock);\
+sdk_core/device_manager.h-149-\
+sdk_core/device_manager.h-150-  livox_status GetLivoxLidarInternalInfo(const uint32_t handle);\
+sdk_core/device_manager.h-151-  void ResetViewInfoQuery(const uint32_t handle);\
+sdk_core/device_manager.h-152-  void AddViewLidar(const uint32_t handle, LivoxLidarDiagInternalInfoResponse\* response);\
+sdk_core/device_manager.h-153-  void CreateViewDataChannel(\
+sdk_core/device_manager.h-154-      const std::shared_ptr\<ViewLidarIpInfo>& view_lidar_info,\
+sdk_core/device_manager.h-155-      const IOLoop::AddDelegateCallback& callback);\
+sdk_core/device_manager.h-156-\
+sdk_core/device_manager.h-157-  void GetLidarConfigMap();\
+sdk_core/device_manager.h-158-  void InitDevTypeTable(const LivoxLidarCfg& lidar_cfg);\
+sdk_core/device_manager.h-159-\
+sdk_core/device_manager.h-160-  bool CreateIOThread();\
+sdk_core/device_manager.h-161-  bool CreateDetectionIOThread();\
+sdk_core/device_manager.h-162-  bool CreateCommandIOThread();\
+sdk_core/device_manager.h-163-  bool CreateDataIOThread();\
+sdk_core/device_manager.h-164-\
+sdk_core/device_manager.h-165-  bool CreateChannel();\
+sdk_core/device_manager.h-166-  bool CreateDetectionChannel();\
+sdk_core/device_manager.h-167-  bool CreateDataChannel(const HostNetInfo& host_net_info, bool wait_for_registration);\
+sdk_core/device_manager.h-168-  bool CreateCommandChannel(const uint8_t dev_type, const HostNetInfo& host_net_info, bool wait_for_registration);\
+sdk_core/device_manager.h-169-  bool CreateCmdSocketAndAddDelegate(const uint8_t dev_type, const std::string& host_ip, const uint16_t port, const HostSocketType type, bool wait_for_registration);\
+sdk_core/device_manager.h-170-  bool CreateDataSocketAndAddDelegate(\
+sdk_core/device_manager.h-171-      const std::string& host_ip,\
+sdk_core/device_manager.h-172-      const uint16_t port,\
+sdk_core/device_manager.h-173-      const std::string& multicast_ip,\
+sdk_core/device_manager.h-174-      bool wait_for_registration,\
+sdk_core/device_manager.h-175-      bool view_socket = false,\
+sdk_core/device_manager.h-176-      const IOLoop::AddDelegateCallback& callback =\
+sdk_core/device_manager.h-177-          IOLoop::AddDelegateCallback());\
+sdk_core/device_manager.h-178-\
+sdk_core/device_manager.h-179-  void DetectionLidars();\
+sdk_core/device_manager.h-180-  void Detection();\
+sdk_core/device_manager.h-181-\
+sdk_core/device_manager.h-182-  uint8_t GetDeviceType(const uint32_t handle);\
+sdk_core/device_manager.h-183-  void IsLidarData(const uint32_t handle, const uint16_t lidar_port, uint8_t& dev_type);\
+sdk_core/device_manager.h-184- private:\
+sdk_core/device_manager.h-185-  bool GetCmdChannel(const uint8_t dev_type, const uint32_t handle, socket_t& sock);\
+sdk_core/device_manager.h-186-  bool GetLoggerCmdChannel(const uint8_t dev_type, const uint32_t handle, socket_t& sock);\
+sdk_core/device_manager.h-187- private:\
+sdk_core/device_manager.h-188-  std::shared_ptr\<std::vector\<LivoxLidarCfg>> lidars_cfg_ptr\_;\
+sdk_core/device_manager.h-189-  std::shared_ptr\<std::vector\<LivoxLidarCfg>> custom_lidars_cfg_ptr\_;\
+sdk_core/device_manager.h-190-  std::shared_ptr\<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr\_;\
+sdk_core/device_manager.h-191-\
+sdk_core/device_manager.h-192-  std::map\<uint8_t, LivoxLidarCfg> type_lidars_cfg_map\_;\
+sdk_core/device_manager.h-193-  std::map\<uint32_t, LivoxLidarCfg> custom_lidars_cfg_map\_;\
+sdk_core/device_manager.h-194-\
+sdk_core/device_manager.h-195-  socket_t detection_socket\_;\
+sdk_core/device_manager.h-196-  socket_t detection_broadcast_socket\_;\
+sdk_core/device_manager.h-197-\
+sdk_core/device_manager.h-198-  //socket_t detection_socket2\_;\
+sdk_core/device_manager.h-199-\
+sdk_core/device_manager.h-200-  // Synchronizes socket ownership, channel aliases and registration state.\
+sdk_core/device_manager.h-201-  // custom_lidars_cfg_map\_ is protected by the same mutex.\
+sdk_core/device_manager.h:202:  std::mutex socket_state_mutex\_;\
+sdk_core/device_manager.h-203-\
+sdk_core/device_manager.h:204:  std::map\<socket_t, SocketRegistrationState>\
+sdk_core/device_manager.h:205:      socket_registration_states\_;\
+sdk_core/device_manager.h-206-\
+sdk_core/device_manager.h-207-  std::map\<socket_t, std::vector\<IOLoop::AddDelegateCallback>>\
+sdk_core/device_manager.h:208:      socket_registration_callbacks\_;\
+sdk_core/device_manager.h-209-\
+sdk_core/device_manager.h-210-  std::vector\<socket_t> socket_vec\_;\
+sdk_core/device_manager.h-211-  std::mutex mutex_cmd_channel\_;\
+sdk_core/device_manager.h-212-  std::mutex mutex_logger_cmd_channel\_;\
+sdk_core/device_manager.h-213-\
+sdk_core/device_manager.h-214-\
+sdk_core/device_manager.h-215-  std::map\<std::string, socket_t> channel_info\_;\
+sdk_core/device_manager.h-216-  std::map\<std::string, socket_t> custom_command_channel\_;\
+sdk_core/device_manager.h-217-\
+sdk_core/device_manager.h-218-  std::set\<socket_t> command_channel\_;\
+sdk_core/device_manager.h-219-  std::set\<socket_t> data_channel\_;\
+sdk_core/device_manager.h-220-  std::vector\<socket_t> vec_broadcast_socket\_;\
+sdk_core/device_manager.h-221-\
+sdk_core/device_manager.h-222-  std::shared_ptr\<IOThread> cmd_io_thread\_;\
+sdk_core/device_manager.h-223-  std::shared_ptr\<IOThread> data_io_thread\_;\
+sdk_core/device_manager.h-224-  std::shared_ptr\<IOThread> detection_io_thread\_;\
+sdk_core/device_manager.h-225-\
+sdk_core/device_manager.h-226-  std::unique_ptr\<CommPort> comm_port\_;\
+sdk_core/device_manager.h-227-\
+sdk_core/device_manager.h-228-  std::atomic\<bool> is_stop_detection\_{false};\
+sdk_core/device_manager.h-229-  std::atomic\<bool> is_shutting_down\_{false};\
+sdk_core/device_manager.h-230-  std::shared_ptr\<std::thread> detection_thread\_;\
+sdk_core/device_manager.h-231-\
+sdk_core/device_manager.h-232-  std::mutex lidars_dev_type_mutex\_;\
+sdk_core/device_manager.h-233-  std::map\<uint32_t, uint16_t> lidars_dev_type\_;\
+sdk_core/device_manager.h-234-\
+sdk_core/device_manager.h-235-  bool is_view\_;\
+sdk_core/device_manager.h-236-  std::string detection_host_ip\_;\
+sdk_core/device_manager.h-237-  \
+sdk_core/device_manager.h-238-  std::mutex view_device_mutex\_;\
+sdk_core/device_manager.h-239-  std::map\<uint32_t, ViewDevice> view_devices\_;\
+sdk_core/device_manager.h-240-\
+sdk_core/device_manager.h-241-  std::mutex view_lidars_info_mutex\_;\
+sdk_core/device_manager.h-242-  std::map\<uint32_t, std::shared_ptr\<ViewLidarIpInfo>> view_lidars_info\_;\
+sdk_core/device_manager.h-243-\
+sdk_core/device_manager.h-244-  bool enable_save_log\_;\
+sdk_core/device_manager.h-245-};\
+sdk_core/device_manager.h-246-\
+sdk_core/device_manager.h-247-} // namespace lidar\
+sdk_core/device_manager.h-248-} // namespace livox\
+sdk_core/device_manager.h-249-\
+sdk_core/device_manager.h-250-#endif // LIVOX_DEVICE_MANAGER_H\_\
+sdk_core/device_manager.h-251-\
+earl@earl-VMware-Virtual-Platform:\~/workspace/livox-sdk2-v1.3.1-remediation$ echo "===== 4. RegisterSocket implementation ====="\
+nl -ba sdk_core/device_manager.cpp | sed -n '330,510p'\
+\
+echo\
+echo "===== 5. CompleteSocketRegistration implementation ====="\
+grep -n -A100 -B20 'CompleteSocketRegistration' \\\
+&#x20; sdk_core/device_manager.cpp\
+\
+echo\
+echo "===== 6. Socket creation and registration callers ====="\
+grep -n -A100 -B20 -E \\\
+&#x20; 'CreateDataSocketAndAddDelegate|CreateCmdSocketAndAddDelegate|RegisterSocket\\(' \\\
+&#x20; sdk_core/device_manager.cpp\
+\===== 4. RegisterSocket implementation =====\
+&#x20;  330	          if (waiter) {\
+&#x20;  331	            {\
+&#x20;  332	              std::lock_guard\<std::mutex> lock(waiter->mutex);\
+&#x20;  333	              waiter->done = true;\
+&#x20;  334	              waiter->success = result;\
+&#x20;  335	            }\
+&#x20;  336	            waiter->condition.notify_all();\
+&#x20;  337	          }\
+&#x20;  338	\
+&#x20;  339	          if (callback) {\
+&#x20;  340	            try {\
+&#x20;  341	              callback(result);\
+&#x20;  342	            } catch (...) {\
+&#x20;  343	              // Application callbacks must not escape into IO workers.\
+&#x20;  344	            }\
+&#x20;  345	          }\
+&#x20;  346	        };\
+&#x20;  347	  }\
+&#x20;  348	\
+&#x20;  349	  bool submit = false;\
+&#x20;  350	  bool immediate = false;\
+&#x20;  351	  bool immediate_result = false;\
+&#x20;  352	\
+&#x20;  353	  {\
+&#x20;  354	    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+&#x20;  355	\
+&#x20;  356	    if (is_shutting_down\_.load() ||\
+&#x20;  357	        !IsSocketHandleValid(static_cast\<socket_handle_t>(sock))) {\
+&#x20;  358	      immediate = true;\
+&#x20;  359	      immediate_result = false;\
+&#x20;  360	    } else {\
+&#x20;  361	      auto it = socket_registration_states\_.find(sock);\
+&#x20;  362	\
+&#x20;  363	      if (it != socket_registration_states\_.end() &&\
+&#x20;  364	          it->second == SocketRegistrationState::Registered) {\
+&#x20;  365	        immediate = true;\
+&#x20;  366	        immediate_result = true;\
+&#x20;  367	      } else {\
+&#x20;  368	        if (it == socket_registration_states\_.end() ||\
+&#x20;  369	            it->second == SocketRegistrationState::Failed) {\
+&#x20;  370	          socket_registration_states\_[sock] =\
+&#x20;  371	              SocketRegistrationState::Pending;\
+&#x20;  372	          submit = true;\
+&#x20;  373	        }\
+&#x20;  374	\
+&#x20;  375	        if (needs_notification) {\
+&#x20;  376	          socket_registration_callbacks\_[sock].push_back(\
+&#x20;  377	              requester_callback);\
+&#x20;  378	        }\
+&#x20;  379	      }\
+&#x20;  380	    }\
+&#x20;  381	  }\
+&#x20;  382	\
+&#x20;  383	  if (immediate) {\
+&#x20;  384	    if (requester_callback) {\
+&#x20;  385	      requester_callback(immediate_result);\
+&#x20;  386	    }\
+&#x20;  387	    return immediate_result;\
+&#x20;  388	  }\
+&#x20;  389	\
+&#x20;  390	  bool queued = true;\
+&#x20;  391	\
+&#x20;  392	  if (submit) {\
+&#x20;  393	    auto loop = io_thread ? io_thread->GetLoop().lock() : nullptr;\
+&#x20;  394	\
+&#x20;  395	    if (!loop) {\
+&#x20;  396	      queued = false;\
+&#x20;  397	      CompleteSocketRegistration(sock, false);\
+&#x20;  398	    } else {\
+&#x20;  399	      try {\
+&#x20;  400	        queued = loop->AddDelegate(\
+&#x20;  401	            sock,\
+&#x20;  402	            this,\
+&#x20;  403	            nullptr,\
+&#x20;  404	            [this, sock]\(bool registered) {\
+&#x20;  405	              CompleteSocketRegistration(sock, registered);\
+&#x20;  406	            });\
+&#x20;  407	      } catch (...) {\
+&#x20;  408	        queued = false;\
+&#x20;  409	        CompleteSocketRegistration(sock, false);\
+&#x20;  410	      }\
+&#x20;  411	    }\
+&#x20;  412	  }\
+&#x20;  413	\
+&#x20;  414	  if (!wait_for_registration) {\
+&#x20;  415	    // Runtime registration can originate in an IO worker.\
+&#x20;  416	    // Never wait for another IO worker here.\
+&#x20;  417	    return queued;\
+&#x20;  418	  }\
+&#x20;  419	\
+&#x20;  420	  std::unique_lock\<std::mutex> lock(waiter->mutex);\
+&#x20;  421	\
+&#x20;  422	  const bool completed = waiter->condition.wait_for(\
+&#x20;  423	      lock,\
+&#x20;  424	      std::chrono::milliseconds(5000),\
+&#x20;  425	      [&waiter]\() {\
+&#x20;  426	        return waiter->done;\
+&#x20;  427	      });\
+&#x20;  428	\
+&#x20;  429	  if (!completed) {\
+&#x20;  430	    LOG_ERROR(\
+&#x20;  431	        "Timed out waiting for socket registration, socket:{}",\
+&#x20;  432	        sock);\
+&#x20;  433	    return false;\
+&#x20;  434	  }\
+&#x20;  435	\
+&#x20;  436	  return waiter->success;\
+&#x20;  437	}\
+&#x20;  438	\
+&#x20;  439	\
+&#x20;  440	void DeviceManager::CompleteSocketRegistration(\
+&#x20;  441	    socket_t sock,\
+&#x20;  442	    bool registered) {\
+&#x20;  443	  std::vector\<IOLoop::AddDelegateCallback> callbacks;\
+&#x20;  444	  bool result = false;\
+&#x20;  445	\
+&#x20;  446	  {\
+&#x20;  447	    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+&#x20;  448	\
+&#x20;  449	    auto state_it = socket_registration_states\_.find(sock);\
+&#x20;  450	\
+&#x20;  451	    if (state_it == socket_registration_states\_.end() ||\
+&#x20;  452	        state_it->second != SocketRegistrationState::Pending) {\
+&#x20;  453	      return;\
+&#x20;  454	    }\
+&#x20;  455	\
+&#x20;  456	    result = registered && !is_shutting_down\_.load();\
+&#x20;  457	\
+&#x20;  458	    state_it->second = result\
+&#x20;  459	        ? SocketRegistrationState::Registered\
+&#x20;  460	        : SocketRegistrationState::Failed;\
+&#x20;  461	\
+&#x20;  462	    auto callback_it = socket_registration_callbacks\_.find(sock);\
+&#x20;  463	\
+&#x20;  464	    if (callback_it != socket_registration_callbacks\_.end()) {\
+&#x20;  465	      callbacks = std::move(callback_it->second);\
+&#x20;  466	      socket_registration_callbacks\_.erase(callback_it);\
+&#x20;  467	    }\
+&#x20;  468	  }\
+&#x20;  469	\
+&#x20;  470	  if (!result) {\
+&#x20;  471	    LOG_ERROR(\
+&#x20;  472	        "Socket Poll backend registration failed, socket:{}",\
+&#x20;  473	        sock);\
+&#x20;  474	  }\
+&#x20;  475	\
+&#x20;  476	  // Do not close a failed socket here. DeviceManager retains ownership\
+&#x20;  477	  // and can retry registration using the same descriptor.\
+&#x20;  478	  for (const auto& callback : callbacks) {\
+&#x20;  479	    if (callback) {\
+&#x20;  480	      try {\
+&#x20;  481	        callback(result);\
+&#x20;  482	      } catch (...) {\
+&#x20;  483	        // Continue notifying the remaining waiters.\
+&#x20;  484	      }\
+&#x20;  485	    }\
+&#x20;  486	  }\
+&#x20;  487	}\
+&#x20;  488	\
+&#x20;  489	\
+&#x20;  490	bool DeviceManager::IsSocketRegistered(socket_t sock) {\
+&#x20;  491	  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+&#x20;  492	\
+&#x20;  493	  auto it = socket_registration_states\_.find(sock);\
+&#x20;  494	\
+&#x20;  495	  return it != socket_registration_states\_.end() &&\
+&#x20;  496	      it->second == SocketRegistrationState::Registered;\
+&#x20;  497	}\
+&#x20;  498	\
+&#x20;  499	\
+&#x20;  500	bool DeviceManager::CreateDetectionChannel() {\
+&#x20;  501	  if (is_shutting_down\_.load()) {\
+&#x20;  502	    return false;\
+&#x20;  503	  }\
+&#x20;  504	\
+&#x20;  505	#ifdef WIN32\
+&#x20;  506	#else\
+&#x20;  507	  detection_broadcast_socket\_ = util::CreateSocket(\
+&#x20;  508	      kDetectionPort,\
+&#x20;  509	      true,\
+&#x20;  510	      true,\
+\
+\===== 5. CompleteSocketRegistration implementation =====\
+377-              requester_callback);\
+378-        }\
+379-      }\
+380-    }\
+381-  }\
+382-\
+383-  if (immediate) {\
+384-    if (requester_callback) {\
+385-      requester_callback(immediate_result);\
+386-    }\
+387-    return immediate_result;\
+388-  }\
+389-\
+390-  bool queued = true;\
+391-\
+392-  if (submit) {\
+393-    auto loop = io_thread ? io_thread->GetLoop().lock() : nullptr;\
+394-\
+395-    if (!loop) {\
+396-      queued = false;\
+397:      CompleteSocketRegistration(sock, false);\
+398-    } else {\
+399-      try {\
+400-        queued = loop->AddDelegate(\
+401-            sock,\
+402-            this,\
+403-            nullptr,\
+404-            [this, sock]\(bool registered) {\
+405:              CompleteSocketRegistration(sock, registered);\
+406-            });\
+407-      } catch (...) {\
+408-        queued = false;\
+409:        CompleteSocketRegistration(sock, false);\
+410-      }\
+411-    }\
+412-  }\
+413-\
+414-  if (!wait_for_registration) {\
+415-    // Runtime registration can originate in an IO worker.\
+416-    // Never wait for another IO worker here.\
+417-    return queued;\
+418-  }\
+419-\
+420-  std::unique_lock\<std::mutex> lock(waiter->mutex);\
+421-\
+422-  const bool completed = waiter->condition.wait_for(\
+423-      lock,\
+424-      std::chrono::milliseconds(5000),\
+425-      [&waiter]\() {\
+426-        return waiter->done;\
+427-      });\
+428-\
+429-  if (!completed) {\
+430-    LOG_ERROR(\
+431-        "Timed out waiting for socket registration, socket:{}",\
+432-        sock);\
+433-    return false;\
+434-  }\
+435-\
+436-  return waiter->success;\
+437-}\
+438-\
+439-\
+440:void DeviceManager::CompleteSocketRegistration(\
+441-    socket_t sock,\
+442-    bool registered) {\
+443-  std::vector\<IOLoop::AddDelegateCallback> callbacks;\
+444-  bool result = false;\
+445-\
+446-  {\
+447-    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+448-\
+449-    auto state_it = socket_registration_states\_.find(sock);\
+450-\
+451-    if (state_it == socket_registration_states\_.end() ||\
+452-        state_it->second != SocketRegistrationState::Pending) {\
+453-      return;\
+454-    }\
+455-\
+456-    result = registered && !is_shutting_down\_.load();\
+457-\
+458-    state_it->second = result\
+459-        ? SocketRegistrationState::Registered\
+460-        : SocketRegistrationState::Failed;\
+461-\
+462-    auto callback_it = socket_registration_callbacks\_.find(sock);\
+463-\
+464-    if (callback_it != socket_registration_callbacks\_.end()) {\
+465-      callbacks = std::move(callback_it->second);\
+466-      socket_registration_callbacks\_.erase(callback_it);\
+467-    }\
+468-  }\
+469-\
+470-  if (!result) {\
+471-    LOG_ERROR(\
+472-        "Socket Poll backend registration failed, socket:{}",\
+473-        sock);\
+474-  }\
+475-\
+476-  // Do not close a failed socket here. DeviceManager retains ownership\
+477-  // and can retry registration using the same descriptor.\
+478-  for (const auto& callback : callbacks) {\
+479-    if (callback) {\
+480-      try {\
+481-        callback(result);\
+482-      } catch (...) {\
+483-        // Continue notifying the remaining waiters.\
+484-      }\
+485-    }\
+486-  }\
+487-}\
+488-\
+489-\
+490-bool DeviceManager::IsSocketRegistered(socket_t sock) {\
+491-  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+492-\
+493-  auto it = socket_registration_states\_.find(sock);\
+494-\
+495-  return it != socket_registration_states\_.end() &&\
+496-      it->second == SocketRegistrationState::Registered;\
+497-}\
+498-\
+499-\
+500-bool DeviceManager::CreateDetectionChannel() {\
+501-  if (is_shutting_down\_.load()) {\
+502-    return false;\
+503-  }\
+504-\
+505-#ifdef WIN32\
+506-#else\
+507-  detection_broadcast_socket\_ = util::CreateSocket(\
+508-      kDetectionPort,\
+509-      true,\
+510-      true,\
+511-      true,\
+512-      "255.255.255.255",\
+513-      "");\
+514-\
+515-  if (!IsSocketHandleValid(detection_broadcast_socket\_)) {\
+516-    LOG_ERROR("Create detection broadcast socket failed.");\
+517-    return false;\
+518-  }\
+519-\
+520-  if (!RegisterSocket(\
+521-          detection_io_thread\_,\
+522-          detection_broadcast_socket\_,\
+523-          true)) {\
+524-    LOG_ERROR("Register detection broadcast socket failed.");\
+525-    return false;\
+526-  }\
+527-#endif\
+528-\
+529-  const std::string key =\
+530-      detection_host_ip\_ + ":" + std::to_string(kDetectionPort);\
+531-\
+532-  socket_t new_socket = util::CreateSocket(\
+533-      kDetectionPort,\
+534-      true,\
+535-      true,\
+536-      true,\
+537-      detection_host_ip\_,\
+538-      "");\
+539-\
+540-  if (!IsSocketHandleValid(new_socket)) {\
+\
+\===== 6. Socket creation and registration callers =====\
+284-\
+285-  for (const auto& lidar_cfg : custom_lidars_cfg_snapshot) {\
+286-    const HostNetInfo& host_net_info = lidar_cfg.host_net_info;\
+287-\
+288-    if (!CreateDataChannel(host_net_info, true)) {\
+289-      LOG_ERROR("Create data channel registration failed.");\
+290-      return false;\
+291-    }\
+292-\
+293-    if (!CreateCommandChannel(\
+294-            lidar_cfg.device_type, host_net_info, true)) {\
+295-      LOG_ERROR("Create command channel registration failed.");\
+296-      return false;\
+297-    }\
+298-  }\
+299-\
+300-  return true;\
+301-}\
+302-\
+303-\
+304:bool DeviceManager::RegisterSocket(\
+305-    const std::shared_ptr\<IOThread>& io_thread,\
+306-    socket_t sock,\
+307-    bool wait_for_registration,\
+308-    const IOLoop::AddDelegateCallback& callback) {\
+309-  struct WaitState {\
+310-    std::mutex mutex;\
+311-    std::condition_variable condition;\
+312-    bool done{false};\
+313-    bool success{false};\
+314-  };\
+315-\
+316-  std::shared_ptr\<WaitState> waiter;\
+317-\
+318-  if (wait_for_registration) {\
+319-    waiter = std::make_shared\<WaitState>();\
+320-  }\
+321-\
+322-  const bool needs_notification =\
+323-      static_cast\<bool>(waiter) || static_cast\<bool>(callback);\
+324-\
+325-  IOLoop::AddDelegateCallback requester_callback;\
+326-\
+327-  if (needs_notification) {\
+328-    requester_callback =\
+329-        [waiter, callback]\(bool result) {\
+330-          if (waiter) {\
+331-            {\
+332-              std::lock_guard\<std::mutex> lock(waiter->mutex);\
+333-              waiter->done = true;\
+334-              waiter->success = result;\
+335-            }\
+336-            waiter->condition.notify_all();\
+337-          }\
+338-\
+339-          if (callback) {\
+340-            try {\
+341-              callback(result);\
+342-            } catch (...) {\
+343-              // Application callbacks must not escape into IO workers.\
+344-            }\
+345-          }\
+346-        };\
+347-  }\
+348-\
+349-  bool submit = false;\
+350-  bool immediate = false;\
+351-  bool immediate_result = false;\
+352-\
+353-  {\
+354-    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+355-\
+356-    if (is_shutting_down\_.load() ||\
+357-        !IsSocketHandleValid(static_cast\<socket_handle_t>(sock))) {\
+358-      immediate = true;\
+359-      immediate_result = false;\
+360-    } else {\
+361-      auto it = socket_registration_states\_.find(sock);\
+362-\
+363-      if (it != socket_registration_states\_.end() &&\
+364-          it->second == SocketRegistrationState::Registered) {\
+365-        immediate = true;\
+366-        immediate_result = true;\
+367-      } else {\
+368-        if (it == socket_registration_states\_.end() ||\
+369-            it->second == SocketRegistrationState::Failed) {\
+370-          socket_registration_states\_[sock] =\
+371-              SocketRegistrationState::Pending;\
+372-          submit = true;\
+373-        }\
+374-\
+375-        if (needs_notification) {\
+376-          socket_registration_callbacks\_[sock].push_back(\
+377-              requester_callback);\
+378-        }\
+379-      }\
+380-    }\
+381-  }\
+382-\
+383-  if (immediate) {\
+384-    if (requester_callback) {\
+385-      requester_callback(immediate_result);\
+386-    }\
+387-    return immediate_result;\
+388-  }\
+389-\
+390-  bool queued = true;\
+391-\
+392-  if (submit) {\
+393-    auto loop = io_thread ? io_thread->GetLoop().lock() : nullptr;\
+394-\
+395-    if (!loop) {\
+396-      queued = false;\
+397-      CompleteSocketRegistration(sock, false);\
+398-    } else {\
+399-      try {\
+400-        queued = loop->AddDelegate(\
+401-            sock,\
+402-            this,\
+403-            nullptr,\
+404-            [this, sock]\(bool registered) {\
+\--\
+500-bool DeviceManager::CreateDetectionChannel() {\
+501-  if (is_shutting_down\_.load()) {\
+502-    return false;\
+503-  }\
+504-\
+505-#ifdef WIN32\
+506-#else\
+507-  detection_broadcast_socket\_ = util::CreateSocket(\
+508-      kDetectionPort,\
+509-      true,\
+510-      true,\
+511-      true,\
+512-      "255.255.255.255",\
+513-      "");\
+514-\
+515-  if (!IsSocketHandleValid(detection_broadcast_socket\_)) {\
+516-    LOG_ERROR("Create detection broadcast socket failed.");\
+517-    return false;\
+518-  }\
+519-\
+520:  if (!RegisterSocket(\
+521-          detection_io_thread\_,\
+522-          detection_broadcast_socket\_,\
+523-          true)) {\
+524-    LOG_ERROR("Register detection broadcast socket failed.");\
+525-    return false;\
+526-  }\
+527-#endif\
+528-\
+529-  const std::string key =\
+530-      detection_host_ip\_ + ":" + std::to_string(kDetectionPort);\
+531-\
+532-  socket_t new_socket = util::CreateSocket(\
+533-      kDetectionPort,\
+534-      true,\
+535-      true,\
+536-      true,\
+537-      detection_host_ip\_,\
+538-      "");\
+539-\
+540-  if (!IsSocketHandleValid(new_socket)) {\
+541-    LOG_ERROR("Create detection socket failed.");\
+542-    return false;\
+543-  }\
+544-\
+545-  {\
+546-    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+547-\
+548-    detection_socket\_ = new_socket;\
+549-    channel_info\_[key] = new_socket;\
+550-\
+551-    if (custom_command_channel\_.find(key) ==\
+552-        custom_command_channel\_.end()) {\
+553-      custom_command_channel\_[key] = new_socket;\
+554-    }\
+555-  }\
+556-\
+557:  if (!RegisterSocket(detection_io_thread\_, new_socket, true)) {\
+558-    LOG_ERROR("Register detection socket failed.");\
+559-    return false;\
+560-  }\
+561-\
+562-  return true;\
+563-}\
+564-\
+565-bool DeviceManager::CreateDataChannel(\
+566-    const HostNetInfo& host_net_info,\
+567-    bool wait_for_registration) {\
+568-  if (is_shutting_down\_.load()) {\
+569-    return false;\
+570-  }\
+571-\
+572:  if (!CreateDataSocketAndAddDelegate(\
+573-          host_net_info.host_ip,\
+574-          host_net_info.point_data_port,\
+575-          host_net_info.multicast_ip,\
+576-          wait_for_registration)) {\
+577-    LOG_ERROR("Create point data socket or register it failed.");\
+578-    return false;\
+579-  }\
+580-\
+581:  if (!CreateDataSocketAndAddDelegate(\
+582-          host_net_info.host_ip,\
+583-          host_net_info.imu_data_port,\
+584-          host_net_info.multicast_ip,\
+585-          wait_for_registration)) {\
+586-    LOG_ERROR("Create IMU data socket or register it failed.");\
+587-    return false;\
+588-  }\
+589-\
+590:  if (!CreateDataSocketAndAddDelegate(\
+591-          host_net_info.host_ip,\
+592-          kHostDebugPointCloudPort,\
+593-          host_net_info.multicast_ip,\
+594-          wait_for_registration)) {\
+595-    LOG_ERROR("Create debug point cloud socket or register it failed.");\
+596-    return false;\
+597-  }\
+598-\
+599-  return true;\
+600-}\
+601-\
+602-bool DeviceManager::CreateCommandChannel(\
+603-    const uint8_t dev_type,\
+604-    const HostNetInfo& host_net_info,\
+605-    bool wait_for_registration) {\
+606-  if (is_shutting_down\_.load()) {\
+607-    return false;\
+608-  }\
+609-\
+610-  if (sdk_framework_cfg_ptr\_->master_sdk) {\
+611:    if (!CreateCmdSocketAndAddDelegate(\
+612-            dev_type,\
+613-            host_net_info.host_ip,\
+614-            host_net_info.cmd_data_port,\
+615-            kCmd,\
+616-            wait_for_registration)) {\
+617-      LOG_ERROR("Create command socket registration failed.");\
+618-      return false;\
+619-    }\
+620-  }\
+621-\
+622:  if (!CreateCmdSocketAndAddDelegate(\
+623-          dev_type,\
+624-          host_net_info.host_ip,\
+625-          host_net_info.push_msg_port,\
+626-          kPush,\
+627-          wait_for_registration)) {\
+628-    LOG_ERROR("Create push socket registration failed.");\
+629-    return false;\
+630-  }\
+631-\
+632-  if (dev_type == kLivoxLidarTypePA) {\
+633:    if (!CreateCmdSocketAndAddDelegate(\
+634-            dev_type,\
+635-            host_net_info.host_ip,\
+636-            kPaHostFaultPort,\
+637-            kFault,\
+638-            wait_for_registration)) {\
+639-      LOG_ERROR("Create fault socket registration failed.");\
+640-      return false;\
+641-    }\
+642-  }\
+643-\
+644-#ifdef WIN32\
+645-#else\
+646-  if (dev_type == kLivoxLidarTypeMid360 ||\
+647-      dev_type == kLivoxLidarTypeMid360s) {\
+648-    const std::string broadcast_key =\
+649-        "\_\_broadcast\_\_:" + host_net_info.host_ip + ":" +\
+650-        std::to_string(host_net_info.push_msg_port);\
+651-\
+652-    socket_t broadcast_socket = kInvalidSocketHandle;\
+653-    bool shutting_down = false;\
+654-\
+655-    {\
+656-      std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+657-\
+658-      if (is_shutting_down\_.load()) {\
+659-        shutting_down = true;\
+660-      } else {\
+661-        auto it = channel_info\_.find(broadcast_key);\
+662-\
+663-        if (it != channel_info\_.end()) {\
+664-          broadcast_socket = it->second;\
+665-        } else {\
+666-          broadcast_socket = util::CreateSocket(\
+667-              host_net_info.push_msg_port,\
+668-              true,\
+669-              true,\
+670-              true,\
+671-              "255.255.255.255",\
+672-              "");\
+673-\
+674-          if (IsSocketHandleValid(broadcast_socket)) {\
+675-            vec_broadcast_socket\_.push_back(broadcast_socket);\
+676-            channel_info\_[broadcast_key] = broadcast_socket;\
+677-          }\
+678-        }\
+679-      }\
+680-    }\
+681-\
+682-    if (shutting_down ||\
+683-        !IsSocketHandleValid(broadcast_socket)) {\
+684-      LOG_ERROR("Create broadcast socket failed.");\
+685-      return false;\
+686-    }\
+687-\
+688:    if (!RegisterSocket(\
+689-            cmd_io_thread\_,\
+690-            broadcast_socket,\
+691-            wait_for_registration)) {\
+692-      LOG_ERROR("Register broadcast socket failed.");\
+693-      return false;\
+694-    }\
+695-  }\
+696-#endif\
+697-\
+698-  if (LoggerManager::GetInstance().GetLogEnable()) {\
+699:    if (!CreateCmdSocketAndAddDelegate(\
+700-            dev_type,\
+701-            host_net_info.host_ip,\
+702-            host_net_info.log_data_port,\
+703-            kLog,\
+704-            wait_for_registration)) {\
+705-      LOG_ERROR("Create logger socket registration failed.");\
+706-      return false;\
+707-    }\
+708-  }\
+709-\
+710-  return true;\
+711-}\
+712-\
+713:bool DeviceManager::CreateCmdSocketAndAddDelegate(\
+714-    const uint8_t dev_type,\
+715-    const std::string& host_ip,\
+716-    const uint16_t port,\
+717-    const HostSocketType type,\
+718-    bool wait_for_registration) {\
+719-  (void)type;\
+720-\
+721-  if (is_shutting_down\_.load()) {\
+722-    return false;\
+723-  }\
+724-\
+725-  if (host_ip.empty() || port == 0 || port == kLogPort) {\
+726-    return true;\
+727-  }\
+728-\
+729-  const std::string key = host_ip + ":" + std::to_string(port);\
+730-\
+731-  socket_t sock = kInvalidSocketHandle;\
+732-  bool shutting_down = false;\
+733-\
+734-  {\
+735-    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+736-\
+737-    if (is_shutting_down\_.load()) {\
+738-      shutting_down = true;\
+739-    } else {\
+740-      auto it = channel_info\_.find(key);\
+741-\
+742-      if (it != channel_info\_.end()) {\
+743-        sock = it->second;\
+744-      } else {\
+745-        if (host_ip == "local") {\
+746-          sock = util::CreateSocket(\
+747-              port, true, true, true, "", "");\
+748-        } else {\
+749-          sock = util::CreateSocket(\
+750-              port, true, true, true, host_ip, "");\
+751-        }\
+752-\
+753-        if (IsSocketHandleValid(sock)) {\
+754-          socket_vec\_.push_back(sock);\
+755-          channel_info\_[key] = sock;\
+756-        }\
+757-      }\
+758-\
+759-      if (IsSocketHandleValid(sock)) {\
+760-        command_channel\_.insert(sock);\
+761-        custom_command_channel\_[key] = sock;\
+762-      }\
+763-    }\
+764-  }\
+765-\
+766-  if (shutting_down ||\
+767-      !IsSocketHandleValid(sock)) {\
+768-    LOG_ERROR(\
+769-        "Create command socket failed, dev_type:{} ip:{} port:{}",\
+770-        dev_type,\
+771-        host_ip,\
+772-        port);\
+773-    return false;\
+774-  }\
+775-\
+776:  return RegisterSocket(\
+777-      cmd_io_thread\_,\
+778-      sock,\
+779-      wait_for_registration);\
+780-}\
+781-\
+782:bool DeviceManager::CreateDataSocketAndAddDelegate(\
+783-    const std::string& host_ip,\
+784-    const uint16_t port,\
+785-    const std::string& multicast_ip,\
+786-    bool wait_for_registration,\
+787-    bool view_socket,\
+788-    const IOLoop::AddDelegateCallback& callback) {\
+789-  const auto notify = [&callback]\(bool result) {\
+790-    if (callback) {\
+791-      try {\
+792-        callback(result);\
+793-      } catch (...) {\
+794-        // Do not propagate application callback exceptions.\
+795-      }\
+796-    }\
+797-  };\
+798-\
+799-  if (is_shutting_down\_.load()) {\
+800-    notify(false);\
+801-    return false;\
+802-  }\
+803-\
+804-  if (!view_socket &&\
+805-      (host_ip.empty() || port == 0 ||\
+806-       port == kLogPort || port == kDetectionPort)) {\
+807-    notify(true);\
+808-    return true;\
+809-  }\
+810-\
+811-  if (view_socket && (host_ip.empty() || port == 0)) {\
+812-    LOG_ERROR("Invalid view socket host or port.");\
+813-    notify(false);\
+814-    return false;\
+815-  }\
+816-\
+817-  const std::string key = host_ip + ":" + std::to_string(port);\
+818-\
+819-  socket_t sock = kInvalidSocketHandle;\
+820-  bool shutting_down = false;\
+821-\
+822-  {\
+823-    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+824-\
+825-    if (is_shutting_down\_.load()) {\
+826-      shutting_down = true;\
+827-    } else {\
+828-      auto it = channel_info\_.find(key);\
+829-\
+830-      if (it != channel_info\_.end()) {\
+831-        sock = it->second;\
+832-      } else {\
+833-        if (view_socket) {\
+834-          sock = util::CreateSocket(\
+835-              port, true, true, true, host_ip, "");\
+836-        } else if (host_ip == "local") {\
+837-          sock = util::CreateSocket(\
+838-              port, true, true, false, "", multicast_ip);\
+839-        } else {\
+840-          sock = util::CreateSocket(\
+841-              port, true, true, false, host_ip, multicast_ip);\
+842-        }\
+843-\
+844-        if (IsSocketHandleValid(sock)) {\
+845-          socket_vec\_.push_back(sock);\
+846-          channel_info\_[key] = sock;\
+847-        }\
+848-      }\
+849-\
+850-      if (IsSocketHandleValid(sock)) {\
+851-        data_channel\_.insert(sock);\
+852-      }\
+853-    }\
+854-  }\
+855-\
+856-  if (shutting_down ||\
+857-      !IsSocketHandleValid(sock)) {\
+858-    LOG_ERROR(\
+859-        "Create data socket failed, ip:{} port:{}",\
+860-        host_ip,\
+861-        port);\
+862-    notify(false);\
+863-    return false;\
+864-  }\
+865-\
+866:  return RegisterSocket(\
+867-      data_io_thread\_,\
+868-      sock,\
+869-      wait_for_registration,\
+870-      callback);\
+871-}\
+872-\
+873-void DeviceManager::DetectionLidars() {\
+874-  while (!is_stop_detection\_) {\
+875-    Detection();\
+876-    std::this_thread::sleep_for(std::chrono::seconds(1));\
+877-  }\
+878-}\
+879-\
+880-void DeviceManager::Detection() {\
+881-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+882-\
+883-  CommPacket packet;\
+884-  packet.protocol = kLidarSdk;\
+885-  packet.version = kSdkVer;\
+886-  packet.seq_num = GenerateSeq::GetSeq();\
+887-  packet.cmd_id = kCommandIDLidarSearch;\
+888-  packet.cmd_type = kCommandTypeCmd;\
+889-  packet.sender_type = kHostSend;\
+890-  packet.data = req_buff;\
+891-  packet.data_len = 0;\
+892-\
+893-  std::vector\<uint8_t> buf(kMaxCommandBufferSize + 1);\
+894-  int size = 0;\
+895-  comm_port\_->Pack(buf.data(), kMaxCommandBufferSize, (uint32_t \*)&size, packet);\
+896-\
+897-  struct sockaddr_in servaddr;\
+898-  servaddr.sin_family = AF_INET;\
+899-  servaddr.sin_addr.s_addr = inet_addr("255.255.255.255");\
+900-  servaddr.sin_port = htons(kDetectionPort);\
+901-\
+902-  int byte_send = sendto(detection_socket\_, (const char\*)buf.data(), size, 0,\
+903-      (const struct sockaddr \*) &servaddr, sizeof(servaddr));\
+904-  if (byte_send < 0) {\
+905-    LOG_INFO("Detection lidars failed, Send to lidar failed.");\
+906-  }\
+907-}\
+908-\
+909-\
+910-void DeviceManager::OnError(socket_t sock, void \*client_data) {\
+911-  (void)client_data;\
+912-\
+913-#if defined(\_\_linux\_\_)\
+914-  if (is_shutting_down\_.load()) {\
+915-    return;\
+916-  }\
+917-\
+918-  // Drain IP_RECVERR completely before consuming the socket-level error.\
+919-  bool error_queue_empty = false;\
+920-  for (;;) {\
+921-    char payload[1] = {};\
+922-    sockaddr_storage destination = {};\
+923-\
+924-    alignas(cmsghdr) unsigned char control[\
+925-        CMSG_SPACE(sizeof(sock_extended_err) + sizeof(sockaddr_in))] = {};\
+926-\
+927-    iovec iov = {};\
+928-    iov.iov_base = payload;\
+929-    iov.iov_len = sizeof(payload);\
+930-\
+931-    msghdr message = {};\
+932-    message.msg_name = \&destination;\
+933-    message.msg_namelen = sizeof(destination);\
+934-    message.msg_iov = \&iov;\
+935-    message.msg_iovlen = 1;\
+936-    message.msg_control = control;\
+937-    message.msg_controllen = sizeof(control);\
+938-\
+939-    const ssize_t received =\
+940-        ::recvmsg(sock, &message, MSG_ERRQUEUE | MSG_DONTWAIT);\
+941-\
+942-    if (received < 0) {\
+943-      const int receive_error = errno;\
+944-\
+945-      if (receive_error == EINTR) {\
+946-        continue;\
+947-      }\
+948-\
+949-      if (receive_error == EAGAIN || receive_error == EWOULDBLOCK) {\
+950-        error_queue_empty = true;\
+951-        break;\
+952-      }\
+953-\
+954-      LOG_WARN(\
+955-          "Failed to drain UDP error queue: socket={} errno={} ({})",\
+956-          static_cast\<long long>(sock),\
+957-          receive_error,\
+958-          ::strerror(receive_error));\
+959-      break;\
+960-    }\
+961-\
+962-    if (message.msg_flags & MSG_CTRUNC) {\
+963-      LOG_WARN(\
+964-          "UDP error queue ancillary data was truncated: socket={}",\
+965-          static_cast\<long long>(sock));\
+966-    }\
+\--\
+1621-\
+1622-          state->success = state->success && success;\
+1623-          ++state->completed;\
+1624-\
+1625-          if (state->completed == 2) {\
+1626-            notify = true;\
+1627-            final_result = state->success;\
+1628-            final_callback = state->callback;\
+1629-          }\
+1630-        }\
+1631-\
+1632-        if (notify && final_callback) {\
+1633-          try {\
+1634-            final_callback(final_result);\
+1635-          } catch (...) {\
+1636-            // Keep application callbacks outside the state mutex.\
+1637-          }\
+1638-        }\
+1639-      };\
+1640-\
+1641:  CreateDataSocketAndAddDelegate(\
+1642-      view_lidar_info->host_ip,\
+1643-      view_lidar_info->host_point_port,\
+1644-      "",\
+1645-      false,\
+1646-      true,\
+1647-      one_done);\
+1648-\
+1649:  CreateDataSocketAndAddDelegate(\
+1650-      view_lidar_info->host_ip,\
+1651-      view_lidar_info->host_imu_data_port,\
+1652-      "",\
+1653-      false,\
+1654-      true,\
+1655-      one_done);\
+1656-}\
+1657-\
+1658-void DeviceManager::UpdateViewLidarCfgCallback(const uint32_t handle) {\
+1659-  if (is_view\_) {\
+1660-    std::lock_guard\<std::mutex> lock(view_device_mutex\_);\
+1661-    if (view_devices\_.find(handle) == view_devices\_.end()) {\
+1662-      LOG_ERROR("Device manager change livox lidar faield, can not find the view device info, the handle:{}", handle);\
+1663-      return;\
+1664-    }\
+1665-    view_devices\_[handle].is_set.store(true);\
+1666-  }\
+1667-}\
+1668-\
+1669-uint8_t DeviceManager::GetDeviceType(const uint32_t handle) {\
+1670-  uint8_t dev_type = 0;\
+1671-  std::lock_guard\<std::mutex> lock(lidars_dev_type_mutex\_);\
+1672-  if (lidars_dev_type\_.find(handle) != lidars_dev_type\_.end()) {\
+1673-    dev_type = lidars_dev_type\_[handle];\
+1674-  }\
+1675-  return dev_type;\
+1676-}\
+1677-\
+1678-void DeviceManager::OnTimer(TimePoint now) {\
+1679-  if (is_shutting_down\_.load()) {\
+1680-    return;\
+1681-  }\
+1682-\
+1683-  GeneralCommandHandler::GetInstance().CommandsHandle(now);\
+1684-}\
+1685-\
+1686-int DeviceManager::SendCommand(\
+1687-    const uint8_t dev_type,\
+1688-    const uint32_t handle,\
+1689-    const std::vector\<uint8_t>& buf,\
+1690-    const int16_t size,\
+1691-    const struct sockaddr \*addr,\
+1692-    socklen_t addrlen) {\
+1693-  if (is_shutting_down\_.load()) {\
+1694-    return -1;\
+1695-  }\
+1696-\
+1697-  socket_t sock = kInvalidSocketHandle;\
+1698-\
+1699-  if (!GetCmdChannel(dev_type, handle, sock)) {\
+1700-    {\
+1701-      std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+1702-      sock = detection_socket\_;\
+1703-    }\
+1704-\
+1705-    LOG_WARN(\
+1706-        "Get cmd channel failed, using detection socket, handle:{}",\
+1707-        handle);\
+1708-  }\
+1709-\
+1710-  std::lock_guard\<std::mutex> send_lock(mutex_cmd_channel\_);\
+1711-\
+1712-  if (is_shutting_down\_.load() ||\
+1713-      !IsSocketHandleValid(static_cast\<socket_handle_t>(sock)) ||\
+1714-      !IsSocketRegistered(sock)) {\
+1715-    LOG_ERROR(\
+1716-        "SendCommand rejected: socket invalid or not registered, "\
+1717-        "handle:{}",\
+1718-        handle);\
+1719-    return -1;\
+1720-  }\
+1721-\
+1722-  return sendto(\
+1723-      sock,\
+1724-      reinterpret_cast\<const char\*>(buf.data()),\
+1725-      size,\
+1726-      0,\
+1727-      addr,\
+1728-      addrlen);\
+1729-}\
+1730-\
+1731-bool DeviceManager::GetCmdChannel(\
+1732-    const uint8_t dev_type,\
+1733-    const uint32_t handle,\
+1734-    socket_t& sock) {\
+1735-  (void)dev_type;\
+1736-\
+1737-  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+1738-\
+1739-  auto cfg_it = custom_lidars_cfg_map\_.find(handle);\
+1740-\
+1741-  if (cfg_it == custom_lidars_cfg_map\_.end()) {\
+1742-    return false;\
+1743-  }\
+1744-\
+1745-  const std::string key =\
+1746-      cfg_it->second.host_net_info.host_ip + ":" +\
+1747-      std::to_string(cfg_it->second.host_net_info.cmd_data_port);\
+1748-\
+1749-  auto channel_it = custom_command_channel\_.find(key);\
