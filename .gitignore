@@ -37,8 +37,8 @@ Thumbs.db
 *.pfx
 
 # Runtime logs and traces
-*.log
-logs/
+#*.log
+#logs/
 recordings/
 results/
 

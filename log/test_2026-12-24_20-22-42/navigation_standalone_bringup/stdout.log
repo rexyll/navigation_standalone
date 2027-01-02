@@ -1,0 +1,45 @@
+UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+   Site: earl-VMware-Virtual-Platform
+   Build name: (empty)
+ Add coverage exclude regular expressions.
+Create new tag: 20261224-1222 - Experimental
+UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+Test project /home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: test_mock_base_simulator
+
+1: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml" "--package-name" "navigation_standalone_bringup" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_bringup/test/test_mock_base_simulator.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml" "--junit-prefix=navigation_standalone_bringup"
+1: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup
+1: Test timeout computed to be: 60
+1: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup':
+1:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_bringup/test/test_mock_base_simulator.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml --junit-prefix=navigation_standalone_bringup
+1: ============================= test session starts ==============================
+1: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+1: cachedir: build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator/.cache
+1: rootdir: /home/earl/workspace/navigation_standalone
+1: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+1: collected 5 items
+1: 
+1: ../../src/navigation_standalone_bringup/test/test_mock_base_simulator.py . [ 20%]
+1: ....                                                                     [100%]
+1: 
+1: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml -
+1: ============================== 5 passed in 0.43s ===============================
+1: -- run_test.py: return code 0
+1: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml'
+1/1 Test #1: test_mock_base_simulator .........   Passed    0.90 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+pytest    =   0.90 sec*proc (1 test)
+
+Total Test time (real) =   0.90 sec

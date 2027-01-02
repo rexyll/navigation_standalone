@@ -1,0 +1,93 @@
+[0.027s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics': CMAKE_PREFIX_PATH=/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics:/home/earl/workspace/navigation_standalone/install/navigation_standalone_bringup:/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core:/home/earl/workspace/navigation_standalone/install/navigation_standalone_description:/opt/ros/jazzy/opt/gz_sim_vendor:/opt/ros/jazzy/opt/gz_sensors_vendor:/opt/ros/jazzy/opt/gz_physics_vendor:/opt/ros/jazzy/opt/sdformat_vendor:/opt/ros/jazzy/opt/gz_gui_vendor:/opt/ros/jazzy/opt/gz_transport_vendor:/opt/ros/jazzy/opt/gz_rendering_vendor:/opt/ros/jazzy/opt/gz_plugin_vendor:/opt/ros/jazzy/opt/gz_fuel_tools_vendor:/opt/ros/jazzy/opt/gz_msgs_vendor:/opt/ros/jazzy/opt/gz_common_vendor:/opt/ros/jazzy/opt/gz_math_vendor:/opt/ros/jazzy/opt/gz_utils_vendor:/opt/ros/jazzy/opt/gz_tools_vendor:/opt/ros/jazzy/opt/gz_ogre_next_vendor:/opt/ros/jazzy/opt/gz_dartsim_vendor:/opt/ros/jazzy/opt/gz_cmake_vendor DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages:/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages:/opt/ros/jazzy/opt/gz_sim_vendor/lib/python:/opt/ros/jazzy/opt/sdformat_vendor/lib/python:/opt/ros/jazzy/opt/gz_transport_vendor/lib/python:/opt/ros/jazzy/opt/gz_msgs_vendor/lib/python:/opt/ros/jazzy/opt/gz_math_vendor/lib/python:/opt/ros/jazzy/lib/python3.12/site-packages /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process
+[0.037s] UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/CTestConfiguration.ini
+[0.037s] Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/CTestConfiguration.ini
+[0.037s]    Site: earl-VMware-Virtual-Platform
+[0.037s]    Build name: (empty)
+[0.037s]  Add coverage exclude regular expressions.
+[0.038s] Create new tag: 20261224-0728 - Experimental
+[0.038s] UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/CTestConfiguration.ini
+[0.038s] Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/CTestConfiguration.ini
+[0.038s] Test project /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics
+[0.038s] Constructing a list of tests
+[0.038s] Done constructing a list of tests
+[0.038s] Updating test list for fixtures
+[0.038s] Added 0 tests to meet fixture requirements
+[0.038s] Checking test dependency graph...
+[0.039s] Checking test dependency graph end
+[0.039s] test 1
+[0.039s]     Start 1: test_navigation_input_contract_core
+[0.040s] 
+[0.040s] 1: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_navigation_input_contract_core.xunit.xml" "--package-name" "navigation_standalone_diagnostics" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_navigation_input_contract_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics/test/test_navigation_input_contract_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_navigation_input_contract_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_navigation_input_contract_core.xunit.xml" "--junit-prefix=navigation_standalone_diagnostics"
+[0.041s] 1: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics
+[0.041s] 1: Test timeout computed to be: 60
+[0.104s] 1: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics':
+[0.105s] 1:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics/test/test_navigation_input_contract_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_navigation_input_contract_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_navigation_input_contract_core.xunit.xml --junit-prefix=navigation_standalone_diagnostics
+[0.446s] 1: ============================= test session starts ==============================
+[0.446s] 1: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[0.449s] 1: cachedir: build/navigation_standalone_diagnostics/ament_cmake_pytest/test_navigation_input_contract_core/.cache
+[0.449s] 1: rootdir: /home/earl/workspace/navigation_standalone
+[0.449s] 1: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[0.601s] 1: collected 16 items
+[0.601s] 1: 
+[0.606s] 1: ../../src/navigation_standalone_diagnostics/test/test_navigation_input_contract_core.py . [  6%]
+[0.714s] 1: ...............                                                          [100%]
+[0.715s] 1: 
+[0.715s] 1: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_navigation_input_contract_core.xunit.xml -
+[0.715s] 1: ============================== 16 passed in 0.27s ==============================
+[0.766s] 1: -- run_test.py: return code 0
+[0.767s] 1: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_navigation_input_contract_core.xunit.xml'
+[0.775s] 1/3 Test #1: test_navigation_input_contract_core ...   Passed    0.74 sec
+[0.776s] test 2
+[0.776s]     Start 2: test_pointcloud2_contract_core
+[0.776s] 
+[0.776s] 2: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_pointcloud2_contract_core.xunit.xml" "--package-name" "navigation_standalone_diagnostics" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_pointcloud2_contract_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics/test/test_pointcloud2_contract_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_pointcloud2_contract_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_pointcloud2_contract_core.xunit.xml" "--junit-prefix=navigation_standalone_diagnostics"
+[0.776s] 2: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics
+[0.776s] 2: Test timeout computed to be: 60
+[0.839s] 2: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics':
+[0.839s] 2:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics/test/test_pointcloud2_contract_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_pointcloud2_contract_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_pointcloud2_contract_core.xunit.xml --junit-prefix=navigation_standalone_diagnostics
+[1.191s] 2: ============================= test session starts ==============================
+[1.191s] 2: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[1.194s] 2: cachedir: build/navigation_standalone_diagnostics/ament_cmake_pytest/test_pointcloud2_contract_core/.cache
+[1.194s] 2: rootdir: /home/earl/workspace/navigation_standalone
+[1.194s] 2: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[1.319s] 2: collected 14 items
+[1.319s] 2: 
+[1.366s] 2: ../../src/navigation_standalone_diagnostics/test/test_pointcloud2_contract_core.py . [  7%]
+[1.378s] 2: .............                                                            [100%]
+[1.378s] 2: 
+[1.378s] 2: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_pointcloud2_contract_core.xunit.xml -
+[1.378s] 2: ============================== 14 passed in 0.19s ==============================
+[1.435s] 2: -- run_test.py: return code 0
+[1.435s] 2: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_pointcloud2_contract_core.xunit.xml'
+[1.444s] 2/3 Test #2: test_pointcloud2_contract_core ........   Passed    0.67 sec
+[1.444s] test 3
+[1.444s]     Start 3: test_livox_custommsg_contract_core
+[1.444s] 
+[1.444s] 3: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_livox_custommsg_contract_core.xunit.xml" "--package-name" "navigation_standalone_diagnostics" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_livox_custommsg_contract_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics/test/test_livox_custommsg_contract_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_livox_custommsg_contract_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_livox_custommsg_contract_core.xunit.xml" "--junit-prefix=navigation_standalone_diagnostics"
+[1.444s] 3: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics
+[1.445s] 3: Test timeout computed to be: 60
+[1.509s] 3: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics':
+[1.509s] 3:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics/test/test_livox_custommsg_contract_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/ament_cmake_pytest/test_livox_custommsg_contract_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_livox_custommsg_contract_core.xunit.xml --junit-prefix=navigation_standalone_diagnostics
+[1.855s] 3: ============================= test session starts ==============================
+[1.855s] 3: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[1.858s] 3: cachedir: build/navigation_standalone_diagnostics/ament_cmake_pytest/test_livox_custommsg_contract_core/.cache
+[1.858s] 3: rootdir: /home/earl/workspace/navigation_standalone
+[1.858s] 3: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[1.864s] 3: collected 16 items
+[1.865s] 3: 
+[1.869s] 3: ../../src/navigation_standalone_diagnostics/test/test_livox_custommsg_contract_core.py . [  6%]
+[1.882s] 3: ...............                                                          [100%]
+[1.883s] 3: 
+[1.883s] 3: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_livox_custommsg_contract_core.xunit.xml -
+[1.883s] 3: ============================== 16 passed in 0.03s ==============================
+[1.922s] 3: -- run_test.py: return code 0
+[1.922s] 3: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics/test_results/navigation_standalone_diagnostics/test_livox_custommsg_contract_core.xunit.xml'
+[1.931s] 3/3 Test #3: test_livox_custommsg_contract_core ....   Passed    0.49 sec
+[1.931s] 
+[1.931s] 100% tests passed, 0 tests failed out of 3
+[1.932s] 
+[1.932s] Label Time Summary:
+[1.932s] pytest    =   1.89 sec*proc (3 tests)
+[1.932s] 
+[1.932s] Total Test time (real) =   1.89 sec
+[1.934s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics' returned '0': CMAKE_PREFIX_PATH=/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics:/home/earl/workspace/navigation_standalone/install/navigation_standalone_bringup:/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core:/home/earl/workspace/navigation_standalone/install/navigation_standalone_description:/opt/ros/jazzy/opt/gz_sim_vendor:/opt/ros/jazzy/opt/gz_sensors_vendor:/opt/ros/jazzy/opt/gz_physics_vendor:/opt/ros/jazzy/opt/sdformat_vendor:/opt/ros/jazzy/opt/gz_gui_vendor:/opt/ros/jazzy/opt/gz_transport_vendor:/opt/ros/jazzy/opt/gz_rendering_vendor:/opt/ros/jazzy/opt/gz_plugin_vendor:/opt/ros/jazzy/opt/gz_fuel_tools_vendor:/opt/ros/jazzy/opt/gz_msgs_vendor:/opt/ros/jazzy/opt/gz_common_vendor:/opt/ros/jazzy/opt/gz_math_vendor:/opt/ros/jazzy/opt/gz_utils_vendor:/opt/ros/jazzy/opt/gz_tools_vendor:/opt/ros/jazzy/opt/gz_ogre_next_vendor:/opt/ros/jazzy/opt/gz_dartsim_vendor:/opt/ros/jazzy/opt/gz_cmake_vendor DEBUGINFOD_URLS=https://debuginfod.ubuntu.com PYTHONPATH=/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages:/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages:/opt/ros/jazzy/opt/gz_sim_vendor/lib/python:/opt/ros/jazzy/opt/sdformat_vendor/lib/python:/opt/ros/jazzy/opt/gz_transport_vendor/lib/python:/opt/ros/jazzy/opt/gz_msgs_vendor/lib/python:/opt/ros/jazzy/opt/gz_math_vendor/lib/python:/opt/ros/jazzy/lib/python3.12/site-packages /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process

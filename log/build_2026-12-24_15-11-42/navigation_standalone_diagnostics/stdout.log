@@ -1,0 +1,35 @@
+Built target ament_cmake_python_symlink_navigation_standalone_diagnostics
+running egg_info
+writing navigation_standalone_diagnostics.egg-info/PKG-INFO
+writing dependency_links to navigation_standalone_diagnostics.egg-info/dependency_links.txt
+writing top-level names to navigation_standalone_diagnostics.egg-info/top_level.txt
+reading manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+writing manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+Built target ament_cmake_python_build_navigation_standalone_diagnostics_egg
+-- Install configuration: ""
+-- Execute custom install script
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/pythonpath.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/pythonpath.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/PKG-INFO
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/SOURCES.txt
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/dependency_links.txt
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/top_level.txt
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/__init__.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/navigation_input_contract_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/navigation_standalone_diagnostics/navigation_input_monitor.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_diagnostics
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_diagnostics
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/ament_prefix_path.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/ament_prefix_path.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/path.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/path.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.bash
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.zsh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/package.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/packages/navigation_standalone_diagnostics
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/cmake/navigation_standalone_diagnosticsConfig.cmake
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/cmake/navigation_standalone_diagnosticsConfig-version.cmake
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/package.xml
+Listing '/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics'...

@@ -1,0 +1,594 @@
+===== 1. CMake configure =====
+CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+-- main project dir: /home/earl/workspace/livox-sdk2-v1.3.1-remediation
+CMake Deprecation Warning at sdk_core/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+CMake Deprecation Warning at samples/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+-- main project dir: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/samples
+CMake Deprecation Warning at samples/livox_lidar_quick_start/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+CMake Deprecation Warning at samples/multi_lidars_upgrade/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+CMake Deprecation Warning at samples/logger/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+CMake Deprecation Warning at samples/debug_point_cloud/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+CMake Deprecation Warning at samples/lidar_cmd_observer/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+CMake Deprecation Warning at samples/livox_lidar_rmc_time_sync/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+
+===== 2. Build =====
+[  1%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/device_manager.cpp.o
+[  2%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/device_manager.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/device_manager.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/device_manager.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[  3%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/livox_lidar_sdk.cpp.o
+[  4%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/livox_lidar_sdk.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/livox_lidar_sdk.cpp:29:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/livox_lidar_sdk.cpp:29:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[  5%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/base/network/unix/network_util.cpp.o
+[  5%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/base/network/unix/network_util.cpp.o
+[  5%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/upgrade/livox_lidar_upgrader.cpp.o
+[  5%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/upgrade/livox_lidar_upgrader.cpp.o
+[  6%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/logger_handler/logger_manager.cpp.o
+[  7%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/logger_handler/logger_manager.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/logger_handler/logger_manager.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/logger_handler/logger_manager.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[  8%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/logger_handler/logger_handler.cpp.o
+[  9%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/logger_handler/logger_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/logger_handler/logger_handler.cpp:31:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/logger_handler/logger_handler.cpp:31:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 10%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/command_handler/command_impl.cpp.o
+[ 11%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/command_handler/command_impl.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_manager.h:35,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/command_impl.cpp:29:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_manager.h:35,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/command_impl.cpp:29:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 12%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/command_handler/general_command_handler.cpp.o
+[ 12%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/command_handler/general_command_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_manager.h:35,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/general_command_handler.cpp:35:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./debug_point_cloud_handler/debug_point_cloud_manager.h:35,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/general_command_handler.cpp:35:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 12%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/command_handler/hap_command_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/hap_command_handler.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 13%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/command_handler/hap_command_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/hap_command_handler.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/stream.h:19,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/memorystream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/encodedstream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/document.h:26,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/parse_lidar_state_info.h:39,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/hap_command_handler.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: warning: unknown option after ‘#pragma GCC diagnostic’ kind [-Wpragmas]
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: note: did you mean ‘-Warray-bounds’?
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/stream.h:19,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/memorystream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/encodedstream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/document.h:26,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/parse_lidar_state_info.h:39,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/hap_command_handler.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: warning: unknown option after ‘#pragma GCC diagnostic’ kind [-Wpragmas]
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: note: did you mean ‘-Warray-bounds’?
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+[ 14%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/command_handler/mid360_command_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360_command_handler.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 15%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/command_handler/mid360_command_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360_command_handler.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/stream.h:19,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/memorystream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/encodedstream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/document.h:26,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/parse_lidar_state_info.h:39,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360_command_handler.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: warning: unknown option after ‘#pragma GCC diagnostic’ kind [-Wpragmas]
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: note: did you mean ‘-Warray-bounds’?
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/stream.h:19,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/memorystream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/encodedstream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/document.h:26,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/parse_lidar_state_info.h:39,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360_command_handler.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: warning: unknown option after ‘#pragma GCC diagnostic’ kind [-Wpragmas]
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: note: did you mean ‘-Warray-bounds’?
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+[ 16%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/command_handler/mid360s_command_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360s_command_handler.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 17%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/command_handler/mid360s_command_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360s_command_handler.cpp:30:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/stream.h:19,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/memorystream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/encodedstream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/document.h:26,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/parse_lidar_state_info.h:39,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360s_command_handler.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: warning: unknown option after ‘#pragma GCC diagnostic’ kind [-Wpragmas]
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: note: did you mean ‘-Warray-bounds’?
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/stream.h:19,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/memorystream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/encodedstream.h:22,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/document.h:26,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/parse_lidar_state_info.h:39,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/command_handler/mid360s_command_handler.cpp:37:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: warning: unknown option after ‘#pragma GCC diagnostic’ kind [-Wpragmas]
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:542:29: note: did you mean ‘-Warray-bounds’?
+  542 | #define RAPIDJSON_PRAGMA(x) _Pragma(RAPIDJSON_STRINGIFY(x))
+      |                             ^~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:543:34: note: in expansion of macro ‘RAPIDJSON_PRAGMA’
+  543 | #define RAPIDJSON_DIAG_PRAGMA(x) RAPIDJSON_PRAGMA(GCC diagnostic x)
+      |                                  ^~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/rapidjson.h:545:3: note: in expansion of macro ‘RAPIDJSON_DIAG_PRAGMA’
+  545 |   RAPIDJSON_DIAG_PRAGMA(ignored RAPIDJSON_STRINGIFY(RAPIDJSON_JOIN(-W, x)))
+      |   ^~~~~~~~~~~~~~~~~~~~~
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/rapidjson/internal/dtoa.h:36:1: note: in expansion of macro ‘RAPIDJSON_DIAG_OFF’
+   36 | RAPIDJSON_DIAG_OFF(array - bounds)  // some gcc versions generate wrong warnings
+      | ^~~~~~~~~~~~~~~~~~
+[ 18%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/debug_point_cloud_handler/debug_point_cloud_manager.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_manager.h:35,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_manager.cpp:1:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 18%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/debug_point_cloud_handler/debug_point_cloud_manager.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_manager.h:35,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_manager.cpp:1:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 18%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_static.dir/debug_point_cloud_handler/debug_point_cloud_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_handler.cpp:25:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 19%] Building CXX object sdk_core/CMakeFiles/livox_lidar_sdk_shared.dir/debug_point_cloud_handler/debug_point_cloud_handler.cpp.o
+In file included from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/fmt.h:21,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/common.h:28,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/spdlog.h:12,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/./base/logging.h:27,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_handler.h:30,
+                 from /home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/debug_point_cloud_handler/debug_point_cloud_handler.cpp:25:
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation/sdk_core/../3rdparty/spdlog/spdlog/fmt/bundled/format.h:407:6: warning: identifier ‘char8_t’ is a keyword in C++20 [-Wc++20-compat]
+  407 | enum char8_t: unsigned char {};
+      |      ^~~~~~~
+[ 20%] Linking CXX static library liblivox_lidar_sdk_static.a
+[ 21%] Linking CXX shared library liblivox_lidar_sdk_shared.so
+[ 42%] Built target livox_lidar_sdk_static
+[ 46%] Built target sdk_protocol_test
+[ 47%] Built target sdk_command_callback_test
+[ 48%] Linking CXX executable sdk_lidar_state_info_test
+[ 68%] Built target livox_lidar_sdk_shared
+[ 70%] Built target sdk_firmware_transfer_test
+[ 71%] Linking CXX executable sdk_firmware_file_test
+[ 71%] Built target sdk_lidar_state_info_test
+[ 73%] Built target sdk_md5_test
+[ 74%] Built target sdk_firmware_file_test
+[ 77%] Built target sdk_thread_lifecycle_test
+[ 80%] Built target sdk_wakeup_pipe_test
+[ 81%] Linking CXX executable sdk_io_thread_lifecycle_test
+[ 85%] Built target sdk_epoll_test
+[ 86%] Building CXX object tests/CMakeFiles/sdk_logger_handler_test.dir/sdk_logger_handler_test.cpp.o
+[ 87%] Built target sdk_io_thread_lifecycle_test
+[ 88%] Building CXX object tests/CMakeFiles/sdk_socket_handle_test.dir/sdk_socket_handle_test.cpp.o
+[ 88%] Linking CXX executable sdk_socket_handle_test
+[ 88%] Built target sdk_socket_handle_test
+[ 89%] Linking CXX executable livox_lidar_quick_start
+[ 90%] Linking CXX executable sdk_logger_handler_test
+[ 91%] Built target livox_lidar_quick_start
+[ 92%] Linking CXX executable multi_lidars_upgrade
+[ 92%] Built target sdk_logger_handler_test
+[ 93%] Linking CXX executable logger
+[ 94%] Built target multi_lidars_upgrade
+[ 95%] Linking CXX executable debug_point_cloud
+[ 96%] Built target logger
+[ 97%] Linking CXX executable lidar_cmd_observer
+[ 97%] Built target debug_point_cloud
+[ 98%] Linking CXX executable livox_lidar_rmc_time_sync
+[ 99%] Built target lidar_cmd_observer
+[100%] Built target livox_lidar_rmc_time_sync
+
+===== 3. CTest =====
+Internal ctest changing into directory: /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+Test project /home/earl/workspace/livox-sdk2-v1.3.1-remediation/build
+      Start  1: sdk_protocol_test
+ 1/12 Test  #1: sdk_protocol_test ................   Passed    0.00 sec
+      Start  2: sdk_command_callback_test
+ 2/12 Test  #2: sdk_command_callback_test ........   Passed    0.00 sec
+      Start  3: sdk_lidar_state_info_test
+ 3/12 Test  #3: sdk_lidar_state_info_test ........   Passed    0.00 sec
+      Start  4: sdk_firmware_transfer_test
+ 4/12 Test  #4: sdk_firmware_transfer_test .......   Passed    0.00 sec
+      Start  5: sdk_firmware_file_test
+ 5/12 Test  #5: sdk_firmware_file_test ...........   Passed    0.01 sec
+      Start  6: sdk_md5_test
+ 6/12 Test  #6: sdk_md5_test .....................   Passed    0.01 sec
+      Start  7: sdk_thread_lifecycle_test
+ 7/12 Test  #7: sdk_thread_lifecycle_test ........   Passed    0.01 sec
+      Start  8: sdk_wakeup_pipe_test
+ 8/12 Test  #8: sdk_wakeup_pipe_test .............   Passed    0.08 sec
+      Start  9: sdk_io_thread_lifecycle_test
+ 9/12 Test  #9: sdk_io_thread_lifecycle_test .....   Passed    0.01 sec
+      Start 10: sdk_epoll_test
+10/12 Test #10: sdk_epoll_test ...................   Passed    0.00 sec
+      Start 11: sdk_logger_handler_test
+11/12 Test #11: sdk_logger_handler_test ..........   Passed    0.01 sec
+      Start 12: sdk_socket_handle_test
+12/12 Test #12: sdk_socket_handle_test ...........   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 12
+
+Total Test time (real) =   0.15 sec
+
+===== 4. FD 0 regression test =====
+[PASS] file descriptor zero is valid
+[PASS] invalid socket sentinel is rejected
+[PASS] closing invalid socket sentinel is harmless
+[PASS] CloseSock closes file descriptor zero
+[PASS] original stdin descriptor is restored
+All socket handle tests passed.
+
+===== 5. Diff check =====
+
+===== 6. Git status =====
+## fix/livox-sdk2-v1.3.1-network-safety
+ M sdk_core/CMakeLists.txt
+ M sdk_core/base/io_loop.cpp
+ M sdk_core/base/io_loop.h
+ M sdk_core/base/io_thread.cpp
+ M sdk_core/base/io_thread.h
+ M sdk_core/base/multiple_io/multiple_io_base.cpp
+ M sdk_core/base/multiple_io/multiple_io_base.h
+ M sdk_core/base/multiple_io/multiple_io_epoll.cpp
+ M sdk_core/base/multiple_io/multiple_io_poll.cpp
+ M sdk_core/base/multiple_io/multiple_io_select.cpp
+ M sdk_core/base/network/network_util.h
+ M sdk_core/base/network/unix/network_util.cpp
+ M sdk_core/base/network/win/network_util.cpp
+ M sdk_core/base/thread_base.cpp
+ M sdk_core/base/thread_base.h
+ M sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+ M sdk_core/base/wake_up/wake_up_pipe.h
+ M sdk_core/device_manager.cpp
+ M sdk_core/device_manager.h
+ M sdk_core/livox_lidar_sdk.cpp
+ M sdk_core/logger_handler/logger_handler.cpp
+ M sdk_core/logger_handler/logger_handler.h
+ M sdk_core/logger_handler/logger_manager.cpp
+ M sdk_core/logger_handler/logger_manager.h
+ M sdk_core/upgrade/firmware.cpp
+ M tests/CMakeLists.txt
+ M tests/sdk_firmware_file_test.cpp
+?? TaskPlan.md
+?? sdk_core/base/socket_handle.h
+?? sdk_core/upgrade/md5.cpp
+?? sdk_core/upgrade/md5.h
+?? tests/sdk_epoll_test.cpp
+?? tests/sdk_io_thread_lifecycle_test.cpp
+?? tests/sdk_logger_handler_test.cpp
+?? tests/sdk_md5_test.cpp
+?? tests/sdk_socket_handle_test.cpp
+?? tests/sdk_thread_lifecycle_test.cpp
+?? tests/sdk_wakeup_pipe_test.cpp

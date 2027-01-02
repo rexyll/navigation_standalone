@@ -1,0 +1,185 @@
+[0.023s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core': CMAKE_PREFIX_PATH=/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core:/home/earl/workspace/navigation_standalone/install/navigation_standalone_bringup:/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics:/home/earl/workspace/navigation_standalone/install/navigation_standalone_description:/opt/ros/jazzy/opt/gz_sim_vendor:/opt/ros/jazzy/opt/gz_sensors_vendor:/opt/ros/jazzy/opt/gz_physics_vendor:/opt/ros/jazzy/opt/sdformat_vendor:/opt/ros/jazzy/opt/gz_gui_vendor:/opt/ros/jazzy/opt/gz_transport_vendor:/opt/ros/jazzy/opt/gz_rendering_vendor:/opt/ros/jazzy/opt/gz_plugin_vendor:/opt/ros/jazzy/opt/gz_fuel_tools_vendor:/opt/ros/jazzy/opt/gz_msgs_vendor:/opt/ros/jazzy/opt/gz_common_vendor:/opt/ros/jazzy/opt/gz_math_vendor:/opt/ros/jazzy/opt/gz_utils_vendor:/opt/ros/jazzy/opt/gz_tools_vendor:/opt/ros/jazzy/opt/gz_ogre_next_vendor:/opt/ros/jazzy/opt/gz_dartsim_vendor:/opt/ros/jazzy/opt/gz_cmake_vendor DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process
+[0.035s] UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/CTestConfiguration.ini
+[0.035s] Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/CTestConfiguration.ini
+[0.035s]    Site: earl-VMware-Virtual-Platform
+[0.035s]    Build name: (empty)
+[0.036s]  Add coverage exclude regular expressions.
+[0.036s] Create new tag: 20261224-0711 - Experimental
+[0.036s] UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/CTestConfiguration.ini
+[0.036s] Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/CTestConfiguration.ini
+[0.036s] Test project /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[0.036s] Constructing a list of tests
+[0.037s] Done constructing a list of tests
+[0.037s] Updating test list for fixtures
+[0.037s] Added 0 tests to meet fixture requirements
+[0.037s] Checking test dependency graph...
+[0.037s] Checking test dependency graph end
+[0.038s] test 1
+[0.038s]     Start 1: test_action_gateway_core
+[0.038s] 
+[0.038s] 1: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_action_gateway_core.xunit.xml" "--package-name" "navigation_standalone_safety_core" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_action_gateway_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_action_gateway_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_action_gateway_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_action_gateway_core.xunit.xml" "--junit-prefix=navigation_standalone_safety_core"
+[0.039s] 1: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[0.039s] 1: Test timeout computed to be: 60
+[0.105s] 1: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core':
+[0.105s] 1:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_action_gateway_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_action_gateway_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_action_gateway_core.xunit.xml --junit-prefix=navigation_standalone_safety_core
+[0.450s] 1: ============================= test session starts ==============================
+[0.451s] 1: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[0.460s] 1: cachedir: build/navigation_standalone_safety_core/ament_cmake_pytest/test_action_gateway_core/.cache
+[0.460s] 1: rootdir: /home/earl/workspace/navigation_standalone
+[0.460s] 1: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[0.501s] 1: collected 31 items
+[0.502s] 1: 
+[0.506s] 1: ../../src/navigation_standalone_safety_core/test/test_action_gateway_core.py . [  3%]
+[0.530s] 1: ..............................                                           [100%]
+[0.531s] 1: 
+[0.531s] 1: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_action_gateway_core.xunit.xml -
+[0.531s] 1: ============================== 31 passed in 0.08s ==============================
+[0.569s] 1: -- run_test.py: return code 0
+[0.569s] 1: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_action_gateway_core.xunit.xml'
+[0.578s] 1/7 Test #1: test_action_gateway_core ...............   Passed    0.54 sec
+[0.578s] test 2
+[0.578s]     Start 2: test_command_coordinator_core
+[0.578s] 
+[0.578s] 2: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_command_coordinator_core.xunit.xml" "--package-name" "navigation_standalone_safety_core" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_command_coordinator_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_command_coordinator_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_command_coordinator_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_command_coordinator_core.xunit.xml" "--junit-prefix=navigation_standalone_safety_core"
+[0.578s] 2: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[0.578s] 2: Test timeout computed to be: 60
+[0.641s] 2: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core':
+[0.641s] 2:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_command_coordinator_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_command_coordinator_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_command_coordinator_core.xunit.xml --junit-prefix=navigation_standalone_safety_core
+[0.989s] 2: ============================= test session starts ==============================
+[0.989s] 2: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[0.992s] 2: cachedir: build/navigation_standalone_safety_core/ament_cmake_pytest/test_command_coordinator_core/.cache
+[0.993s] 2: rootdir: /home/earl/workspace/navigation_standalone
+[0.993s] 2: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[1.041s] 2: collected 46 items
+[1.041s] 2: 
+[1.046s] 2: ../../src/navigation_standalone_safety_core/test/test_command_coordinator_core.py . [  2%]
+[1.081s] 2: .............................................                            [100%]
+[1.082s] 2: 
+[1.082s] 2: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_command_coordinator_core.xunit.xml -
+[1.082s] 2: ============================== 46 passed in 0.09s ==============================
+[1.123s] 2: -- run_test.py: return code 0
+[1.123s] 2: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_command_coordinator_core.xunit.xml'
+[1.132s] 2/7 Test #2: test_command_coordinator_core ..........   Passed    0.55 sec
+[1.132s] test 3
+[1.132s]     Start 3: test_cmd_vel_arbiter_core
+[1.132s] 
+[1.132s] 3: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_arbiter_core.xunit.xml" "--package-name" "navigation_standalone_safety_core" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_arbiter_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_arbiter_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_arbiter_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_arbiter_core.xunit.xml" "--junit-prefix=navigation_standalone_safety_core"
+[1.132s] 3: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[1.132s] 3: Test timeout computed to be: 60
+[1.196s] 3: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core':
+[1.196s] 3:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_arbiter_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_arbiter_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_arbiter_core.xunit.xml --junit-prefix=navigation_standalone_safety_core
+[1.542s] 3: ============================= test session starts ==============================
+[1.542s] 3: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[1.545s] 3: cachedir: build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_arbiter_core/.cache
+[1.545s] 3: rootdir: /home/earl/workspace/navigation_standalone
+[1.545s] 3: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[1.560s] 3: collected 14 items
+[1.560s] 3: 
+[1.565s] 3: ../../src/navigation_standalone_safety_core/test/test_cmd_vel_arbiter_core.py . [  7%]
+[1.576s] 3: .............                                                            [100%]
+[1.576s] 3: 
+[1.576s] 3: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_arbiter_core.xunit.xml -
+[1.576s] 3: ============================== 14 passed in 0.03s ==============================
+[1.614s] 3: -- run_test.py: return code 0
+[1.614s] 3: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_arbiter_core.xunit.xml'
+[1.623s] 3/7 Test #3: test_cmd_vel_arbiter_core ..............   Passed    0.49 sec
+[1.623s] test 4
+[1.623s]     Start 4: test_cmd_vel_authority_core
+[1.623s] 
+[1.623s] 4: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_authority_core.xunit.xml" "--package-name" "navigation_standalone_safety_core" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_authority_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_authority_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_authority_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_authority_core.xunit.xml" "--junit-prefix=navigation_standalone_safety_core"
+[1.623s] 4: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[1.623s] 4: Test timeout computed to be: 60
+[1.687s] 4: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core':
+[1.687s] 4:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_authority_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_authority_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_authority_core.xunit.xml --junit-prefix=navigation_standalone_safety_core
+[2.034s] 4: ============================= test session starts ==============================
+[2.034s] 4: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[2.037s] 4: cachedir: build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_authority_core/.cache
+[2.037s] 4: rootdir: /home/earl/workspace/navigation_standalone
+[2.037s] 4: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[2.060s] 4: collected 20 items
+[2.060s] 4: 
+[2.065s] 4: ../../src/navigation_standalone_safety_core/test/test_cmd_vel_authority_core.py . [  5%]
+[2.080s] 4: ...................                                                      [100%]
+[2.081s] 4: 
+[2.081s] 4: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_authority_core.xunit.xml -
+[2.081s] 4: ============================== 20 passed in 0.05s ==============================
+[2.121s] 4: -- run_test.py: return code 0
+[2.121s] 4: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_authority_core.xunit.xml'
+[2.130s] 4/7 Test #4: test_cmd_vel_authority_core ............   Passed    0.51 sec
+[2.130s] test 5
+[2.131s]     Start 5: test_cmd_vel_lease_core
+[2.131s] 
+[2.131s] 5: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_lease_core.xunit.xml" "--package-name" "navigation_standalone_safety_core" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_lease_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_lease_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_lease_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_lease_core.xunit.xml" "--junit-prefix=navigation_standalone_safety_core"
+[2.131s] 5: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[2.131s] 5: Test timeout computed to be: 60
+[2.194s] 5: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core':
+[2.194s] 5:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_lease_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_lease_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_lease_core.xunit.xml --junit-prefix=navigation_standalone_safety_core
+[2.538s] 5: ============================= test session starts ==============================
+[2.538s] 5: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[2.541s] 5: cachedir: build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_lease_core/.cache
+[2.541s] 5: rootdir: /home/earl/workspace/navigation_standalone
+[2.541s] 5: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[2.553s] 5: collected 22 items
+[2.554s] 5: 
+[2.559s] 5: ../../src/navigation_standalone_safety_core/test/test_cmd_vel_lease_core.py . [  4%]
+[2.575s] 5: .....................                                                    [100%]
+[2.575s] 5: 
+[2.576s] 5: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_lease_core.xunit.xml -
+[2.576s] 5: ============================== 22 passed in 0.04s ==============================
+[2.617s] 5: -- run_test.py: return code 0
+[2.617s] 5: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_lease_core.xunit.xml'
+[2.625s] 5/7 Test #5: test_cmd_vel_lease_core ................   Passed    0.49 sec
+[2.626s] test 6
+[2.626s]     Start 6: test_cmd_vel_protocol_authority_core
+[2.626s] 
+[2.626s] 6: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_protocol_authority_core.xunit.xml" "--package-name" "navigation_standalone_safety_core" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_protocol_authority_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_protocol_authority_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_protocol_authority_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_protocol_authority_core.xunit.xml" "--junit-prefix=navigation_standalone_safety_core"
+[2.626s] 6: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[2.626s] 6: Test timeout computed to be: 60
+[2.688s] 6: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core':
+[2.689s] 6:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_cmd_vel_protocol_authority_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_protocol_authority_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_protocol_authority_core.xunit.xml --junit-prefix=navigation_standalone_safety_core
+[3.031s] 6: ============================= test session starts ==============================
+[3.031s] 6: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[3.034s] 6: cachedir: build/navigation_standalone_safety_core/ament_cmake_pytest/test_cmd_vel_protocol_authority_core/.cache
+[3.035s] 6: rootdir: /home/earl/workspace/navigation_standalone
+[3.035s] 6: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[3.086s] 6: collected 19 items
+[3.087s] 6: 
+[3.091s] 6: ../../src/navigation_standalone_safety_core/test/test_cmd_vel_protocol_authority_core.py . [  5%]
+[3.107s] 6: ..................                                                       [100%]
+[3.107s] 6: 
+[3.107s] 6: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_protocol_authority_core.xunit.xml -
+[3.107s] 6: ============================== 19 passed in 0.08s ==============================
+[3.149s] 6: -- run_test.py: return code 0
+[3.149s] 6: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_cmd_vel_protocol_authority_core.xunit.xml'
+[3.157s] 6/7 Test #6: test_cmd_vel_protocol_authority_core ...   Passed    0.53 sec
+[3.158s] test 7
+[3.158s]     Start 7: test_mock_motion_safety_gate_core
+[3.158s] 
+[3.158s] 7: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_mock_motion_safety_gate_core.xunit.xml" "--package-name" "navigation_standalone_safety_core" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_mock_motion_safety_gate_core.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_mock_motion_safety_gate_core.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_mock_motion_safety_gate_core/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_mock_motion_safety_gate_core.xunit.xml" "--junit-prefix=navigation_standalone_safety_core"
+[3.158s] 7: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[3.158s] 7: Test timeout computed to be: 60
+[3.221s] 7: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core':
+[3.221s] 7:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core/test/test_mock_motion_safety_gate_core.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/ament_cmake_pytest/test_mock_motion_safety_gate_core/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_mock_motion_safety_gate_core.xunit.xml --junit-prefix=navigation_standalone_safety_core
+[3.561s] 7: ============================= test session starts ==============================
+[3.561s] 7: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[3.564s] 7: cachedir: build/navigation_standalone_safety_core/ament_cmake_pytest/test_mock_motion_safety_gate_core/.cache
+[3.565s] 7: rootdir: /home/earl/workspace/navigation_standalone
+[3.565s] 7: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[3.602s] 7: collected 29 items
+[3.602s] 7: 
+[3.607s] 7: ../../src/navigation_standalone_safety_core/test/test_mock_motion_safety_gate_core.py . [  3%]
+[3.629s] 7: ............................                                             [100%]
+[3.629s] 7: 
+[3.629s] 7: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_mock_motion_safety_gate_core.xunit.xml -
+[3.629s] 7: ============================== 29 passed in 0.07s ==============================
+[3.669s] 7: -- run_test.py: return code 0
+[3.669s] 7: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core/test_results/navigation_standalone_safety_core/test_mock_motion_safety_gate_core.xunit.xml'
+[3.677s] 7/7 Test #7: test_mock_motion_safety_gate_core ......   Passed    0.52 sec
+[3.679s] 
+[3.679s] 100% tests passed, 0 tests failed out of 7
+[3.679s] 
+[3.680s] Label Time Summary:
+[3.680s] pytest    =   3.64 sec*proc (7 tests)
+[3.680s] 
+[3.680s] Total Test time (real) =   3.64 sec
+[3.681s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core' returned '0': CMAKE_PREFIX_PATH=/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core:/home/earl/workspace/navigation_standalone/install/navigation_standalone_bringup:/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics:/home/earl/workspace/navigation_standalone/install/navigation_standalone_description:/opt/ros/jazzy/opt/gz_sim_vendor:/opt/ros/jazzy/opt/gz_sensors_vendor:/opt/ros/jazzy/opt/gz_physics_vendor:/opt/ros/jazzy/opt/sdformat_vendor:/opt/ros/jazzy/opt/gz_gui_vendor:/opt/ros/jazzy/opt/gz_transport_vendor:/opt/ros/jazzy/opt/gz_rendering_vendor:/opt/ros/jazzy/opt/gz_plugin_vendor:/opt/ros/jazzy/opt/gz_fuel_tools_vendor:/opt/ros/jazzy/opt/gz_msgs_vendor:/opt/ros/jazzy/opt/gz_common_vendor:/opt/ros/jazzy/opt/gz_math_vendor:/opt/ros/jazzy/opt/gz_utils_vendor:/opt/ros/jazzy/opt/gz_tools_vendor:/opt/ros/jazzy/opt/gz_ogre_next_vendor:/opt/ros/jazzy/opt/gz_dartsim_vendor:/opt/ros/jazzy/opt/gz_cmake_vendor DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process

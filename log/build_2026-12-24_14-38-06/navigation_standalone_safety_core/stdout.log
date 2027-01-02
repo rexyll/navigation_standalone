@@ -1,0 +1,73 @@
+-- The C compiler identification is GNU 14.2.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found ament_cmake: 2.5.7 (/opt/ros/jazzy/share/ament_cmake/cmake)
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+-- Override CMake install command with custom implementation using symlinks instead of copying resources
+-- Found ament_cmake_pytest: 2.5.7 (/opt/ros/jazzy/share/ament_cmake_pytest/cmake)
+-- Configuring done (3.7s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+Built target ament_cmake_python_symlink_navigation_standalone_safety_core
+running egg_info
+creating navigation_standalone_safety_core.egg-info
+writing navigation_standalone_safety_core.egg-info/PKG-INFO
+writing dependency_links to navigation_standalone_safety_core.egg-info/dependency_links.txt
+writing top-level names to navigation_standalone_safety_core.egg-info/top_level.txt
+writing manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+reading manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+writing manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+Built target ament_cmake_python_build_navigation_standalone_safety_core_egg
+-- Install configuration: ""
+-- Execute custom install script
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/pythonpath.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/pythonpath.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/PKG-INFO
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/SOURCES.txt
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/dependency_links.txt
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/top_level.txt
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/__init__.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/action_gateway_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_arbiter_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_authority_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_lease_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_protocol_authority_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/command_coordinator_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/coordinator_protocol_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/docking_coordinator_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/mock_motion_safety_gate_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_safety_core
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_safety_core
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/ament_prefix_path.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/ament_prefix_path.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/path.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/path.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.bash
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.zsh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/package.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/packages/navigation_standalone_safety_core
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/cmake/navigation_standalone_safety_coreConfig.cmake
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/cmake/navigation_standalone_safety_coreConfig-version.cmake
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/package.xml
+Listing '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/__init__.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/action_gateway_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_arbiter_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_authority_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_lease_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_protocol_authority_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/command_coordinator_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/coordinator_protocol_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/docking_coordinator_core.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/mock_motion_safety_gate_core.py'...

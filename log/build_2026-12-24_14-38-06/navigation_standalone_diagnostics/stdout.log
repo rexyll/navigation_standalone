@@ -1,0 +1,58 @@
+-- The C compiler identification is GNU 14.2.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found ament_cmake: 2.5.7 (/opt/ros/jazzy/share/ament_cmake/cmake)
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+-- Override CMake install command with custom implementation using symlinks instead of copying resources
+-- Found ament_cmake_pytest: 2.5.7 (/opt/ros/jazzy/share/ament_cmake_pytest/cmake)
+-- Configuring done (2.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics
+Built target ament_cmake_python_symlink_navigation_standalone_diagnostics
+running egg_info
+creating navigation_standalone_diagnostics.egg-info
+writing navigation_standalone_diagnostics.egg-info/PKG-INFO
+writing dependency_links to navigation_standalone_diagnostics.egg-info/dependency_links.txt
+writing top-level names to navigation_standalone_diagnostics.egg-info/top_level.txt
+writing manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+reading manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+writing manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+Built target ament_cmake_python_build_navigation_standalone_diagnostics_egg
+-- Install configuration: ""
+-- Execute custom install script
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/pythonpath.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/pythonpath.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/PKG-INFO
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/SOURCES.txt
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/dependency_links.txt
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/top_level.txt
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/__init__.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/navigation_input_contract_core.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/navigation_standalone_diagnostics/navigation_input_monitor.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_diagnostics
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_diagnostics
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/ament_prefix_path.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/ament_prefix_path.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/path.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/path.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.bash
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.zsh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/package.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/packages/navigation_standalone_diagnostics
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/cmake/navigation_standalone_diagnosticsConfig.cmake
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/cmake/navigation_standalone_diagnosticsConfig-version.cmake
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/package.xml
+Listing '/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/__init__.py'...
+Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/navigation_input_contract_core.py'...

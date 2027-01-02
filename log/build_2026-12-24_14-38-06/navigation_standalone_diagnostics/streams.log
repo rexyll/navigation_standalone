@@ -1,0 +1,64 @@
+[0.013s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics
+[0.099s] -- The C compiler identification is GNU 14.2.0
+[0.167s] -- The CXX compiler identification is GNU 13.3.0
+[0.191s] -- Detecting C compiler ABI info
+[0.299s] -- Detecting C compiler ABI info - done
+[0.308s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.309s] -- Detecting C compile features
+[0.310s] -- Detecting C compile features - done
+[0.322s] -- Detecting CXX compiler ABI info
+[0.440s] -- Detecting CXX compiler ABI info - done
+[0.449s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.449s] -- Detecting CXX compile features
+[0.450s] -- Detecting CXX compile features - done
+[0.456s] -- Found ament_cmake: 2.5.7 (/opt/ros/jazzy/share/ament_cmake/cmake)
+[0.628s] -- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+[0.704s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[0.882s] -- Found ament_cmake_pytest: 2.5.7 (/opt/ros/jazzy/share/ament_cmake_pytest/cmake)
+[2.285s] -- Configuring done (2.3s)
+[2.288s] -- Generating done (0.0s)
+[2.290s] -- Build files have been written to: /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics
+[2.296s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/earl/workspace/navigation_standalone/src/navigation_standalone_diagnostics -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics
+[2.297s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --build /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics -- -j8 -l8
+[2.371s] Built target ament_cmake_python_symlink_navigation_standalone_diagnostics
+[2.621s] running egg_info
+[2.642s] creating navigation_standalone_diagnostics.egg-info
+[2.643s] writing navigation_standalone_diagnostics.egg-info/PKG-INFO
+[2.644s] writing dependency_links to navigation_standalone_diagnostics.egg-info/dependency_links.txt
+[2.645s] writing top-level names to navigation_standalone_diagnostics.egg-info/top_level.txt
+[2.645s] writing manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+[2.706s] reading manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+[2.707s] writing manifest file 'navigation_standalone_diagnostics.egg-info/SOURCES.txt'
+[2.737s] Built target ament_cmake_python_build_navigation_standalone_diagnostics_egg
+[2.751s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --build /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics -- -j8 -l8
+[2.752s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --install /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics
+[2.762s] -- Install configuration: ""
+[2.763s] -- Execute custom install script
+[2.763s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/pythonpath.sh
+[2.775s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/pythonpath.dsv
+[2.785s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/PKG-INFO
+[2.796s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/SOURCES.txt
+[2.807s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/dependency_links.txt
+[2.818s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics-0.1.0-py3.12.egg-info/top_level.txt
+[2.830s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/__init__.py
+[2.841s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/navigation_input_contract_core.py
+[2.853s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/navigation_standalone_diagnostics/navigation_input_monitor.py
+[2.864s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_diagnostics
+[2.875s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_diagnostics
+[2.886s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/ament_prefix_path.sh
+[2.897s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/ament_prefix_path.dsv
+[2.909s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/path.sh
+[2.920s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/environment/path.dsv
+[2.932s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.bash
+[2.944s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.sh
+[2.955s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.zsh
+[2.966s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/local_setup.dsv
+[2.977s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/package.dsv
+[2.988s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/ament_index/resource_index/packages/navigation_standalone_diagnostics
+[3.000s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/cmake/navigation_standalone_diagnosticsConfig.cmake
+[3.011s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/cmake/navigation_standalone_diagnosticsConfig-version.cmake
+[3.021s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/share/navigation_standalone_diagnostics/package.xml
+[3.079s] Listing '/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics'...
+[3.079s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/__init__.py'...
+[3.079s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_diagnostics/lib/python3.12/site-packages/navigation_standalone_diagnostics/navigation_input_contract_core.py'...
+[3.087s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --install /home/earl/workspace/navigation_standalone/build/navigation_standalone_diagnostics

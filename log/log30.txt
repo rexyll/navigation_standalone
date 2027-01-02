@@ -1,0 +1,426 @@
+===== 1. IOLoop header exact content =====
+    20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    22	// SOFTWARE.
+    23	//
+    24	
+    25	#ifndef LIVOX_IO_LOOP_H_
+    26	#define LIVOX_IO_LOOP_H_
+    27	
+    28	#include <functional>
+    29	#include <mutex>
+    30	#include <unordered_map>
+    31	#include <utility>
+    32	#include <vector>
+    33	#include <algorithm>
+    34	#include "command_callback.h"
+    35	#include "noncopyable.h"
+    36	#include "thread_base.h"
+    37	#include "multiple_io/multiple_io_base.h"
+    38	#include "multiple_io/multiple_io_factory.h"
+    39	#include "base/socket_handle.h"
+    40	
+    41	namespace livox {
+    42	namespace lidar {
+    43	
+    44	#define OPEN_MAX_POLL 48
+    45	#define POLL_TIMEOUT 50 //ms
+    46	typedef socket_handle_t socket_t;
+    47	
+    48	class IOLoop : public noncopyable {
+    49	 public:
+    50	 typedef std::function<void(void)> IOLoopTask;
+    51	
+    52	  class IOLoopDelegate {
+    53	   public:
+    54	    virtual void OnData(socket_t, void *) {}
+    55	    virtual void OnTimer(std::chrono::steady_clock::time_point) {}
+    56	    virtual void OnWake() {}
+    57	  };
+    58	
+    59	  public:
+    60	  explicit IOLoop(bool enable_timer = true, bool enable_wake = true)
+    61	      : enable_timer_(enable_timer),
+    62	        enable_wake_(enable_wake) {}
+    63	
+    64	  bool Init();
+    65	
+    66	  // Stop accepting new tasks and wake the IO thread.
+    67	  void BeginShutdown();
+    68	
+    69	  // True when shutdown was requested and the task queue is empty.
+    70	  // Loop() executes its local task batch before returning.
+    71	  bool IsShutdownAndDrained() const;
+    72	
+    73	  // Must only be called after the IO thread has exited.
+    74	  bool Uninit();
+    75	
+    76	  bool AddDelegate(socket_t sock,
+    77	                   IOLoopDelegate *delegate,
+    78	                   void *data = NULL);
+    79	
+    80	  bool RemoveDelegate(socket_t sock, IOLoopDelegate *delegate);
+    81	
+    82	  void Loop();
+    83	  bool Wakeup();
+    84	  bool PostTask(const IOLoopTask &task);
+    85	  bool StartAcceptingTasks();
+    86	
+    87	  private:
+    88	  void AddDelegateAsync(socket_t sock,
+    89	                        IOLoopDelegate *delegate,
+    90	                        void *data);
+    91	
+    92	  void RemoveDelegateAsync(socket_t sock);
+    93	
+    94	 private:
+    95	  mutable std::mutex mutex_;
+    96	
+    97	  bool enable_timer_;
+    98	  bool enable_wake_;
+    99	
+   100	  bool initialized_ = false;
+   101	  bool accepting_tasks_ = false;
+   102	  bool shutdown_requested_ = false;
+   103	
+   104	  std::vector<IOLoopTask> pending_tasks_;
+   105	  std::unique_ptr<MultipleIOBase> multiple_io_base_;
+   106	};
+   107	
+   108	} // namespace lidar
+   109	}  // namespace livox
+   110	
+   111	#endif  // LIVOX_IO_LOOP_H_
+   112	
+   113	
+   114	
+   115	
+
+===== 2. IOLoop implementation exact content =====
+   105	    multiple_io = std::move(multiple_io_base_);
+   106	  }
+   107	
+   108	  // 调用方必须保证 IOThread 已经退出。
+   109	  if (multiple_io) {
+   110	    multiple_io->PollDestroy();
+   111	  }
+   112	
+   113	  return true;
+   114	}
+   115	
+   116	bool IOLoop::AddDelegate(
+   117	    socket_t sock,
+   118	    IOLoop::IOLoopDelegate *delegate,
+   119	    void *data) {
+   120	  return PostTask(
+   121	      std::bind(&IOLoop::AddDelegateAsync, this, sock, delegate, data));
+   122	}
+   123	
+   124	bool IOLoop::RemoveDelegate(socket_t sock, IOLoopDelegate *) {
+   125	  return PostTask(
+   126	      std::bind(&IOLoop::RemoveDelegateAsync, this, sock));
+   127	}
+   128	
+   129	void IOLoop::Loop() {
+   130	  MultipleIOBase *multiple_io = nullptr;
+   131	
+   132	  {
+   133	    std::lock_guard<std::mutex> lock(mutex_);
+   134	
+   135	    if (!initialized_ || !multiple_io_base_) {
+   136	      return;
+   137	    }
+   138	
+   139	    multiple_io = multiple_io_base_.get();
+   140	  }
+   141	
+   142	  // Do not hold mutex_ during Poll(): callbacks may submit tasks.
+   143	  // Uninit() must not run concurrently with this function.
+   144	  multiple_io->Poll(POLL_TIMEOUT);
+   145	
+   146	  std::vector<IOLoopTask> tasks;
+   147	
+   148	  {
+   149	    std::lock_guard<std::mutex> lock(mutex_);
+   150	    tasks.swap(pending_tasks_);
+   151	  }
+   152	
+   153	  // Execute accepted tasks outside mutex_.
+   154	  for (auto &task : tasks) {
+   155	    task();
+   156	  }
+   157	}
+   158	
+   159	bool IOLoop::Wakeup() {
+   160	  std::lock_guard<std::mutex> lock(mutex_);
+   161	
+   162	  if (!initialized_ ||
+   163	    shutdown_requested_ ||
+   164	    !multiple_io_base_) {
+   165	  return false;
+   166	}
+   167	
+   168	  multiple_io_base_->PollWakeUp();
+   169	  return true;
+   170	}
+   171	
+   172	bool IOLoop::PostTask(const IOLoopTask &task) {
+   173	  if (!task) {
+   174	    return false;
+   175	  }
+   176	
+   177	  std::lock_guard<std::mutex> lock(mutex_);
+   178	
+   179	  if (!initialized_ ||
+   180	      !accepting_tasks_ ||
+   181	      !multiple_io_base_) {
+   182	    return false;
+   183	  }
+   184	
+   185	  // Enqueue and wake up under the same lock.
+   186	  // BeginShutdown() cannot close the backend between these operations.
+   187	  pending_tasks_.push_back(task);
+   188	  multiple_io_base_->PollWakeUp();
+   189	
+   190	  return true;
+   191	}
+   192	
+   193	bool IOLoop::StartAcceptingTasks() {
+   194	  std::lock_guard<std::mutex> lock(mutex_);
+   195	
+   196	  if (!initialized_ || shutdown_requested_ || !multiple_io_base_) {
+   197	    return false;
+   198	  }
+   199	
+   200	  accepting_tasks_ = true;
+   201	  return true;
+   202	}
+   203	
+   204	void IOLoop::AddDelegateAsync(socket_t sock, IOLoop::IOLoopDelegate *delegate, void *data) {
+   205	  PollFd pollfd = {};
+   206	  pollfd.fd = sock;
+   207	  pollfd.event = READBLE_EVENT;
+   208	  pollfd.event_callback = [=](FdEvent event) {
+   209	    if (event & READBLE_EVENT) {
+   210	      if (delegate) {
+   211	        delegate->OnData(sock, data);
+   212	      }
+   213	    }
+   214	  };
+   215	  if (enable_timer_) {
+   216	    pollfd.timer_callback = [=](TimePoint t) {
+   217	      if (delegate) {
+   218	        delegate->OnTimer(t);
+   219	      }
+   220	    };
+   221	  }
+   222	  if (enable_wake_) {
+   223	    pollfd.wake_callback = [=]() {
+   224	      if (delegate) {
+   225	        delegate->OnWake();
+   226	      }
+   227	    };
+   228	  }
+   229	  multiple_io_base_->PollSetAdd(pollfd);
+   230	}
+   231	
+   232	void IOLoop::RemoveDelegateAsync(socket_t sock) {
+   233	  PollFd pollfd = {};
+   234	  pollfd.fd = sock;
+   235	  pollfd.event = READBLE_EVENT;
+   236	  multiple_io_base_->PollSetRemove(pollfd);
+   237	}
+   238	
+   239	} // namespace lidar
+   240	}  // namespace livox
+
+===== 3. LoggerManager declaration =====
+    65	#pragma pack()
+    66	
+    67	class LoggerManager {
+    68	 private:
+    69	  LoggerManager();
+    70	  LoggerManager(const LoggerManager& other) = delete;
+    71	  LoggerManager& operator=(const LoggerManager& other) = delete;
+    72	 public:
+    73	  typedef std::chrono::steady_clock::time_point TimePoint;
+    74	  ~LoggerManager();
+    75	  static LoggerManager& GetInstance();
+    76	
+    77	  bool Init(std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr);
+    78	  bool GetLogEnable();
+    79	  void AddDevice(const uint32_t handle, const DetectionData* detection_data);
+    80	  void RemoveDevice(const uint32_t handle);
+    81	  void Destory();
+    82	
+    83	  livox_status StartLogger(const uint32_t handle, const LivoxLidarLogType log_type, LivoxLidarLoggerCallback cb, void* client_data);
+    84	  livox_status StopLogger(const uint32_t handle, const LivoxLidarLogType log_type, LivoxLidarLoggerCallback cb, void* client_data);
+    85	
+    86	  void Handler(uint32_t handle, uint16_t lidar_port, uint8_t *buf, uint32_t buf_size);
+    87	  static void LoggerStopCallback(livox_status status, uint32_t handle, LivoxLidarLoggerResponse* response, void* client_data);
+    88	
+    89	private:
+    90	  bool InitLoggerSavePath(std::string log_root_path);
+
+===== 4. LoggerManager implementation =====
+   605	  manager->RemoveDevice(handle);
+   606	}
+   607	
+   608	void LoggerManager::Destory() {
+   609	  std::lock_guard<std::mutex> lifecycle_lock(
+   610	      lifecycle_mutex_);
+   611	
+   612	  // Check self-join before changing the manager state.
+   613	  if (cycle_delete_thread_ &&
+   614	      cycle_delete_thread_->joinable() &&
+   615	      cycle_delete_thread_->get_id() ==
+   616	          std::this_thread::get_id()) {
+   617	    LOG_ERROR(
+   618	        "LoggerManager::Destory cannot join its own cycle thread.");
+   619	    return;
+   620	  }
+   621	
+   622	  {
+   623	    std::lock_guard<std::mutex> state_lock(state_mutex_);
+   624	
+   625	    if (is_destroy_.load()) {
+   626	      accepting_callbacks_ = false;
+   627	      initialized_ = false;
+   628	      return;
+   629	    }
+   630	
+   631	    // Close callback entry and wait for active Handler() to finish.
+   632	    is_destroy_.store(true);
+   633	    accepting_callbacks_ = false;
+   634	  }
+   635	
+   636	  log_cycle_delete_enable_.store(false);
+   637	
+   638	  {
+   639	    std::lock_guard<std::mutex> lock(mutex_);
+   640	    cond_ = true;
+   641	    cv_.notify_one();
+   642	  }
+   643	
+   644	  if (cycle_delete_thread_) {
+   645	    if (cycle_delete_thread_->joinable()) {
+   646	      cycle_delete_thread_->join();
+   647	    }
+   648	
+   649	    cycle_delete_thread_.reset();
+   650	  }
+   651	
+   652	  // Keep device information until stop commands are submitted.
+   653	  StopAllLogger();
+   654	
+   655	  std::map<uint32_t, std::shared_ptr<LoggerHandler>>
+   656	      old_handlers;
+   657	
+   658	  {
+   659	    std::lock_guard<std::mutex> state_lock(state_mutex_);
+   660	
+   661	    old_handlers.swap(handlers_);
+   662	    devices_info_.clear();
+   663	    comm_port_.reset();
+   664	  }
+   665	
+   666	  // Destroy file handlers outside the state lock.
+   667	  for (auto& item : old_handlers) {
+   668	    if (item.second) {
+   669	      item.second->Destory();
+   670	    }
+   671	  }
+   672	
+   673	  realtime_files_.clear();
+   674	  exception_files_.clear();
+   675	
+   676	  if (log_enable_.load()) {
+   677	    ChangeHiddenFiles(log_root_path_);
+   678	  }
+   679	
+   680	  log_enable_.store(false);
+   681	  initialized_ = false;
+   682	}
+   683	
+   684	LoggerManager::~LoggerManager() {
+   685	  Destory();
+   686	}
+   687	
+   688	
+   689	} // namespace lidar
+   690	}  // namespace livox
+
+===== 5. SDK Uninit =====
+   105	  return true;
+   106	}
+   107	
+   108	void LivoxLidarSdkUninit() {
+   109	  if (!is_initialized) {
+   110	    return;
+   111	  }
+   112	
+   113	  LoggerManager::GetInstance().Destory();
+   114	
+   115	  // Do not tear down dependent managers or Winsock if an IO worker
+   116	  // could not be joined. The caller may retry Uninit from another thread.
+   117	  if (!DeviceManager::GetInstance().Destory()) {
+   118	    return;
+   119	  }
+   120	
+   121	  DataHandler::GetInstance().Destory();
+   122	  GeneralCommandHandler::GetInstance().Destory();
+   123	
+   124	#ifdef WIN32
+   125	  // All SDK socket owners have now completed teardown.
+   126	  WSACleanup();
+   127	#endif // WIN32
+   128	
+   129	  UninitLogger();
+   130	  is_initialized = false;
+   131	}
+   132	
+   133	bool LivoxLidarSdkStart() {
+   134	  return true;
+   135	}
+
+===== 6. Source status =====
+ M sdk_core/CMakeLists.txt
+ M sdk_core/base/io_loop.cpp
+ M sdk_core/base/io_loop.h
+ M sdk_core/base/io_thread.cpp
+ M sdk_core/base/io_thread.h
+ M sdk_core/base/multiple_io/multiple_io_base.cpp
+ M sdk_core/base/multiple_io/multiple_io_base.h
+ M sdk_core/base/multiple_io/multiple_io_epoll.cpp
+ M sdk_core/base/multiple_io/multiple_io_poll.cpp
+ M sdk_core/base/multiple_io/multiple_io_select.cpp
+ M sdk_core/base/network/network_util.h
+ M sdk_core/base/network/unix/network_util.cpp
+ M sdk_core/base/network/win/network_util.cpp
+ M sdk_core/base/thread_base.cpp
+ M sdk_core/base/thread_base.h
+ M sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+ M sdk_core/base/wake_up/wake_up_pipe.h
+ M sdk_core/device_manager.cpp
+ M sdk_core/device_manager.h
+ M sdk_core/livox_lidar_sdk.cpp
+ M sdk_core/logger_handler/logger_handler.cpp
+ M sdk_core/logger_handler/logger_handler.h
+ M sdk_core/logger_handler/logger_manager.cpp
+ M sdk_core/logger_handler/logger_manager.h
+ M sdk_core/upgrade/firmware.cpp
+ M tests/CMakeLists.txt
+ M tests/sdk_firmware_file_test.cpp
+?? TaskPlan.md
+?? sdk_core/base/socket_handle.h
+?? sdk_core/upgrade/md5.cpp
+?? sdk_core/upgrade/md5.h
+?? tests/sdk_epoll_test.cpp
+?? tests/sdk_io_thread_lifecycle_test.cpp
+?? tests/sdk_logger_handler_test.cpp
+?? tests/sdk_md5_test.cpp
+?? tests/sdk_socket_handle_test.cpp
+?? tests/sdk_thread_lifecycle_test.cpp
+?? tests/sdk_wakeup_pipe_test.cpp
+
+===== 7. Existing diff check =====

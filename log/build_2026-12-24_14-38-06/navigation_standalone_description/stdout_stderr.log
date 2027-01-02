@@ -1,0 +1,37 @@
+-- The C compiler identification is GNU 14.2.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found ament_cmake: 2.5.7 (/opt/ros/jazzy/share/ament_cmake/cmake)
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+-- Override CMake install command with custom implementation using symlinks instead of copying resources
+-- Configuring done (0.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/earl/workspace/navigation_standalone/build/navigation_standalone_description
+-- Install configuration: ""
+-- Execute custom install script
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/launch/description.launch.py
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/urdf/mock_quadruped.urdf.xacro
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_description
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_description
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/ament_prefix_path.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/ament_prefix_path.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/path.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/path.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.bash
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.sh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.zsh
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/package.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/ament_index/resource_index/packages/navigation_standalone_description
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/cmake/navigation_standalone_descriptionConfig.cmake
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/cmake/navigation_standalone_descriptionConfig-version.cmake
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/package.xml

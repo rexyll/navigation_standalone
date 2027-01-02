@@ -1,0 +1,47 @@
+[0.032s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process
+[0.042s] UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+[0.042s] Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+[0.042s]    Site: earl-VMware-Virtual-Platform
+[0.042s]    Build name: (empty)
+[0.042s]  Add coverage exclude regular expressions.
+[0.043s] Create new tag: 20261224-1103 - Experimental
+[0.043s] UpdateCTestConfiguration  from :/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+[0.043s] Parse Config file:/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/CTestConfiguration.ini
+[0.043s] Test project /home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup
+[0.043s] Constructing a list of tests
+[0.043s] Done constructing a list of tests
+[0.043s] Updating test list for fixtures
+[0.043s] Added 0 tests to meet fixture requirements
+[0.043s] Checking test dependency graph...
+[0.044s] Checking test dependency graph end
+[0.044s] test 1
+[0.044s]     Start 1: test_mock_base_simulator
+[0.044s] 
+[0.044s] 1: Test command: /usr/bin/python3 "-u" "/opt/ros/jazzy/share/ament_cmake_test/cmake/run_test.py" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml" "--package-name" "navigation_standalone_bringup" "--output-file" "/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator.txt" "--command" "/usr/bin/python3" "-u" "-m" "pytest" "/home/earl/workspace/navigation_standalone/src/navigation_standalone_bringup/test/test_mock_base_simulator.py" "-o" "cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator/.cache" "--junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml" "--junit-prefix=navigation_standalone_bringup"
+[0.044s] 1: Working Directory: /home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup
+[0.044s] 1: Test timeout computed to be: 60
+[0.109s] 1: -- run_test.py: invoking following command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup':
+[0.110s] 1:  - /usr/bin/python3 -u -m pytest /home/earl/workspace/navigation_standalone/src/navigation_standalone_bringup/test/test_mock_base_simulator.py -o cache_dir=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator/.cache --junit-xml=/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml --junit-prefix=navigation_standalone_bringup
+[0.472s] 1: ============================= test session starts ==============================
+[0.472s] 1: platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0
+[0.475s] 1: cachedir: build/navigation_standalone_bringup/ament_cmake_pytest/test_mock_base_simulator/.cache
+[0.475s] 1: rootdir: /home/earl/workspace/navigation_standalone
+[0.475s] 1: plugins: ament-lint-0.17.5, ament-copyright-0.17.5, ament-pep257-0.17.5, launch-testing-3.4.13, launch-testing-ros-0.26.13, ament-xmllint-0.17.5, ament-flake8-0.17.5, cov-4.1.0, typeguard-4.1.5, colcon-core-0.21.3
+[0.892s] 1: collected 5 items
+[0.892s] 1: 
+[0.897s] 1: ../../src/navigation_standalone_bringup/test/test_mock_base_simulator.py . [ 20%]
+[0.902s] 1: ....                                                                     [100%]
+[0.902s] 1: 
+[0.902s] 1: - generated xml file: /home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml -
+[0.902s] 1: ============================== 5 passed in 0.43s ===============================
+[0.974s] 1: -- run_test.py: return code 0
+[0.974s] 1: -- run_test.py: verify result file '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup/test_results/navigation_standalone_bringup/test_mock_base_simulator.xunit.xml'
+[0.984s] 1/1 Test #1: test_mock_base_simulator .........   Passed    0.94 sec
+[0.985s] 
+[0.985s] 100% tests passed, 0 tests failed out of 1
+[0.985s] 
+[0.985s] Label Time Summary:
+[0.985s] pytest    =   0.94 sec*proc (1 test)
+[0.985s] 
+[0.985s] Total Test time (real) =   0.94 sec
+[0.988s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup' returned '0': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process

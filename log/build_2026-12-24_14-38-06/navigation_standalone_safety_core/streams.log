@@ -1,0 +1,79 @@
+[0.011s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core
+[0.094s] -- The C compiler identification is GNU 14.2.0
+[0.163s] -- The CXX compiler identification is GNU 13.3.0
+[0.186s] -- Detecting C compiler ABI info
+[0.295s] -- Detecting C compiler ABI info - done
+[0.304s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.304s] -- Detecting C compile features
+[0.305s] -- Detecting C compile features - done
+[0.318s] -- Detecting CXX compiler ABI info
+[0.435s] -- Detecting CXX compiler ABI info - done
+[0.444s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.444s] -- Detecting CXX compile features
+[0.445s] -- Detecting CXX compile features - done
+[0.451s] -- Found ament_cmake: 2.5.7 (/opt/ros/jazzy/share/ament_cmake/cmake)
+[0.624s] -- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+[0.700s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[0.877s] -- Found ament_cmake_pytest: 2.5.7 (/opt/ros/jazzy/share/ament_cmake_pytest/cmake)
+[3.761s] -- Configuring done (3.7s)
+[3.765s] -- Generating done (0.0s)
+[3.766s] -- Build files have been written to: /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[3.772s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/earl/workspace/navigation_standalone/src/navigation_standalone_safety_core -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core
+[3.773s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --build /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core -- -j8 -l8
+[3.847s] Built target ament_cmake_python_symlink_navigation_standalone_safety_core
+[4.086s] running egg_info
+[4.107s] creating navigation_standalone_safety_core.egg-info
+[4.107s] writing navigation_standalone_safety_core.egg-info/PKG-INFO
+[4.108s] writing dependency_links to navigation_standalone_safety_core.egg-info/dependency_links.txt
+[4.108s] writing top-level names to navigation_standalone_safety_core.egg-info/top_level.txt
+[4.108s] writing manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+[4.170s] reading manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+[4.171s] writing manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+[4.201s] Built target ament_cmake_python_build_navigation_standalone_safety_core_egg
+[4.214s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --build /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core -- -j8 -l8
+[4.215s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --install /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core
+[4.225s] -- Install configuration: ""
+[4.226s] -- Execute custom install script
+[4.226s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/pythonpath.sh
+[4.237s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/pythonpath.dsv
+[4.248s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/PKG-INFO
+[4.260s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/SOURCES.txt
+[4.271s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/dependency_links.txt
+[4.281s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/top_level.txt
+[4.292s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/__init__.py
+[4.304s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/action_gateway_core.py
+[4.315s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_arbiter_core.py
+[4.326s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_authority_core.py
+[4.337s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_lease_core.py
+[4.347s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_protocol_authority_core.py
+[4.359s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/command_coordinator_core.py
+[4.369s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/coordinator_protocol_core.py
+[4.380s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/docking_coordinator_core.py
+[4.391s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/mock_motion_safety_gate_core.py
+[4.402s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_safety_core
+[4.414s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_safety_core
+[4.425s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/ament_prefix_path.sh
+[4.436s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/ament_prefix_path.dsv
+[4.447s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/path.sh
+[4.458s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/path.dsv
+[4.470s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.bash
+[4.481s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.sh
+[4.493s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.zsh
+[4.504s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.dsv
+[4.516s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/package.dsv
+[4.527s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/packages/navigation_standalone_safety_core
+[4.538s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/cmake/navigation_standalone_safety_coreConfig.cmake
+[4.549s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/cmake/navigation_standalone_safety_coreConfig-version.cmake
+[4.560s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/package.xml
+[4.620s] Listing '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/__init__.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/action_gateway_core.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_arbiter_core.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_authority_core.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_lease_core.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_protocol_authority_core.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/command_coordinator_core.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/coordinator_protocol_core.py'...
+[4.620s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/docking_coordinator_core.py'...
+[4.621s] Compiling '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/mock_motion_safety_gate_core.py'...
+[4.627s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --install /home/earl/workspace/navigation_standalone/build/navigation_standalone_safety_core

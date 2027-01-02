@@ -1,0 +1,434 @@
+===== 1. tests/CMakeLists.txt =====
+     1	add_executable(sdk_protocol_test
+     2	    sdk_protocol_test.cpp
+     3	    ${PROJECT_SOURCE_DIR}/sdk_core/comm/sdk_protocol.cpp
+     4	    ${PROJECT_SOURCE_DIR}/3rdparty/FastCRC/FastCRCsw.cpp
+     5	)
+     6	
+     7	target_include_directories(sdk_protocol_test PRIVATE
+     8	    ${PROJECT_SOURCE_DIR}/sdk_core
+     9	    ${PROJECT_SOURCE_DIR}/3rdparty
+    10	)
+    11	
+    12	add_test(
+    13	    NAME sdk_protocol_test
+    14	    COMMAND sdk_protocol_test
+    15	)
+    16	
+    17	add_executable(sdk_command_callback_test
+    18	    sdk_command_callback_test.cpp
+    19	)
+    20	
+    21	target_include_directories(sdk_command_callback_test PRIVATE
+    22	    ${PROJECT_SOURCE_DIR}/sdk_core
+    23	    ${PROJECT_SOURCE_DIR}/include
+    24	)
+    25	
+    26	add_test(
+    27	    NAME sdk_command_callback_test
+    28	    COMMAND sdk_command_callback_test
+    29	)
+    30	
+    31	add_executable(sdk_lidar_state_info_test
+    32	    sdk_lidar_state_info_test.cpp
+    33	)
+    34	
+    35	target_include_directories(sdk_lidar_state_info_test PRIVATE
+    36	    ${PROJECT_SOURCE_DIR}/sdk_core
+    37	    ${PROJECT_SOURCE_DIR}/include
+    38	    ${PROJECT_SOURCE_DIR}/3rdparty
+    39	)
+    40	
+    41	target_link_libraries(sdk_lidar_state_info_test PRIVATE
+    42	    livox_lidar_sdk_static
+    43	)
+    44	
+    45	add_test(
+    46	    NAME sdk_lidar_state_info_test
+    47	    COMMAND sdk_lidar_state_info_test
+    48	)
+    49	
+    50	add_executable(sdk_firmware_transfer_test
+    51	    sdk_firmware_transfer_test.cpp
+    52	)
+    53	
+    54	target_include_directories(sdk_firmware_transfer_test PRIVATE
+    55	    ${PROJECT_SOURCE_DIR}/sdk_core
+    56	)
+    57	
+    58	add_test(
+    59	    NAME sdk_firmware_transfer_test
+    60	    COMMAND sdk_firmware_transfer_test
+    61	)
+    62	
+    63	add_executable(sdk_firmware_file_test
+    64	    sdk_firmware_file_test.cpp
+    65	)
+    66	
+    67	target_include_directories(sdk_firmware_file_test PRIVATE
+    68	    ${PROJECT_SOURCE_DIR}/sdk_core
+    69	    ${PROJECT_SOURCE_DIR}/3rdparty
+    70	)
+    71	
+    72	target_link_libraries(sdk_firmware_file_test PRIVATE
+    73	    livox_lidar_sdk_static
+    74	)
+    75	
+    76	add_test(
+    77	    NAME sdk_firmware_file_test
+    78	    COMMAND sdk_firmware_file_test
+    79	)
+    80	
+    81	add_executable(sdk_md5_test
+    82	    sdk_md5_test.cpp
+    83	    ${PROJECT_SOURCE_DIR}/sdk_core/upgrade/md5.cpp
+    84	)
+    85	
+    86	target_include_directories(sdk_md5_test PRIVATE
+    87	    ${PROJECT_SOURCE_DIR}/sdk_core
+    88	)
+    89	
+    90	add_test(
+    91	    NAME sdk_md5_test
+    92	    COMMAND sdk_md5_test
+    93	)
+    94	
+    95	
+    96	add_executable(sdk_thread_lifecycle_test
+    97	    sdk_thread_lifecycle_test.cpp
+    98	    ${PROJECT_SOURCE_DIR}/sdk_core/base/thread_base.cpp
+    99	)
+   100	
+   101	target_include_directories(sdk_thread_lifecycle_test PRIVATE
+   102	    ${PROJECT_SOURCE_DIR}/sdk_core
+   103	)
+   104	
+   105	add_test(
+   106	    NAME sdk_thread_lifecycle_test
+   107	    COMMAND sdk_thread_lifecycle_test
+   108	)
+   109	
+   110	
+   111	if(UNIX)
+   112	    add_executable(sdk_wakeup_pipe_test
+   113	        sdk_wakeup_pipe_test.cpp
+   114	        ${PROJECT_SOURCE_DIR}/sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+   115	    )
+   116	
+   117	    target_include_directories(sdk_wakeup_pipe_test PRIVATE
+   118	        ${PROJECT_SOURCE_DIR}/sdk_core
+   119	    )
+   120	
+   121	    add_test(
+   122	        NAME sdk_wakeup_pipe_test
+   123	        COMMAND sdk_wakeup_pipe_test
+   124	    )
+   125	
+   126	    set_tests_properties(sdk_wakeup_pipe_test PROPERTIES TIMEOUT 5)
+   127	endif()
+   128	
+   129	
+   130	
+   131	add_executable(sdk_io_thread_lifecycle_test
+   132	    sdk_io_thread_lifecycle_test.cpp
+   133	)
+   134	
+   135	target_include_directories(sdk_io_thread_lifecycle_test PRIVATE
+   136	    ${PROJECT_SOURCE_DIR}/sdk_core
+   137	)
+   138	
+   139	target_link_libraries(sdk_io_thread_lifecycle_test PRIVATE
+   140	    livox_lidar_sdk_static
+   141	)
+   142	
+   143	add_test(
+   144	    NAME sdk_io_thread_lifecycle_test
+   145	    COMMAND sdk_io_thread_lifecycle_test
+   146	)
+   147	
+   148	set_tests_properties(
+   149	    sdk_io_thread_lifecycle_test
+   150	    PROPERTIES TIMEOUT 10
+   151	)
+   152	
+   153	
+   154	if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+   155	    add_executable(sdk_epoll_test
+   156	        sdk_epoll_test.cpp
+   157	        ${PROJECT_SOURCE_DIR}/sdk_core/base/multiple_io/multiple_io_base.cpp
+   158	        ${PROJECT_SOURCE_DIR}/sdk_core/base/multiple_io/multiple_io_epoll.cpp
+   159	        ${PROJECT_SOURCE_DIR}/sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+   160	    )
+   161	
+   162	    target_include_directories(sdk_epoll_test PRIVATE
+   163	        ${PROJECT_SOURCE_DIR}/sdk_core
+   164	        ${PROJECT_SOURCE_DIR}/include
+   165	    )
+   166	
+   167	    add_test(
+   168	        NAME sdk_epoll_test
+   169	        COMMAND sdk_epoll_test
+   170	    )
+   171	
+   172	    set_tests_properties(sdk_epoll_test PROPERTIES TIMEOUT 10)
+   173	endif()
+   174	
+   175	
+   176	if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+   177	    add_executable(sdk_logger_handler_test
+   178	        sdk_logger_handler_test.cpp
+   179	    )
+   180	
+   181	    target_include_directories(sdk_logger_handler_test PRIVATE
+   182	        ${PROJECT_SOURCE_DIR}/sdk_core
+   183	        ${PROJECT_SOURCE_DIR}/3rdparty
+   184	    )
+   185	
+   186	    target_link_libraries(sdk_logger_handler_test PRIVATE
+   187	        livox_lidar_sdk_static
+   188	    )
+   189	
+   190	    add_test(
+   191	        NAME sdk_logger_handler_test
+   192	        COMMAND sdk_logger_handler_test
+   193	    )
+   194	
+   195	    set_tests_properties(
+   196	        sdk_logger_handler_test
+   197	        PROPERTIES TIMEOUT 10
+   198	    )
+   199	endif()
+
+===== 2. Root CMake test integration =====
+15-if (UNIX)
+16-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")
+17-endif(UNIX)
+18-
+19-add_subdirectory(sdk_core)
+20-add_subdirectory(samples)
+21-
+22-include(CTest)
+23:if(BUILD_TESTING)
+24:    add_subdirectory(tests)
+25-endif()
+
+===== 3. Existing test source conventions =====
+--- tests/sdk_thread_lifecycle_test.cpp ---
+#include "base/thread_base.h"
+
+#include <atomic>
+#include <chrono>
+#include <iostream>
+#include <thread>
+
+using namespace livox::lidar;
+
+namespace {
+
+int g_checks = 0;
+int g_failures = 0;
+
+void Expect(bool condition, const char *description) {
+  ++g_checks;
+
+  if (!condition) {
+    ++g_failures;
+    std::cerr << "[FAIL] " << description << std::endl;
+  } else {
+    std::cout << "[PASS] " << description << std::endl;
+  }
+}
+
+class TestThread : public ThreadBase {
+ public:
+  TestThread() : iterations_(0) {}
+
+  ~TestThread() override {
+    RequestStop();
+    Join();
+  }
+
+  void ThreadFunc() override {
+    while (!IsQuit()) {
+      iterations_.fetch_add(1);
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+  }
+
+  void StopAndJoin() {
+    RequestStop();
+    Join();
+  }
+
+  bool JoinForTest() {
+    return Join();
+  }
+
+  int Iterations() const {
+    return iterations_.load();
+  }
+
+ private:
+  std::atomic<int> iterations_;
+};
+
+bool WaitForIterations(TestThread &thread, int minimum) {
+  const int max_attempts = 1000;
+
+  for (int i = 0; i < max_attempts; ++i) {
+    if (thread.Iterations() >= minimum) {
+      return true;
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+
+  return false;
+}
+
+void TestJoinBeforeStart() {
+  TestThread thread;
+
+  Expect(thread.JoinForTest(),
+         "joining a thread before Start is safe");
+
+  Expect(thread.JoinForTest(),
+         "repeated Join before Start is safe");
+}
+
+void TestStartAndJoin() {
+  TestThread thread;
+
+  Expect(thread.Start(),
+         "first Start succeeds");
+
+  Expect(WaitForIterations(thread, 1),
+         "worker thread begins execution");
+
+  Expect(!thread.Start(),
+         "duplicate Start while joinable is rejected");
+
+  thread.StopAndJoin();
+
+  Expect(thread.IsQuit(),
+         "stop request sets quit state");
+
+  Expect(thread.JoinForTest(),
+--- tests/sdk_wakeup_pipe_test.cpp ---
+#include "base/wake_up/wake_up_pipe.h"
+
+#include <cerrno>
+#include <fcntl.h>
+#include <iostream>
+#include <poll.h>
+#include <unistd.h>
+
+namespace {
+
+int WaitReadable(int fd, int timeout_ms) {
+  struct pollfd descriptor;
+  descriptor.fd = fd;
+  descriptor.events = POLLIN;
+  descriptor.revents = 0;
+
+  int result = 0;
+  do {
+    result = poll(&descriptor, 1, timeout_ms);
+  } while (result < 0 && errno == EINTR);
+
+  if (result > 0 && (descriptor.revents & POLLIN) == 0) {
+    return -2;
+  }
+
+  return result;
+}
+
+}  // namespace
+
+int main() {
+  using livox::lidar::WakeUpPipe;
+
+  WakeUpPipe wake_up_pipe;
+
+#define CHECK(condition)                                      \
+  do {                                                        \
+    if (!(condition)) {                                       \
+      std::cerr << "FAIL line " << __LINE__                   \
+                << ": " << #condition << std::endl;           \
+      return 1;                                               \
+    }                                                         \
+  } while (0)
+
+  // 1. Initial state.
+  CHECK(wake_up_pipe.GetPipeOut() == -1);
+  CHECK(!wake_up_pipe.WakeUp());
+  CHECK(!wake_up_pipe.Drain());
+
+  // Destroying an uninitialized pipe should be harmless.
+  CHECK(wake_up_pipe.PipeDestroy());
+  CHECK(wake_up_pipe.PipeDestroy());
+
+  // 2. Create pipe.
+  CHECK(wake_up_pipe.PipeCreate());
+
+  const int read_fd = wake_up_pipe.GetPipeOut();
+  CHECK(read_fd >= 0);
+
+  // Creating an already initialized pipe should fail.
+  CHECK(!wake_up_pipe.PipeCreate());
+  CHECK(wake_up_pipe.GetPipeOut() == read_fd);
+
+  // 3. Verify read-end file descriptor flags.
+  const int fd_flags = fcntl(read_fd, F_GETFD);
+  CHECK(fd_flags >= 0);
+  CHECK((fd_flags & FD_CLOEXEC) != 0);
+
+  const int status_flags = fcntl(read_fd, F_GETFL);
+  CHECK(status_flags >= 0);
+  CHECK((status_flags & O_NONBLOCK) != 0);
+
+  // 4. Verify normal wake-up and drain.
+  CHECK(wake_up_pipe.WakeUp());
+  CHECK(WaitReadable(read_fd, 1000) == 1);
+
+  CHECK(wake_up_pipe.Drain());
+
+  // The pipe should be empty after Drain().
+  CHECK(WaitReadable(read_fd, 0) == 0);
+
+  // Draining an empty nonblocking pipe should succeed.
+  CHECK(wake_up_pipe.Drain());
+
+  // 5. Verify repeated wake-ups do not block when the pipe is full.
+  //
+  // Once the pipe buffer is full, WakeUp() should treat EAGAIN as
+  // success because a pending wake-up byte is already sufficient.
+  for (int i = 0; i < 100000; ++i) {
+    if (!wake_up_pipe.WakeUp()) {
+      std::cerr << "FAIL: WakeUp() returned false at iteration "
+                << i << std::endl;
+      return 1;
+    }
+  }
+
+  CHECK(WaitReadable(read_fd, 1000) == 1);
+  CHECK(wake_up_pipe.Drain());
+  CHECK(WaitReadable(read_fd, 0) == 0);
+
+
+===== 4. SDK library targets =====
+1-cmake_minimum_required(VERSION 3.0)
+2-
+3-set(SDK_LIBRARY_STATIC livox_lidar_sdk_static)
+4-set(SDK_LIBRARY_SHARED livox_lidar_sdk_shared)
+5-
+6:add_library(${SDK_LIBRARY_STATIC} STATIC "")
+7:add_library(${SDK_LIBRARY_SHARED} SHARED "")
+8-
+9-set(LIVOX_SDK_MAJOR_VERSION "0")
+10-set(LIVOX_SDK_MINOR_VERSION "0")
+11-set(LIVOX_SDK_PATCH_VERSION "2")
+12-set(LIVOX_SDK_VERSION_STRING "${LIVOX_SDK_MAJOR_VERSION}.${LIVOX_SDK_MINOR_VERSION}.${LIVOX_SDK_PATCH_VERSION}")
+13-
+14-set(LIVOX_API_HEADER
+15-        ../include/livox_lidar_def.h

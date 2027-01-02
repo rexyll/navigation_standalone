@@ -1,0 +1,235 @@
+===== 1. ThreadBase header =====
+    25	#ifndef LIVOX_THREAD_BASE_H_
+    26	#define LIVOX_THREAD_BASE_H_
+    27	
+    28	#include <atomic>
+    29	#include <mutex>
+    30	#include <thread>
+    31	
+    32	#include "noncopyable.h"
+    33	
+    34	namespace livox {
+    35	namespace lidar {
+    36	
+    37	class ThreadBase : public noncopyable {
+    38	 public:
+    39	  ThreadBase();
+    40	  virtual ~ThreadBase();
+    41	
+    42	  virtual void ThreadFunc() = 0;
+    43	
+    44	  bool Start();
+    45	  bool IsQuit() const {
+    46	    return quit_.load();
+    47	  }
+    48	
+    49	 protected:
+    50	  // Request the worker thread to stop.
+    51	  // This function does not wait for the thread to exit.
+    52	  void RequestStop();
+    53	
+    54	  // Wait for the worker thread to exit.
+    55	  // Must not be called from the worker thread itself.
+    56	  bool Join();
+    57	
+    58	 private:
+    59	  std::atomic_bool quit_;
+    60	  std::mutex thread_mutex_;
+    61	  std::thread thread_;
+    62	};
+    63	
+    64	}  // namespace lidar
+    65	}  // namespace livox
+    66	
+    67	#endif  // LIVOX_THREAD_BASE_H_
+
+===== 2. ThreadBase implementation =====
+    25	#include "thread_base.h"
+    26	
+    27	#include <iostream>
+    28	
+    29	namespace livox {
+    30	namespace lidar {
+    31	
+    32	ThreadBase::ThreadBase() : quit_(false) {}
+    33	
+    34	bool ThreadBase::Start() {
+    35	  std::lock_guard<std::mutex> lock(thread_mutex_);
+    36	
+    37	  // A joinable thread must be joined before restarting.
+    38	  if (thread_.joinable()) {
+    39	    return false;
+    40	  }
+    41	
+    42	  quit_.store(false);
+    43	
+    44	  try {
+    45	    thread_ = std::thread(&ThreadBase::ThreadFunc, this);
+    46	  } catch (...) {
+    47	    quit_.store(true);
+    48	    return false;
+    49	  }
+    50	
+    51	  return true;
+    52	}
+    53	
+    54	void ThreadBase::RequestStop() {
+    55	  quit_.store(true);
+    56	}
+    57	
+    58	bool ThreadBase::Join() {
+    59	  std::lock_guard<std::mutex> lock(thread_mutex_);
+    60	
+    61	  quit_.store(true);
+    62	
+    63	  // Joining an unstarted or already joined thread is harmless.
+    64	  if (!thread_.joinable()) {
+    65	    return true;
+    66	  }
+    67	
+    68	  // A thread cannot join itself.
+    69	  if (thread_.get_id() == std::this_thread::get_id()) {
+    70	    return false;
+    71	  }
+    72	
+    73	  thread_.join();
+    74	  return true;
+    75	}
+    76	
+    77	ThreadBase::~ThreadBase() {
+    78	  RequestStop();
+    79	  Join();
+    80	}
+    81	
+    82	}  // namespace lidar
+    83	}  // namespace livox
+
+===== 3. IOThread declaration =====
+    25	#ifndef LIVOX_IO_THREAD_H_
+    26	#define LIVOX_IO_THREAD_H_
+    27	#include <memory>
+    28	#include "io_loop.h"
+    29	#include "thread_base.h"
+    30	
+    31	namespace livox {
+    32	namespace lidar {
+    33	
+    34	class IOThread : public ThreadBase {
+    35	 public:
+    36	  IOThread() : loop_(nullptr) {}
+    37	  virtual ~IOThread();
+    38	
+    39	  bool Init(bool enable_timer = true, bool enable_wake = true);
+    40	
+    41	  // Stop accepting tasks, wake the loop, join the worker,
+    42	  // and destroy the loop after the worker has exited.
+    43	  bool Stop();
+    44	
+    45	  std::weak_ptr<IOLoop> GetLoop() {
+    46	    return loop_;
+    47	  }
+    48	
+    49	  void ThreadFunc();
+    50	  bool Start();
+    51	 private:
+    52	  bool Uninit();
+    53	  std::shared_ptr<IOLoop> loop_;
+    54	};
+    55	
+    56	} // namespace lidar
+    57	}  // namespace livox
+    58	#endif  // LIVOX_IO_THREAD_H_
+
+===== 4. ViewDevice definition =====
+
+===== 5. DeviceManager socket-state access sites =====
+287:  channel_info_[key] = detection_socket_;
+288:  if (custom_command_channel_.find(key) == custom_command_channel_.end()) {
+289:    custom_command_channel_[key] = detection_socket_;
+350:    vec_broadcast_socket_.push_back(broadcast_socket);
+377:  if (channel_info_.find(key) != channel_info_.end()) {
+378:    if (custom_command_channel_.find(key) == custom_command_channel_.end()) {
+379:      custom_command_channel_[key] = channel_info_[key];
+397:  socket_vec_.push_back(sock);
+398:  channel_info_[key] = sock;
+399:  command_channel_.insert(sock); 
+400:  custom_command_channel_[key] = sock;
+416:  if (channel_info_.find(key) != channel_info_.end()) {
+430:  socket_vec_.push_back(sock);
+431:  channel_info_[key] = sock;  
+433:  data_channel_.insert(sock);
+762:  if (channel_info_.find(point_key) == channel_info_.end()) {
+770:    socket_vec_.push_back(sock);
+771:    channel_info_[point_key] = sock;
+776:  if (channel_info_.find(imu_key) == channel_info_.end()) {
+784:    socket_vec_.push_back(sock);
+785:    channel_info_[imu_key] = sock;
+833:    if (custom_command_channel_.find(key) != custom_command_channel_.end()) {
+834:      sock = custom_command_channel_[key];
+856:    if (custom_command_channel_.find(key) != custom_command_channel_.end()) {
+857:      sock = custom_command_channel_[key];
+934:  for (socket_t& sock : socket_vec_) {
+937:  socket_vec_.clear();
+939:  for (socket_t& sock : vec_broadcast_socket_) {
+942:  vec_broadcast_socket_.clear();
+956:  channel_info_.clear();
+957:  custom_command_channel_.clear();
+959:  command_channel_.clear();
+960:  data_channel_.clear();
+
+===== 6. Dependent manager destruction declarations =====
+sdk_core/data_handler/data_handler.cpp:53:void DataHandler::Destory() {
+sdk_core/data_handler/data_handler.cpp:65:  Destory();
+sdk_core/data_handler/data_handler.h:46:  void Destory();
+sdk_core/command_handler/general_command_handler.cpp:98:void GeneralCommandHandler::Destory() {
+sdk_core/command_handler/general_command_handler.cpp:129:  Destory();
+sdk_core/command_handler/general_command_handler.h:67:  void Destory();
+
+===== 7. LoggerManager bool API callers =====
+sdk_core/livox_lidar_sdk.cpp:113:  if (!LoggerManager::GetInstance().Destory()) {
+sdk_core/logger_handler/logger_manager.cpp:608:bool LoggerManager::Destory() {
+sdk_core/logger_handler/logger_manager.cpp:618:        "LoggerManager::Destory cannot join its own cycle thread.");
+
+===== 8. Current diff check =====
+
+===== 9. Current working tree =====
+## fix/livox-sdk2-v1.3.1-network-safety
+ M sdk_core/CMakeLists.txt
+ M sdk_core/base/io_loop.cpp
+ M sdk_core/base/io_loop.h
+ M sdk_core/base/io_thread.cpp
+ M sdk_core/base/io_thread.h
+ M sdk_core/base/multiple_io/multiple_io_base.cpp
+ M sdk_core/base/multiple_io/multiple_io_base.h
+ M sdk_core/base/multiple_io/multiple_io_epoll.cpp
+ M sdk_core/base/multiple_io/multiple_io_poll.cpp
+ M sdk_core/base/multiple_io/multiple_io_select.cpp
+ M sdk_core/base/network/network_util.h
+ M sdk_core/base/network/unix/network_util.cpp
+ M sdk_core/base/network/win/network_util.cpp
+ M sdk_core/base/thread_base.cpp
+ M sdk_core/base/thread_base.h
+ M sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+ M sdk_core/base/wake_up/wake_up_pipe.h
+ M sdk_core/device_manager.cpp
+ M sdk_core/device_manager.h
+ M sdk_core/livox_lidar_sdk.cpp
+ M sdk_core/logger_handler/logger_handler.cpp
+ M sdk_core/logger_handler/logger_handler.h
+ M sdk_core/logger_handler/logger_manager.cpp
+ M sdk_core/logger_handler/logger_manager.h
+ M sdk_core/upgrade/firmware.cpp
+ M tests/CMakeLists.txt
+ M tests/sdk_firmware_file_test.cpp
+?? TaskPlan.md
+?? sdk_core/base/socket_handle.h
+?? sdk_core/upgrade/md5.cpp
+?? sdk_core/upgrade/md5.h
+?? tests/sdk_epoll_test.cpp
+?? tests/sdk_io_loop_registration_test.cpp
+?? tests/sdk_io_thread_lifecycle_test.cpp
+?? tests/sdk_logger_handler_test.cpp
+?? tests/sdk_md5_test.cpp
+?? tests/sdk_socket_handle_test.cpp
+?? tests/sdk_thread_lifecycle_test.cpp
+?? tests/sdk_wakeup_pipe_test.cpp

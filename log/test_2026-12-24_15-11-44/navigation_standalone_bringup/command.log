@@ -1,0 +1,2 @@
+Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process
+Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_bringup' returned '0': DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/ctest -C Release -D ExperimentalTest --no-compress-output -V --force-new-ctest-process

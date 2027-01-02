@@ -1,0 +1,23 @@
+[0.019s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_description': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --build /home/earl/workspace/navigation_standalone/build/navigation_standalone_description -- -j8 -l8
+[0.067s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_description' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --build /home/earl/workspace/navigation_standalone/build/navigation_standalone_description -- -j8 -l8
+[0.079s] Invoking command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_description': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --install /home/earl/workspace/navigation_standalone/build/navigation_standalone_description
+[0.089s] -- Install configuration: ""
+[0.089s] -- Execute custom install script
+[0.089s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/launch/description.launch.py
+[0.090s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/urdf/mock_quadruped.urdf.xacro
+[0.090s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_description
+[0.090s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_description
+[0.090s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/ament_prefix_path.sh
+[0.091s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/ament_prefix_path.dsv
+[0.091s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/path.sh
+[0.091s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/environment/path.dsv
+[0.091s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.bash
+[0.092s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.sh
+[0.092s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.zsh
+[0.092s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/local_setup.dsv
+[0.092s] -- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/package.dsv
+[0.103s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/ament_index/resource_index/packages/navigation_standalone_description
+[0.103s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/cmake/navigation_standalone_descriptionConfig.cmake
+[0.103s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/cmake/navigation_standalone_descriptionConfig-version.cmake
+[0.103s] -- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_description/share/navigation_standalone_description/package.xml
+[0.105s] Invoked command in '/home/earl/workspace/navigation_standalone/build/navigation_standalone_description' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake --install /home/earl/workspace/navigation_standalone/build/navigation_standalone_description

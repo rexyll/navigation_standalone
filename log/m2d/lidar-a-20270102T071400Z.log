@@ -1,0 +1,22 @@
+LIDAR_SIM_READY label=M2D-A ip=10.241.1.2 host=10.241.1.1 point_port=57301 imu_port=57401
+DISCOVERY_RX label=M2D-A host=10.241.1.1:56000 seq=2
+DISCOVERY_RX label=M2D-A host=10.241.1.1:56000 seq=3
+CMD_RX label=M2D-A source_ip=10.241.1.1 source_port=56000 cmd_id=257 seq=4
+FW_ACK_LAYOUT param_num_offset=1 data_offset=3 key_offset=0 length_offset=2 value_offset=4 payload_size=8
+FW_ACK_TX label=M2D-A seq=4
+DISCOVERY_RX label=M2D-A host=10.241.1.1:56000 seq=6
+UPDATE_RX label=M2D-A source_ip=10.241.1.1 source_port=56000 cmd_id=256 seq=7 payload_len=40 payload=3,0,0,0,5,0,8,0,10,241,1,1,113,223,136,219,6,0,8,0,10,241,1,1,213,223,236,219,7,0,8,0,10,241,1,1,57,224,80,220
+UPDATE_ACK_LAYOUT response_size=3 ret_code_offset=0 error_key_offset=1
+UPDATE_ACK_TX label=M2D-A seq=7
+DATA_TX label=M2D-A stream=point seq=0 source_port=56300 destination=10.241.1.1:57301 bytes=1380 crc=0xf0bf98c3
+DATA_TX label=M2D-A stream=imu seq=0 source_port=56400 destination=10.241.1.1:57401 bytes=60 crc=0x8be863d5
+DATA_TX label=M2D-A stream=point seq=1 source_port=56300 destination=10.241.1.1:57301 bytes=1380 crc=0x3844b2d
+DATA_TX label=M2D-A stream=imu seq=1 source_port=56400 destination=10.241.1.1:57401 bytes=60 crc=0x7a32667f
+DATA_TX label=M2D-A stream=point seq=2 source_port=56300 destination=10.241.1.1:57301 bytes=1380 crc=0xcdb9395e
+DATA_TX label=M2D-A stream=imu seq=2 source_port=56400 destination=10.241.1.1:57401 bytes=60 crc=0xb32d6ec0
+DATA_TX label=M2D-A stream=point seq=3 source_port=56300 destination=10.241.1.1:57301 bytes=1380 crc=0x3e82eab0
+DATA_TX label=M2D-A stream=imu seq=3 source_port=56400 destination=10.241.1.1:57401 bytes=60 crc=0x42f76b6a
+DATA_TX label=M2D-A stream=point seq=4 source_port=56300 destination=10.241.1.1:57301 bytes=1380 crc=0x8ab2dbf9
+DATA_TX label=M2D-A stream=imu seq=4 source_port=56400 destination=10.241.1.1:57401 bytes=60 crc=0xfa6279ff
+DISCOVERY_RX label=M2D-A host=10.241.1.1:56000 seq=9
+RESULT label=M2D-A discovery_count=20 command_count=1 ack_count=1 update_count=1 update_ack_count=1 point_tx_count=5 imu_tx_count=5 point_tx_fail=0 imu_tx_fail=0

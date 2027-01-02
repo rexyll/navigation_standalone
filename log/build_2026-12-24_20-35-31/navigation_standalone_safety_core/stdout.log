@@ -1,0 +1,42 @@
+Built target ament_cmake_python_symlink_navigation_standalone_safety_core
+running egg_info
+writing navigation_standalone_safety_core.egg-info/PKG-INFO
+writing dependency_links to navigation_standalone_safety_core.egg-info/dependency_links.txt
+writing top-level names to navigation_standalone_safety_core.egg-info/top_level.txt
+reading manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+writing manifest file 'navigation_standalone_safety_core.egg-info/SOURCES.txt'
+Built target ament_cmake_python_build_navigation_standalone_safety_core_egg
+-- Install configuration: ""
+-- Execute custom install script
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/pythonpath.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/pythonpath.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/PKG-INFO
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/SOURCES.txt
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/dependency_links.txt
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core-0.1.0-py3.12.egg-info/top_level.txt
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/__init__.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/action_gateway_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_arbiter_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_authority_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_lease_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/cmd_vel_protocol_authority_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/command_coordinator_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/coordinator_protocol_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/docking_coordinator_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core/mock_motion_safety_gate_core.py
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/package_run_dependencies/navigation_standalone_safety_core
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/parent_prefix_path/navigation_standalone_safety_core
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/ament_prefix_path.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/ament_prefix_path.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/path.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/environment/path.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.bash
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.sh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.zsh
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/local_setup.dsv
+-- Symlinking: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/package.dsv
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/ament_index/resource_index/packages/navigation_standalone_safety_core
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/cmake/navigation_standalone_safety_coreConfig.cmake
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/cmake/navigation_standalone_safety_coreConfig-version.cmake
+-- Up-to-date symlink: /home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/share/navigation_standalone_safety_core/package.xml
+Listing '/home/earl/workspace/navigation_standalone/install/navigation_standalone_safety_core/lib/python3.12/site-packages/navigation_standalone_safety_core'...
