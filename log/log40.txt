@@ -1,0 +1,1843 @@
+earl@earl-VMware-Virtual-Platform:\~/workspace/livox-sdk2-v1.3.1-remediation$ cd \~/workspace/livox-sdk2-v1.3.1-remediation\
+\
+echo "===== 1. detection_host_ip\_ assignments and uses ====="\
+grep -R -n -B8 -A12 \\\
+&#x20; -E 'detection_host_ip\_' \\\
+&#x20; sdk_core --include='\*.cpp' --include='\*.h'\
+\
+echo\
+echo "===== 2. Custom lidar configuration call chain ====="\
+grep -R -n -B10 -A18 \\\
+&#x20; -E 'SetCustomLidar|BuildUpdateLidarCfgRequest|BuildUpdateMid360LidarCfgRequest|BuildUpdateMid360sLidarCfgRequest' \\\
+&#x20; sdk_core --include='\*.cpp' --include='\*.h'\
+\
+echo\
+echo "===== 3. Host IP assignments and socket creation paths ====="\
+grep -R -n -B8 -A12 \\\
+&#x20; -E 'host_net_info\\.host_ip|host_ip[[:space:]]\*=|CreateSocket\\\\(' \\\
+&#x20; sdk_core --include='\*.cpp' --include='\*.h'\
+\
+echo\
+&#x20; sdk_core --include='\*.cpp' --include='\*.h' call sites ====="==="|CreateCommandChannel|Create.\*Channel' \\\
+\===== 1. detection_host_ip\_ assignments and uses =====\
+sdk_core/command_handler/general_command_handler.cpp-46-  \
+sdk_core/command_handler/general_command_handler.cpp-47-GeneralCommandHandler::GeneralCommandHandler()\
+sdk_core/command_handler/general_command_handler.cpp-48-    : device_manager\_(nullptr),\
+sdk_core/command_handler/general_command_handler.cpp-49-      comm_port\_(nullptr),\
+sdk_core/command_handler/general_command_handler.cpp-50-      livox_lidar_info_change_cb\_(nullptr),\
+sdk_core/command_handler/general_command_handler.cpp-51-      livox_lidar_info_change_client_data\_(nullptr),\
+sdk_core/command_handler/general_command_handler.cpp-52-      livox_lidar_info_cb\_(nullptr),\
+sdk_core/command_handler/general_command_handler.cpp-53-      livox_lidar_info_client_data\_(nullptr),\
+sdk_core/command_handler/general_command_handler.cpp:54:      detection_host_ip\_(""), \
+sdk_core/command_handler/general_command_handler.cpp-55-      is_view\_(false) {\
+sdk_core/command_handler/general_command_handler.cpp-56-}\
+sdk_core/command_handler/general_command_handler.cpp-57-\
+sdk_core/command_handler/general_command_handler.cpp-58-GeneralCommandHandler& GeneralCommandHandler::GetInstance() {\
+sdk_core/command_handler/general_command_handler.cpp-59-  static GeneralCommandHandler general_command_handler;\
+sdk_core/command_handler/general_command_handler.cpp-60-  return general_command_handler;\
+sdk_core/command_handler/general_command_handler.cpp-61-}\
+sdk_core/command_handler/general_command_handler.cpp-62-\
+sdk_core/command_handler/general_command_handler.cpp-63-bool GeneralCommandHandler::Init(const std::string& host_ip, const bool is_view, DeviceManager\* device_manager) {\
+sdk_core/command_handler/general_command_handler.cpp-64-  is_view\_ = is_view;\
+sdk_core/command_handler/general_command_handler.cpp:65:  detection_host_ip\_ = host_ip;\
+sdk_core/command_handler/general_command_handler.cpp-66-  device_manager\_ = device_manager;\
+sdk_core/command_handler/general_command_handler.cpp-67-  comm_port\_.reset(new CommPort());\
+sdk_core/command_handler/general_command_handler.cpp-68-  return true;\
+sdk_core/command_handler/general_command_handler.cpp-69-}\
+sdk_core/command_handler/general_command_handler.cpp-70-\
+sdk_core/command_handler/general_command_handler.cpp-71-bool GeneralCommandHandler::Init(DeviceManager\* device_manager) {\
+sdk_core/command_handler/general_command_handler.cpp-72-  if (device_manager == nullptr) {\
+sdk_core/command_handler/general_command_handler.cpp-73-    LOG_ERROR("Device manager is null.");\
+sdk_core/command_handler/general_command_handler.cpp-74-    return false;\
+sdk_core/command_handler/general_command_handler.cpp-75-  }\
+sdk_core/command_handler/general_command_handler.cpp-76-  if (comm_port\_ == nullptr) {\
+sdk_core/command_handler/general_command_handler.cpp-77-    is_view\_ = false;\
+\--\
+sdk_core/command_handler/general_command_handler.cpp-158-    livox_lidar_info_change_cb\_ = nullptr;\
+sdk_core/command_handler/general_command_handler.cpp-159-    livox_lidar_info_change_client_data\_ = nullptr;\
+sdk_core/command_handler/general_command_handler.cpp-160-    livox_lidar_info_cb\_ = nullptr;\
+sdk_core/command_handler/general_command_handler.cpp-161-    livox_lidar_info_client_data\_ = nullptr;\
+sdk_core/command_handler/general_command_handler.cpp-162-    cmd_observer_cb\_ = nullptr;\
+sdk_core/command_handler/general_command_handler.cpp-163-    cmd_observer_client_data\_ = nullptr;\
+sdk_core/command_handler/general_command_handler.cpp-164-  }\
+sdk_core/command_handler/general_command_handler.cpp-165-\
+sdk_core/command_handler/general_command_handler.cpp:166:  detection_host_ip\_ = "";\
+sdk_core/command_handler/general_command_handler.cpp-167-  is_view\_ = false;\
+sdk_core/command_handler/general_command_handler.cpp-168-}\
+sdk_core/command_handler/general_command_handler.cpp-169-\
+sdk_core/command_handler/general_command_handler.cpp-170-GeneralCommandHandler::\~GeneralCommandHandler() { \
+sdk_core/command_handler/general_command_handler.cpp-171-  Destory();\
+sdk_core/command_handler/general_command_handler.cpp-172-}\
+sdk_core/command_handler/general_command_handler.cpp-173-\
+sdk_core/command_handler/general_command_handler.cpp-174-void GeneralCommandHandler::Handler(uint32_t handle, uint16_t lidar_port, uint8_t \*buf, uint32_t buf_size) {\
+sdk_core/command_handler/general_command_handler.cpp-175-  if (buf == nullptr || buf_size == 0) {\
+sdk_core/command_handler/general_command_handler.cpp-176-    return;\
+sdk_core/command_handler/general_command_handler.cpp-177-  }\
+sdk_core/command_handler/general_command_handler.cpp-178-\
+\--\
+sdk_core/command_handler/general_command_handler.cpp-292-    command.packet = packet;\
+sdk_core/command_handler/general_command_handler.cpp-293-    command.handle = handle;\
+sdk_core/command_handler/general_command_handler.cpp-294-  }\
+sdk_core/command_handler/general_command_handler.cpp-295-  cmd_handler->Handle(handle, lidar_port, command);\
+sdk_core/command_handler/general_command_handler.cpp-296-}\
+sdk_core/command_handler/general_command_handler.cpp-297-\
+sdk_core/command_handler/general_command_handler.cpp-298-bool GeneralCommandHandler::VerifyNetSegment(const DetectionData\* detection_data) {\
+sdk_core/command_handler/general_command_handler.cpp-299-  if (is_view\_) {\
+sdk_core/command_handler/general_command_handler.cpp:300:    if (detection_host_ip\_.empty()) {\
+sdk_core/command_handler/general_command_handler.cpp-301-      LOG_ERROR("Verify net segment faield, the host ip is empty.");\
+sdk_core/command_handler/general_command_handler.cpp-302-      return false;\
+sdk_core/command_handler/general_command_handler.cpp-303-    }\
+sdk_core/command_handler/general_command_handler.cpp-304-\
+sdk_core/command_handler/general_command_handler.cpp-305-    std::vector\<uint8_t> host_ip_vec;\
+sdk_core/command_handler/general_command_handler.cpp:306:    if (!BuildRequest::IpToU8(detection_host_ip\_, ".", host_ip_vec)) {\
+sdk_core/command_handler/general_command_handler.cpp-307-      return false;\
+sdk_core/command_handler/general_command_handler.cpp-308-    }\
+sdk_core/command_handler/general_command_handler.cpp-309-    \
+sdk_core/command_handler/general_command_handler.cpp-310-    if (host_ip_vec[0] == detection_data->lidar_ip[0] &&\
+sdk_core/command_handler/general_command_handler.cpp-311-        host_ip_vec[1] == detection_data->lidar_ip[1] &&\
+sdk_core/command_handler/general_command_handler.cpp-312-        host_ip_vec[2] == detection_data->lidar_ip[2]) {\
+sdk_core/command_handler/general_command_handler.cpp:313:      LOG_INFO("Host ip:{}, lidar ip:{}.{}.{}.{}", detection_host_ip\_.c_str(), detection_data->lidar_ip[0],\
+sdk_core/command_handler/general_command_handler.cpp-314-          detection_data->lidar_ip[1], detection_data->lidar_ip[2], detection_data->lidar_ip[3]);\
+sdk_core/command_handler/general_command_handler.cpp-315-      return true;\
+sdk_core/command_handler/general_command_handler.cpp-316-    }\
+sdk_core/command_handler/general_command_handler.cpp-317-    std::string lidar_ip = std::to_string(detection_data->lidar_ip[0]) + "." +\
+sdk_core/command_handler/general_command_handler.cpp-318-      std::to_string(detection_data->lidar_ip[1]) + "." +\
+sdk_core/command_handler/general_command_handler.cpp-319-      std::to_string(detection_data->lidar_ip[2]) + "." +\
+sdk_core/command_handler/general_command_handler.cpp-320-      std::to_string(detection_data->lidar_ip[3]);\
+sdk_core/command_handler/general_command_handler.cpp-321-    LOG_ERROR("The host address and lidar address are on different network segments, the host_ip:{}, lidar_ip:{}",\
+sdk_core/command_handler/general_command_handler.cpp:322:        detection_host_ip\_.c_str(), lidar_ip.c_str());\
+sdk_core/command_handler/general_command_handler.cpp-323-    return false;\
+sdk_core/command_handler/general_command_handler.cpp-324-  }\
+sdk_core/command_handler/general_command_handler.cpp-325-  return true;\
+sdk_core/command_handler/general_command_handler.cpp-326-}\
+sdk_core/command_handler/general_command_handler.cpp-327-\
+sdk_core/command_handler/general_command_handler.cpp-328-void GeneralCommandHandler::CreateCommandHandler(const uint8_t dev_type) {\
+sdk_core/command_handler/general_command_handler.cpp-329-  if (!is_view\_) {\
+sdk_core/command_handler/general_command_handler.cpp-330-    // Copy configuration first. Do not hold the config lock while\
+sdk_core/command_handler/general_command_handler.cpp-331-    // acquiring the command-handler map lock.\
+sdk_core/command_handler/general_command_handler.cpp-332-    std::map\<uint32_t, LivoxLidarCfg> custom_lidars_cfg_snapshot;\
+sdk_core/command_handler/general_command_handler.cpp-333-\
+sdk_core/command_handler/general_command_handler.cpp-334-    {\
+\--\
+sdk_core/command_handler/general_command_handler.h-231-  void\* livox_lidar_info_change_client_data\_;\
+sdk_core/command_handler/general_command_handler.h-232-\
+sdk_core/command_handler/general_command_handler.h-233-  LivoxLidarInfoCallback livox_lidar_info_cb\_;\
+sdk_core/command_handler/general_command_handler.h-234-  void\* livox_lidar_info_client_data\_;\
+sdk_core/command_handler/general_command_handler.h-235-\
+sdk_core/command_handler/general_command_handler.h-236-  LivoxLidarCmdObserverCallBack cmd_observer_cb\_{nullptr};\
+sdk_core/command_handler/general_command_handler.h-237-  void\* cmd_observer_client_data\_{nullptr};\
+sdk_core/command_handler/general_command_handler.h-238-\
+sdk_core/command_handler/general_command_handler.h:239:  std::string detection_host_ip\_;\
+sdk_core/command_handler/general_command_handler.h-240-  bool is_view\_;\
+sdk_core/command_handler/general_command_handler.h-241-};\
+sdk_core/command_handler/general_command_handler.h-242-\
+sdk_core/command_handler/general_command_handler.h-243-}  // namespace livox\
+sdk_core/command_handler/general_command_handler.h-244-} // namespace lidar\
+sdk_core/command_handler/general_command_handler.h-245-\
+sdk_core/command_handler/general_command_handler.h-246-#endif  // GENERAL_COMMAND_HANDLER_H\_\
+\--\
+sdk_core/device_manager.h-228-  std::atomic\<bool> is_stop_detection\_{false};\
+sdk_core/device_manager.h-229-  std::atomic\<bool> is_shutting_down\_{false};\
+sdk_core/device_manager.h-230-  std::shared_ptr\<std::thread> detection_thread\_;\
+sdk_core/device_manager.h-231-\
+sdk_core/device_manager.h-232-  std::mutex lidars_dev_type_mutex\_;\
+sdk_core/device_manager.h-233-  std::map\<uint32_t, uint16_t> lidars_dev_type\_;\
+sdk_core/device_manager.h-234-\
+sdk_core/device_manager.h-235-  bool is_view\_;\
+sdk_core/device_manager.h:236:  std::string detection_host_ip\_;\
+sdk_core/device_manager.h-237-  \
+sdk_core/device_manager.h-238-  std::mutex view_device_mutex\_;\
+sdk_core/device_manager.h-239-  std::map\<uint32_t, ViewDevice> view_devices\_;\
+sdk_core/device_manager.h-240-\
+sdk_core/device_manager.h-241-  std::mutex view_lidars_info_mutex\_;\
+sdk_core/device_manager.h-242-  std::map\<uint32_t, std::shared_ptr\<ViewLidarIpInfo>> view_lidars_info\_;\
+sdk_core/device_manager.h-243-\
+sdk_core/device_manager.h-244-  bool enable_save_log\_;\
+sdk_core/device_manager.h-245-};\
+sdk_core/device_manager.h-246-\
+sdk_core/device_manager.h-247-} // namespace lidar\
+sdk_core/device_manager.h-248-} // namespace livox\
+\--\
+sdk_core/device_manager.cpp-60-      detection_broadcast_socket\_(kInvalidSocketHandle),\
+sdk_core/device_manager.cpp-61-      cmd_io_thread\_(nullptr),\
+sdk_core/device_manager.cpp-62-      data_io_thread\_(nullptr),\
+sdk_core/device_manager.cpp-63-      detection_io_thread\_(nullptr),\
+sdk_core/device_manager.cpp-64-      comm_port\_(nullptr),\
+sdk_core/device_manager.cpp-65-      is_stop_detection\_(false),\
+sdk_core/device_manager.cpp-66-      detection_thread\_(nullptr),\
+sdk_core/device_manager.cpp-67-      is_view\_(false),\
+sdk_core/device_manager.cpp:68:      detection_host_ip\_(""),\
+sdk_core/device_manager.cpp-69-      enable_save_log\_(false) {\
+sdk_core/device_manager.cpp-70-}\
+sdk_core/device_manager.cpp-71-\
+sdk_core/device_manager.cpp-72-DeviceManager& DeviceManager::GetInstance() {\
+sdk_core/device_manager.cpp-73-  static DeviceManager device_manager;\
+sdk_core/device_manager.cpp-74-  return device_manager;\
+sdk_core/device_manager.cpp-75-}\
+sdk_core/device_manager.cpp-76-\
+sdk_core/device_manager.cpp-77-bool DeviceManager::Init(const std::string& host_ip, const LivoxLidarLoggerCfgInfo\* log_cfg_info) {\
+sdk_core/device_manager.cpp-78-  is_shutting_down\_.store(false);\
+sdk_core/device_manager.cpp-79-  is_view\_ = true;\
+sdk_core/device_manager.cpp:80:  detection_host_ip\_ = host_ip;\
+sdk_core/device_manager.cpp-81-  comm_port\_.reset(new CommPort());\
+sdk_core/device_manager.cpp-82-\
+sdk_core/device_manager.cpp-83-  std::shared_ptr\<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr(new LivoxLidarLoggerCfg());\
+sdk_core/device_manager.cpp-84-  if (log_cfg_info != nullptr) {\
+sdk_core/device_manager.cpp-85-    lidar_logger_cfg_ptr->lidar_log_enable = log_cfg_info->lidar_log_enable;\
+sdk_core/device_manager.cpp-86-    lidar_logger_cfg_ptr->lidar_log_cache_size = log_cfg_info->lidar_log_cache_size;\
+sdk_core/device_manager.cpp-87-    lidar_logger_cfg_ptr->lidar_log_path = log_cfg_info->lidar_log_path;\
+sdk_core/device_manager.cpp-88-    \
+sdk_core/device_manager.cpp-89-    if(!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {\
+sdk_core/device_manager.cpp-90-      LOG_ERROR("Set the debug point cloud file storage path failed.");\
+sdk_core/device_manager.cpp-91-      return false;\
+sdk_core/device_manager.cpp-92-    }\
+\--\
+sdk_core/device_manager.cpp-135-  is_shutting_down\_.store(false);\
+sdk_core/device_manager.cpp-136-  is_view\_ = false;\
+sdk_core/device_manager.cpp-137-  lidars_cfg_ptr\_ = lidars_cfg_ptr;\
+sdk_core/device_manager.cpp-138-  custom_lidars_cfg_ptr\_ = custom_lidars_cfg_ptr;\
+sdk_core/device_manager.cpp-139-  lidar_logger_cfg_ptr\_ = lidar_logger_cfg_ptr;\
+sdk_core/device_manager.cpp-140-  sdk_framework_cfg_ptr\_ = sdk_framework_cfg_ptr;\
+sdk_core/device_manager.cpp-141-\
+sdk_core/device_manager.cpp-142-  if (lidars_cfg_ptr\_ && !(lidars_cfg_ptr\_->empty())) {\
+sdk_core/device_manager.cpp:143:    detection_host_ip\_ = lidars_cfg_ptr\_->at(0).host_net_info.host_ip;\
+sdk_core/device_manager.cpp-144-  } else if (custom_lidars_cfg_ptr && !(custom_lidars_cfg_ptr->empty())) {\
+sdk_core/device_manager.cpp:145:    detection_host_ip\_ = custom_lidars_cfg_ptr->at(0).host_net_info.host_ip;\
+sdk_core/device_manager.cpp-146-  } else {\
+sdk_core/device_manager.cpp-147-    LOG_ERROR("Device manager init failed, can not find cmd host ip.");\
+sdk_core/device_manager.cpp-148-    return false;\
+sdk_core/device_manager.cpp-149-  }\
+sdk_core/device_manager.cpp-150-  comm_port\_.reset(new CommPort());\
+sdk_core/device_manager.cpp-151-  \
+sdk_core/device_manager.cpp-152-  if (!lidar_logger_cfg_ptr) {\
+sdk_core/device_manager.cpp-153-    LOG_ERROR("lidar_logger_cfg_ptr is nullptr.");\
+sdk_core/device_manager.cpp-154-    return false;\
+sdk_core/device_manager.cpp-155-  }\
+sdk_core/device_manager.cpp-156-\
+sdk_core/device_manager.cpp-157-  if (!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {\
+\--\
+sdk_core/device_manager.cpp-522-          detection_broadcast_socket\_,\
+sdk_core/device_manager.cpp-523-          true)) {\
+sdk_core/device_manager.cpp-524-    LOG_ERROR("Register detection broadcast socket failed.");\
+sdk_core/device_manager.cpp-525-    return false;\
+sdk_core/device_manager.cpp-526-  }\
+sdk_core/device_manager.cpp-527-#endif\
+sdk_core/device_manager.cpp-528-\
+sdk_core/device_manager.cpp-529-  const std::string key =\
+sdk_core/device_manager.cpp:530:      detection_host_ip\_ + ":" + std::to_string(kDetectionPort);\
+sdk_core/device_manager.cpp-531-\
+sdk_core/device_manager.cpp-532-  socket_t new_socket = util::CreateSocket(\
+sdk_core/device_manager.cpp-533-      kDetectionPort,\
+sdk_core/device_manager.cpp-534-      true,\
+sdk_core/device_manager.cpp-535-      true,\
+sdk_core/device_manager.cpp-536-      true,\
+sdk_core/device_manager.cpp:537:      detection_host_ip\_,\
+sdk_core/device_manager.cpp-538-      "");\
+sdk_core/device_manager.cpp-539-\
+sdk_core/device_manager.cpp-540-  if (!IsSocketHandleValid(new_socket)) {\
+sdk_core/device_manager.cpp-541-    LOG_ERROR("Create detection socket failed.");\
+sdk_core/device_manager.cpp-542-    return false;\
+sdk_core/device_manager.cpp-543-  }\
+sdk_core/device_manager.cpp-544-\
+sdk_core/device_manager.cpp-545-  {\
+sdk_core/device_manager.cpp-546-    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-547-\
+sdk_core/device_manager.cpp-548-    detection_socket\_ = new_socket;\
+sdk_core/device_manager.cpp-549-    channel_info\_[key] = new_socket;\
+\--\
+sdk_core/device_manager.cpp-1104-  if (::inet_ntop(\
+sdk_core/device_manager.cpp-1105-          AF_INET, &tmp_addr, lidar_ip_buffer,\
+sdk_core/device_manager.cpp-1106-          sizeof(lidar_ip_buffer)) == nullptr) {\
+sdk_core/device_manager.cpp-1107-    LOG_WARN("Failed to convert lidar source IPv4 address.");\
+sdk_core/device_manager.cpp-1108-    return;\
+sdk_core/device_manager.cpp-1109-  }\
+sdk_core/device_manager.cpp-1110-  const std::string lidar_ip(lidar_ip_buffer);\
+sdk_core/device_manager.cpp-1111-\
+sdk_core/device_manager.cpp:1112:  if (lidar_ip == detection_host_ip\_) {\
+sdk_core/device_manager.cpp-1113-    return;\
+sdk_core/device_manager.cpp-1114-  }\
+sdk_core/device_manager.cpp-1115-\
+sdk_core/device_manager.cpp-1116-  if (port == kMid360LidarDebugPointCloudPort || port == kHAPDebugPointCloudPort) {\
+sdk_core/device_manager.cpp-1117-    DebugPointCloudManager::GetInstance().Handler(handle, port, (uint8_t\*)(buf.get()), size);\
+sdk_core/device_manager.cpp-1118-  }\
+sdk_core/device_manager.cpp-1119-\
+sdk_core/device_manager.cpp-1120-  if (port == kHAPLogPort || port == kPaLidarLogPort || port == kMid360LidarLogPort) {\
+sdk_core/device_manager.cpp-1121-    LoggerManager::GetInstance().Handler(handle, port, (uint8_t\*)(buf.get()), size);\
+sdk_core/device_manager.cpp-1122-  }\
+sdk_core/device_manager.cpp-1123-\
+sdk_core/device_manager.cpp-1124-  if (is_view\_) {\
+\--\
+sdk_core/device_manager.cpp-1461-  }\
+sdk_core/device_manager.cpp-1462-\
+sdk_core/device_manager.cpp-1463-  std::shared_ptr\<ViewLidarIpInfo> view_lidar_info_ptr(\
+sdk_core/device_manager.cpp-1464-      new ViewLidarIpInfo());\
+sdk_core/device_manager.cpp-1465-\
+sdk_core/device_manager.cpp-1466-  view_lidar_info_ptr->handle = handle;\
+sdk_core/device_manager.cpp-1467-  view_lidar_info_ptr->dev_type = device_type;\
+sdk_core/device_manager.cpp-1468-  view_lidar_info_ptr->lidar_cmd_port = command_port;\
+sdk_core/device_manager.cpp:1469:  view_lidar_info_ptr->host_ip = detection_host_ip\_;\
+sdk_core/device_manager.cpp-1470-\
+sdk_core/device_manager.cpp-1471-  std::size_t off = 0;\
+sdk_core/device_manager.cpp-1472-\
+sdk_core/device_manager.cpp-1473-  for (std::size_t i = 0; i < response->param_num; ++i) {\
+sdk_core/device_manager.cpp-1474-    uint16_t key = 0;\
+sdk_core/device_manager.cpp-1475-    uint16_t value_len = 0;\
+sdk_core/device_manager.cpp-1476-\
+sdk_core/device_manager.cpp-1477-    memcpy(&key, response->data + off, sizeof(key));\
+sdk_core/device_manager.cpp-1478-    memcpy(\
+sdk_core/device_manager.cpp-1479-        &value_len,\
+sdk_core/device_manager.cpp-1480-        response->data + off + sizeof(key),\
+sdk_core/device_manager.cpp-1481-        sizeof(value_len));\
+\--\
+sdk_core/device_manager.cpp-1971-  }\
+sdk_core/device_manager.cpp-1972-\
+sdk_core/device_manager.cpp-1973-  {\
+sdk_core/device_manager.cpp-1974-    std::lock_guard\<std::mutex> lock(view_lidars_info_mutex\_);\
+sdk_core/device_manager.cpp-1975-    view_lidars_info\_.clear();\
+sdk_core/device_manager.cpp-1976-  }\
+sdk_core/device_manager.cpp-1977-\
+sdk_core/device_manager.cpp-1978-  is_view\_ = false;\
+sdk_core/device_manager.cpp:1979:  detection_host_ip\_.clear();\
+sdk_core/device_manager.cpp-1980-  is_stop_detection\_.store(true);\
+sdk_core/device_manager.cpp-1981-  return true;\
+sdk_core/device_manager.cpp-1982-}\
+sdk_core/device_manager.cpp-1983-\
+sdk_core/device_manager.cpp-1984-\
+sdk_core/device_manager.cpp-1985-DeviceManager::\~DeviceManager() {\
+sdk_core/device_manager.cpp-1986-  Destory();\
+sdk_core/device_manager.cpp-1987-}\
+sdk_core/device_manager.cpp-1988-\
+sdk_core/device_manager.cpp-1989-} // namespace lidar\
+sdk_core/device_manager.cpp-1990-} // namespace livox\
+\
+\===== 2. Custom lidar configuration call chain =====\
+sdk_core/command_handler/build_request.cpp-73-    LOG_ERROR("Build update view lidar cfg request failed, init imu host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-74-    return false;\
+sdk_core/command_handler/build_request.cpp-75-  }\
+sdk_core/command_handler/build_request.cpp-76-\
+sdk_core/command_handler/build_request.cpp-77-  memcpy(&(host_imu_ip_info_val->host_port), &view_lidar_info.host_imu_data_port, sizeof(view_lidar_info.host_imu_data_port));\
+sdk_core/command_handler/build_request.cpp-78-  memcpy(&(host_imu_ip_info_val->lidar_port), &view_lidar_info.lidar_imu_data_port, sizeof(view_lidar_info.lidar_imu_data_port));\
+sdk_core/command_handler/build_request.cpp-79-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-80-  return true;\
+sdk_core/command_handler/build_request.cpp-81-}\
+sdk_core/command_handler/build_request.cpp-82-\
+sdk_core/command_handler/build_request.cpp:83:bool BuildRequest::BuildUpdateMid360LidarCfgRequest(const LivoxLidarCfg& lidar_cfg,\
+sdk_core/command_handler/build_request.cpp-84-    uint8_t\* req_buf, uint16_t& req_len) {\
+sdk_core/command_handler/build_request.cpp-85-  \
+sdk_core/command_handler/build_request.cpp-86-  uint16_t key_num = 3;\
+sdk_core/command_handler/build_request.cpp-87-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-88-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-89-\
+sdk_core/command_handler/build_request.cpp-90-  LivoxLidarKeyValueParam \* state_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-91-  state_kv->key = static_cast\<uint16_t>(kKeyStateInfoHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-92-  state_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-93-  HostIpInfoValue\* host_state_ip_info_val = (HostIpInfoValue\*)&state_kv->value;\
+sdk_core/command_handler/build_request.cpp-94-  if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_state_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-95-    LOG_ERROR("Build update lidar cfg request failed, init host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-96-    return false;\
+sdk_core/command_handler/build_request.cpp-97-  }\
+sdk_core/command_handler/build_request.cpp-98-\
+sdk_core/command_handler/build_request.cpp-99-  if (lidar_cfg.host_net_info.multicast_ip.empty()) {\
+sdk_core/command_handler/build_request.cpp-100-    if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_state_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-101-      LOG_ERROR("Build update lidar cfg request failed, init host ip addr failed.");\
+\--\
+sdk_core/command_handler/build_request.cpp-154-  uint16_t lidar_imu_port = kMid360LidarImuDataPort;\
+sdk_core/command_handler/build_request.cpp-155-  memcpy(&(host_imu_ip_info_val->host_port), &lidar_cfg.host_net_info.imu_data_port, sizeof(lidar_cfg.host_net_info.imu_data_port));\
+sdk_core/command_handler/build_request.cpp-156-  memcpy(&(host_imu_ip_info_val->lidar_port), &lidar_imu_port, sizeof(lidar_imu_port));\
+sdk_core/command_handler/build_request.cpp-157-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-158-  // LOG_ERROR("Build imu host ip:{}, host_port:{}, lidar_port:{}", lidar_cfg.host_net_info.imu_data_ip.c_str(),\
+sdk_core/command_handler/build_request.cpp-159-  //     lidar_cfg.host_net_info.imu_data_port, lidar_imu_port);\
+sdk_core/command_handler/build_request.cpp-160-  return true;\
+sdk_core/command_handler/build_request.cpp-161-\
+sdk_core/command_handler/build_request.cpp-162-}\
+sdk_core/command_handler/build_request.cpp-163-\
+sdk_core/command_handler/build_request.cpp:164:bool BuildRequest::BuildUpdateLidarCfgRequest(const LivoxLidarCfg& lidar_cfg,\
+sdk_core/command_handler/build_request.cpp-165-    uint8_t\* req_buf, uint16_t& req_len) {\
+sdk_core/command_handler/build_request.cpp-166-  \
+sdk_core/command_handler/build_request.cpp-167-  uint16_t key_num = 0;\
+sdk_core/command_handler/build_request.cpp-168-  if(lidar_cfg.device_type == kLivoxLidarTypePA) {\
+sdk_core/command_handler/build_request.cpp-169-    key_num = 1;\
+sdk_core/command_handler/build_request.cpp-170-  } else {\
+sdk_core/command_handler/build_request.cpp-171-    key_num = 2;\
+sdk_core/command_handler/build_request.cpp-172-  }\
+sdk_core/command_handler/build_request.cpp-173-  \
+sdk_core/command_handler/build_request.cpp-174-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-175-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-176-\
+sdk_core/command_handler/build_request.cpp-177-  LivoxLidarKeyValueParam \* point_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-178-  point_kv->key = static_cast\<uint16_t>(kKeyLidarPointDataHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-179-  point_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-180-  HostIpInfoValue\* host_point_ip_info_val = (HostIpInfoValue\*)&point_kv->value;\
+sdk_core/command_handler/build_request.cpp-181-  if (lidar_cfg.host_net_info.multicast_ip.empty()) {\
+sdk_core/command_handler/build_request.cpp-182-    if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_point_ip_info_val)) {\
+\--\
+sdk_core/command_handler/mid360s_command_handler.cpp-123-    const auto cfg_it = custom_lidars\_.find(handle);\
+sdk_core/command_handler/mid360s_command_handler.cpp-124-    if (cfg_it == custom_lidars\_.end()) {\
+sdk_core/command_handler/mid360s_command_handler.cpp-125-      return;\
+sdk_core/command_handler/mid360s_command_handler.cpp-126-    }\
+sdk_core/command_handler/mid360s_command_handler.cpp-127-\
+sdk_core/command_handler/mid360s_command_handler.cpp-128-    // Copy the configuration before releasing the lock.\
+sdk_core/command_handler/mid360s_command_handler.cpp-129-    lidar_cfg = cfg_it->second;\
+sdk_core/command_handler/mid360s_command_handler.cpp-130-  }\
+sdk_core/command_handler/mid360s_command_handler.cpp-131-\
+sdk_core/command_handler/mid360s_command_handler.cpp-132-  // Network operations must not run while holding device_mutex\_.\
+sdk_core/command_handler/mid360s_command_handler.cpp:133:  SetCustomLidar(handle, lidar_cmd_port, lidar_cfg);\
+sdk_core/command_handler/mid360s_command_handler.cpp-134-}\
+sdk_core/command_handler/mid360s_command_handler.cpp-135-\
+sdk_core/command_handler/mid360s_command_handler.cpp-136-void Mid360sCommandHandler::SetViewLidar(const ViewLidarIpInfo& view_lidar_info) {\
+sdk_core/command_handler/mid360s_command_handler.cpp-137-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+sdk_core/command_handler/mid360s_command_handler.cpp-138-  uint16_t req_len = 0;\
+sdk_core/command_handler/mid360s_command_handler.cpp-139-  if (!BuildRequest::BuildUpdateViewLidarCfgRequest(view_lidar_info, req_buff, req_len)) {\
+sdk_core/command_handler/mid360s_command_handler.cpp-140-    LOG_ERROR("Build update view lidar cfg request failed.");\
+sdk_core/command_handler/mid360s_command_handler.cpp-141-    return;\
+sdk_core/command_handler/mid360s_command_handler.cpp-142-  }\
+sdk_core/command_handler/mid360s_command_handler.cpp-143-\
+sdk_core/command_handler/mid360s_command_handler.cpp-144-  struct in_addr addr = {};\
+sdk_core/command_handler/mid360s_command_handler.cpp-145-  addr.s_addr = view_lidar_info.handle;\
+sdk_core/command_handler/mid360s_command_handler.cpp-146-  char lidar_ip_buffer[INET_ADDRSTRLEN] = {};\
+sdk_core/command_handler/mid360s_command_handler.cpp-147-  if (::inet_ntop(AF_INET, &addr, lidar_ip_buffer,\
+sdk_core/command_handler/mid360s_command_handler.cpp-148-                  sizeof(lidar_ip_buffer)) == nullptr) {\
+sdk_core/command_handler/mid360s_command_handler.cpp-149-    LOG_ERROR("Failed to convert view lidar IPv4 address.");\
+sdk_core/command_handler/mid360s_command_handler.cpp-150-    return;\
+sdk_core/command_handler/mid360s_command_handler.cpp-151-  }\
+sdk_core/command_handler/mid360s_command_handler.cpp-152-  std::string lidar_ip(lidar_ip_buffer);\
+sdk_core/command_handler/mid360s_command_handler.cpp-153-  uint16_t seq = GenerateSeq::GetSeq();\
+sdk_core/command_handler/mid360s_command_handler.cpp-154-  Command command(seq, kCommandIDLidarWorkModeControl, kCommandTypeCmd, kHostSend, req_buff, req_len, view_lidar_info.handle,\
+sdk_core/command_handler/mid360s_command_handler.cpp-155-      lidar_ip, MakeCommandCallback\<LivoxLidarAsyncControlResponse>(Mid360sCommandHandler::UpdateLidarCallback, this));\
+sdk_core/command_handler/mid360s_command_handler.cpp-156-  SendCommand(command, view_lidar_info.lidar_cmd_port);\
+sdk_core/command_handler/mid360s_command_handler.cpp-157-}\
+sdk_core/command_handler/mid360s_command_handler.cpp-158-\
+sdk_core/command_handler/mid360s_command_handler.cpp:159:void Mid360sCommandHandler::SetCustomLidar(const uint32_t handle, const uint16_t lidar_cmd_port, const LivoxLidarCfg& lidar_cfg) {\
+sdk_core/command_handler/mid360s_command_handler.cpp-160-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+sdk_core/command_handler/mid360s_command_handler.cpp-161-  uint16_t req_len = 0;\
+sdk_core/command_handler/mid360s_command_handler.cpp:162:  if (!BuildRequest::BuildUpdateMid360LidarCfgRequest(lidar_cfg, req_buff, req_len)) {\
+sdk_core/command_handler/mid360s_command_handler.cpp-163-    LOG_ERROR("Build update lidar cfg request failed.");\
+sdk_core/command_handler/mid360s_command_handler.cpp-164-    return;\
+sdk_core/command_handler/mid360s_command_handler.cpp-165-  }\
+sdk_core/command_handler/mid360s_command_handler.cpp-166-\
+sdk_core/command_handler/mid360s_command_handler.cpp-167-  struct in_addr addr = {};\
+sdk_core/command_handler/mid360s_command_handler.cpp-168-  addr.s_addr = handle;\
+sdk_core/command_handler/mid360s_command_handler.cpp-169-  char lidar_ip_buffer[INET_ADDRSTRLEN] = {};\
+sdk_core/command_handler/mid360s_command_handler.cpp-170-  if (::inet_ntop(AF_INET, &addr, lidar_ip_buffer,\
+sdk_core/command_handler/mid360s_command_handler.cpp-171-                  sizeof(lidar_ip_buffer)) == nullptr) {\
+sdk_core/command_handler/mid360s_command_handler.cpp-172-    LOG_ERROR("Failed to convert custom lidar IPv4 address.");\
+sdk_core/command_handler/mid360s_command_handler.cpp-173-    return;\
+sdk_core/command_handler/mid360s_command_handler.cpp-174-  }\
+sdk_core/command_handler/mid360s_command_handler.cpp-175-  std::string lidar_ip(lidar_ip_buffer);\
+sdk_core/command_handler/mid360s_command_handler.cpp-176-  uint16_t seq = GenerateSeq::GetSeq();\
+sdk_core/command_handler/mid360s_command_handler.cpp-177-  Command command(seq, kCommandIDLidarWorkModeControl, kCommandTypeCmd, kHostSend, req_buff, req_len, handle,\
+sdk_core/command_handler/mid360s_command_handler.cpp-178-      lidar_ip, MakeCommandCallback\<LivoxLidarAsyncControlResponse>(Mid360sCommandHandler::UpdateLidarCallback, this));\
+sdk_core/command_handler/mid360s_command_handler.cpp-179-  SendCommand(command, lidar_cmd_port);\
+sdk_core/command_handler/mid360s_command_handler.cpp-180-}\
+\--\
+sdk_core/command_handler/hap_command_handler.cpp-123-    const auto cfg_it = custom_lidars\_.find(handle);\
+sdk_core/command_handler/hap_command_handler.cpp-124-    if (cfg_it == custom_lidars\_.end()) {\
+sdk_core/command_handler/hap_command_handler.cpp-125-      return;\
+sdk_core/command_handler/hap_command_handler.cpp-126-    }\
+sdk_core/command_handler/hap_command_handler.cpp-127-\
+sdk_core/command_handler/hap_command_handler.cpp-128-    // Copy the configuration before releasing the lock.\
+sdk_core/command_handler/hap_command_handler.cpp-129-    lidar_cfg = cfg_it->second;\
+sdk_core/command_handler/hap_command_handler.cpp-130-  }\
+sdk_core/command_handler/hap_command_handler.cpp-131-\
+sdk_core/command_handler/hap_command_handler.cpp-132-  // Network operations must not run while holding device_mutex\_.\
+sdk_core/command_handler/hap_command_handler.cpp:133:  SetCustomLidar(handle, lidar_cmd_port, lidar_cfg);\
+sdk_core/command_handler/hap_command_handler.cpp-134-}\
+sdk_core/command_handler/hap_command_handler.cpp-135-\
+sdk_core/command_handler/hap_command_handler.cpp-136-void HapCommandHandler::SetViewLidar(const ViewLidarIpInfo& view_lidar_info) {\
+sdk_core/command_handler/hap_command_handler.cpp-137-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+sdk_core/command_handler/hap_command_handler.cpp-138-  uint16_t req_len = 0;\
+sdk_core/command_handler/hap_command_handler.cpp-139-  if (!BuildRequest::BuildUpdateViewLidarCfgRequest(view_lidar_info, req_buff, req_len)) {\
+sdk_core/command_handler/hap_command_handler.cpp-140-    LOG_ERROR("Build update view lidar cfg request failed.");\
+sdk_core/command_handler/hap_command_handler.cpp-141-    return;\
+sdk_core/command_handler/hap_command_handler.cpp-142-  }\
+sdk_core/command_handler/hap_command_handler.cpp-143-\
+sdk_core/command_handler/hap_command_handler.cpp-144-  struct in_addr addr = {};\
+sdk_core/command_handler/hap_command_handler.cpp-145-  addr.s_addr = view_lidar_info.handle;\
+sdk_core/command_handler/hap_command_handler.cpp-146-  char lidar_ip_buffer[INET_ADDRSTRLEN] = {};\
+sdk_core/command_handler/hap_command_handler.cpp-147-  if (::inet_ntop(AF_INET, &addr, lidar_ip_buffer,\
+sdk_core/command_handler/hap_command_handler.cpp-148-                  sizeof(lidar_ip_buffer)) == nullptr) {\
+sdk_core/command_handler/hap_command_handler.cpp-149-    LOG_ERROR("Failed to convert view lidar IPv4 address.");\
+sdk_core/command_handler/hap_command_handler.cpp-150-    return;\
+sdk_core/command_handler/hap_command_handler.cpp-151-  }\
+sdk_core/command_handler/hap_command_handler.cpp-152-  std::string lidar_ip(lidar_ip_buffer);\
+sdk_core/command_handler/hap_command_handler.cpp-153-  uint16_t seq = GenerateSeq::GetSeq();\
+sdk_core/command_handler/hap_command_handler.cpp-154-  Command command(seq, kCommandIDLidarWorkModeControl, kCommandTypeCmd, kHostSend, req_buff, req_len, view_lidar_info.handle,\
+sdk_core/command_handler/hap_command_handler.cpp-155-      lidar_ip, MakeCommandCallback\<LivoxLidarAsyncControlResponse>(HapCommandHandler::UpdateLidarCallback, this));\
+sdk_core/command_handler/hap_command_handler.cpp-156-  SendCommand(command, view_lidar_info.lidar_cmd_port);\
+sdk_core/command_handler/hap_command_handler.cpp-157-}\
+sdk_core/command_handler/hap_command_handler.cpp-158-\
+sdk_core/command_handler/hap_command_handler.cpp:159:void HapCommandHandler::SetCustomLidar(const uint32_t handle, const uint16_t lidar_cmd_port, const LivoxLidarCfg& lidar_cfg) {\
+sdk_core/command_handler/hap_command_handler.cpp-160-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+sdk_core/command_handler/hap_command_handler.cpp-161-  uint16_t req_len = 0;\
+sdk_core/command_handler/hap_command_handler.cpp:162:  if (!BuildRequest::BuildUpdateLidarCfgRequest(lidar_cfg, req_buff, req_len)) {\
+sdk_core/command_handler/hap_command_handler.cpp-163-    LOG_ERROR("Build update lidar cfg request failed.");\
+sdk_core/command_handler/hap_command_handler.cpp-164-    return;\
+sdk_core/command_handler/hap_command_handler.cpp-165-  }\
+sdk_core/command_handler/hap_command_handler.cpp-166-\
+sdk_core/command_handler/hap_command_handler.cpp-167-  struct in_addr addr = {};\
+sdk_core/command_handler/hap_command_handler.cpp-168-  addr.s_addr = handle;\
+sdk_core/command_handler/hap_command_handler.cpp-169-  char lidar_ip_buffer[INET_ADDRSTRLEN] = {};\
+sdk_core/command_handler/hap_command_handler.cpp-170-  if (::inet_ntop(AF_INET, &addr, lidar_ip_buffer,\
+sdk_core/command_handler/hap_command_handler.cpp-171-                  sizeof(lidar_ip_buffer)) == nullptr) {\
+sdk_core/command_handler/hap_command_handler.cpp-172-    LOG_ERROR("Failed to convert custom lidar IPv4 address.");\
+sdk_core/command_handler/hap_command_handler.cpp-173-    return;\
+sdk_core/command_handler/hap_command_handler.cpp-174-  }\
+sdk_core/command_handler/hap_command_handler.cpp-175-  std::string lidar_ip(lidar_ip_buffer);\
+sdk_core/command_handler/hap_command_handler.cpp-176-  uint16_t seq = GenerateSeq::GetSeq();\
+sdk_core/command_handler/hap_command_handler.cpp-177-  Command command(seq, kCommandIDLidarWorkModeControl, kCommandTypeCmd, kHostSend, req_buff, req_len, handle,\
+sdk_core/command_handler/hap_command_handler.cpp-178-      lidar_ip, MakeCommandCallback\<LivoxLidarAsyncControlResponse>(HapCommandHandler::UpdateLidarCallback, this));\
+sdk_core/command_handler/hap_command_handler.cpp-179-  SendCommand(command, lidar_cmd_port);\
+sdk_core/command_handler/hap_command_handler.cpp-180-}\
+\--\
+sdk_core/command_handler/mid360_command_handler.cpp-123-    const auto cfg_it = custom_lidars\_.find(handle);\
+sdk_core/command_handler/mid360_command_handler.cpp-124-    if (cfg_it == custom_lidars\_.end()) {\
+sdk_core/command_handler/mid360_command_handler.cpp-125-      return;\
+sdk_core/command_handler/mid360_command_handler.cpp-126-    }\
+sdk_core/command_handler/mid360_command_handler.cpp-127-\
+sdk_core/command_handler/mid360_command_handler.cpp-128-    // Copy the configuration before releasing the lock.\
+sdk_core/command_handler/mid360_command_handler.cpp-129-    lidar_cfg = cfg_it->second;\
+sdk_core/command_handler/mid360_command_handler.cpp-130-  }\
+sdk_core/command_handler/mid360_command_handler.cpp-131-\
+sdk_core/command_handler/mid360_command_handler.cpp-132-  // Network operations must not run while holding device_mutex\_.\
+sdk_core/command_handler/mid360_command_handler.cpp:133:  SetCustomLidar(handle, lidar_cmd_port, lidar_cfg);\
+sdk_core/command_handler/mid360_command_handler.cpp-134-}\
+sdk_core/command_handler/mid360_command_handler.cpp-135-\
+sdk_core/command_handler/mid360_command_handler.cpp-136-void Mid360CommandHandler::SetViewLidar(const ViewLidarIpInfo& view_lidar_info) {\
+sdk_core/command_handler/mid360_command_handler.cpp-137-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+sdk_core/command_handler/mid360_command_handler.cpp-138-  uint16_t req_len = 0;\
+sdk_core/command_handler/mid360_command_handler.cpp-139-  if (!BuildRequest::BuildUpdateViewLidarCfgRequest(view_lidar_info, req_buff, req_len)) {\
+sdk_core/command_handler/mid360_command_handler.cpp-140-    LOG_ERROR("Build update view lidar cfg request failed.");\
+sdk_core/command_handler/mid360_command_handler.cpp-141-    return;\
+sdk_core/command_handler/mid360_command_handler.cpp-142-  }\
+sdk_core/command_handler/mid360_command_handler.cpp-143-\
+sdk_core/command_handler/mid360_command_handler.cpp-144-  struct in_addr addr = {};\
+sdk_core/command_handler/mid360_command_handler.cpp-145-  addr.s_addr = view_lidar_info.handle;\
+sdk_core/command_handler/mid360_command_handler.cpp-146-  char lidar_ip_buffer[INET_ADDRSTRLEN] = {};\
+sdk_core/command_handler/mid360_command_handler.cpp-147-  if (::inet_ntop(AF_INET, &addr, lidar_ip_buffer,\
+sdk_core/command_handler/mid360_command_handler.cpp-148-                  sizeof(lidar_ip_buffer)) == nullptr) {\
+sdk_core/command_handler/mid360_command_handler.cpp-149-    LOG_ERROR("Failed to convert view lidar IPv4 address.");\
+sdk_core/command_handler/mid360_command_handler.cpp-150-    return;\
+sdk_core/command_handler/mid360_command_handler.cpp-151-  }\
+sdk_core/command_handler/mid360_command_handler.cpp-152-  std::string lidar_ip(lidar_ip_buffer);\
+sdk_core/command_handler/mid360_command_handler.cpp-153-  uint16_t seq = GenerateSeq::GetSeq();\
+sdk_core/command_handler/mid360_command_handler.cpp-154-  Command command(seq, kCommandIDLidarWorkModeControl, kCommandTypeCmd, kHostSend, req_buff, req_len, view_lidar_info.handle,\
+sdk_core/command_handler/mid360_command_handler.cpp-155-      lidar_ip, MakeCommandCallback\<LivoxLidarAsyncControlResponse>(Mid360CommandHandler::UpdateLidarCallback, this));\
+sdk_core/command_handler/mid360_command_handler.cpp-156-  SendCommand(command, view_lidar_info.lidar_cmd_port);\
+sdk_core/command_handler/mid360_command_handler.cpp-157-}\
+sdk_core/command_handler/mid360_command_handler.cpp-158-\
+sdk_core/command_handler/mid360_command_handler.cpp:159:void Mid360CommandHandler::SetCustomLidar(const uint32_t handle, const uint16_t lidar_cmd_port, const LivoxLidarCfg& lidar_cfg) {\
+sdk_core/command_handler/mid360_command_handler.cpp-160-  uint8_t req_buff[kMaxCommandBufferSize] = {0};\
+sdk_core/command_handler/mid360_command_handler.cpp-161-  uint16_t req_len = 0;\
+sdk_core/command_handler/mid360_command_handler.cpp:162:  if (!BuildRequest::BuildUpdateMid360LidarCfgRequest(lidar_cfg, req_buff, req_len)) {\
+sdk_core/command_handler/mid360_command_handler.cpp-163-    LOG_ERROR("Build update lidar cfg request failed.");\
+sdk_core/command_handler/mid360_command_handler.cpp-164-    return;\
+sdk_core/command_handler/mid360_command_handler.cpp-165-  }\
+sdk_core/command_handler/mid360_command_handler.cpp-166-\
+sdk_core/command_handler/mid360_command_handler.cpp-167-  struct in_addr addr = {};\
+sdk_core/command_handler/mid360_command_handler.cpp-168-  addr.s_addr = handle;\
+sdk_core/command_handler/mid360_command_handler.cpp-169-  char lidar_ip_buffer[INET_ADDRSTRLEN] = {};\
+sdk_core/command_handler/mid360_command_handler.cpp-170-  if (::inet_ntop(AF_INET, &addr, lidar_ip_buffer,\
+sdk_core/command_handler/mid360_command_handler.cpp-171-                  sizeof(lidar_ip_buffer)) == nullptr) {\
+sdk_core/command_handler/mid360_command_handler.cpp-172-    LOG_ERROR("Failed to convert custom lidar IPv4 address.");\
+sdk_core/command_handler/mid360_command_handler.cpp-173-    return;\
+sdk_core/command_handler/mid360_command_handler.cpp-174-  }\
+sdk_core/command_handler/mid360_command_handler.cpp-175-  std::string lidar_ip(lidar_ip_buffer);\
+sdk_core/command_handler/mid360_command_handler.cpp-176-  uint16_t seq = GenerateSeq::GetSeq();\
+sdk_core/command_handler/mid360_command_handler.cpp-177-  Command command(seq, kCommandIDLidarWorkModeControl, kCommandTypeCmd, kHostSend, req_buff, req_len, handle,\
+sdk_core/command_handler/mid360_command_handler.cpp-178-      lidar_ip, MakeCommandCallback\<LivoxLidarAsyncControlResponse>(Mid360CommandHandler::UpdateLidarCallback, this));\
+sdk_core/command_handler/mid360_command_handler.cpp-179-  SendCommand(command, lidar_cmd_port);\
+sdk_core/command_handler/mid360_command_handler.cpp-180-}\
+\--\
+sdk_core/command_handler/build_request.h-40-\
+sdk_core/command_handler/build_request.h-41-#include \<memory>\
+sdk_core/command_handler/build_request.h-42-\
+sdk_core/command_handler/build_request.h-43-namespace livox {\
+sdk_core/command_handler/build_request.h-44-namespace lidar {\
+sdk_core/command_handler/build_request.h-45-\
+sdk_core/command_handler/build_request.h-46-\
+sdk_core/command_handler/build_request.h-47-class BuildRequest {\
+sdk_core/command_handler/build_request.h-48- public:\
+sdk_core/command_handler/build_request.h-49-  static bool BuildUpdateViewLidarCfgRequest(const ViewLidarIpInfo& view_lidar_info, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h:50:  static bool BuildUpdateLidarCfgRequest(const LivoxLidarCfg& lidar_cfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h:51:  static bool BuildUpdateMid360LidarCfgRequest(const LivoxLidarCfg& lidar_cfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-52-  static bool BuildSetLidarIPInfoRequest(const LivoxLidarIpInfo& ip_config, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-53-  static bool BuildSetHostStateInfoIPCfgRequest(const HostStateInfoIpInfo& host_state_info_ipcfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-54-  static bool BuildSetHostPointDataIPInfoRequest(const HostPointIPInfo& lidar_ip_config, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-55-  static bool BuildSetHostImuDataIPInfoRequest(const HostImuDataIPInfo& host_imu_ipcfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-56-  static bool IpToU8(const std::string& src, const std::string& seq, std::vector\<uint8_t>& result);\
+sdk_core/command_handler/build_request.h-57- private:\
+sdk_core/command_handler/build_request.h-58-  static bool InitLidarIpinfoVal(const LivoxLidarIpInfo& lidar_ip_config, LivoxLidarIpInfoValue\* lidar_ipinfo_val_ptr);\
+sdk_core/command_handler/build_request.h-59-  static bool InitMulticastHostIpAddr(const std::string& multicast_ip, HostIpInfoValue\* host_ipinfo_val_ptr);\
+sdk_core/command_handler/build_request.h-60-  static bool InitHostIpAddr(const std::string& host_ip, HostIpInfoValue\* host_ipinfo_val_ptr);\
+sdk_core/command_handler/build_request.h-61-};\
+sdk_core/command_handler/build_request.h-62-\
+sdk_core/command_handler/build_request.h-63-} // namespace direct\
+sdk_core/command_handler/build_request.h-64-} // namespace livox\
+sdk_core/command_handler/build_request.h-65-\
+sdk_core/command_handler/build_request.h-66-# endif // LIVOX_BUILD_REQUEST_H\_\
+\--\
+sdk_core/command_handler/mid360_command_handler.h-54-  virtual bool Init(const std::map\<uint32_t, LivoxLidarCfg>& custom_lidars_cfg_map);\
+sdk_core/command_handler/mid360_command_handler.h-55-  virtual void Handle(const uint32_t handle, uint16_t lidar_port, const Command& command);\
+sdk_core/command_handler/mid360_command_handler.h-56-  virtual void UpdateLidarCfg(const ViewLidarIpInfo& view_lidar_info);\
+sdk_core/command_handler/mid360_command_handler.h-57-  virtual void UpdateLidarCfg(const uint32_t handle, const uint16_t lidar_cmd_port);\
+sdk_core/command_handler/mid360_command_handler.h-58-  virtual livox_status SendCommand(const Command& command);  \
+sdk_core/command_handler/mid360_command_handler.h-59-  virtual livox_status SendLoggerCommand(const Command &command);\
+sdk_core/command_handler/mid360_command_handler.h-60-\
+sdk_core/command_handler/mid360_command_handler.h-61-  static void UpdateLidarCallback(livox_status status, uint32_t handle, LivoxLidarAsyncControlResponse \*response, void \*client_data);\
+sdk_core/command_handler/mid360_command_handler.h-62-  void AddDevice(const uint32_t handle);\
+sdk_core/command_handler/mid360_command_handler.h-63- private:\
+sdk_core/command_handler/mid360_command_handler.h:64:  void SetCustomLidar(const uint32_t handle, const uint16_t lidar_cmd_port, const LivoxLidarCfg& lidar_cfg);\
+sdk_core/command_handler/mid360_command_handler.h-65-  void SetViewLidar(const ViewLidarIpInfo& view_lidar_info);\
+sdk_core/command_handler/mid360_command_handler.h-66-  livox_status SendCommand(const Command &command, const uint16_t lidar_cmd_port);\
+sdk_core/command_handler/mid360_command_handler.h-67-\
+sdk_core/command_handler/mid360_command_handler.h-68-  \
+sdk_core/command_handler/mid360_command_handler.h-69-  bool GetHostInfo(const uint32_t handle, std::string& host_ip, uint16_t& cmd_port);\
+sdk_core/command_handler/mid360_command_handler.h-70-\
+sdk_core/command_handler/mid360_command_handler.h-71-  void CommandsHandle(TimePoint now);\
+sdk_core/command_handler/mid360_command_handler.h-72-\
+sdk_core/command_handler/mid360_command_handler.h-73-  void OnCommand(uint32_t handle, const Command &command);\
+sdk_core/command_handler/mid360_command_handler.h-74-  void OnCommandAck(const uint32_t handle, const Command &command);\
+sdk_core/command_handler/mid360_command_handler.h-75-  void OnCommandCmd(const uint32_t handle, const uint16_t lidar_port, const Command &command);\
+sdk_core/command_handler/mid360_command_handler.h-76-  bool IsStatusException(const Command &command);\
+sdk_core/command_handler/mid360_command_handler.h-77-  void QueryDiagnosisInfo(uint32_t handle);\
+sdk_core/command_handler/mid360_command_handler.h-78-  void OnLidarInfoChange(const Command &command);\
+sdk_core/command_handler/mid360_command_handler.h-79- private:\
+sdk_core/command_handler/mid360_command_handler.h-80-  std::unique_ptr\<CommPort> comm_port\_;\
+sdk_core/command_handler/mid360_command_handler.h-81-  std::mutex device_mutex\_;\
+sdk_core/command_handler/mid360_command_handler.h-82-  std::set\<uint32_t> devices\_;\
+\--\
+sdk_core/command_handler/hap_command_handler.h-55-  virtual bool Init(const std::map\<uint32_t, LivoxLidarCfg>& custom_lidars_cfg_map);\
+sdk_core/command_handler/hap_command_handler.h-56-  virtual void Handle(const uint32_t handle, uint16_t lidar_port, const Command& command);\
+sdk_core/command_handler/hap_command_handler.h-57-  virtual void UpdateLidarCfg(const ViewLidarIpInfo& view_lidar_info);\
+sdk_core/command_handler/hap_command_handler.h-58-  virtual void UpdateLidarCfg(const uint32_t handle, const uint16_t lidar_cmd_port);\
+sdk_core/command_handler/hap_command_handler.h-59-  virtual livox_status SendCommand(const Command& command);\
+sdk_core/command_handler/hap_command_handler.h-60-  virtual livox_status SendLoggerCommand(const Command &command);\
+sdk_core/command_handler/hap_command_handler.h-61-\
+sdk_core/command_handler/hap_command_handler.h-62-  static void UpdateLidarCallback(livox_status status, uint32_t handle, LivoxLidarAsyncControlResponse \*response, void \*client_data);\
+sdk_core/command_handler/hap_command_handler.h-63-  void AddDevice(const uint32_t handle);\
+sdk_core/command_handler/hap_command_handler.h-64- private:\
+sdk_core/command_handler/hap_command_handler.h:65:  void SetCustomLidar(const uint32_t handle, const uint16_t lidar_cmd_port, const LivoxLidarCfg& lidar_cfg);\
+sdk_core/command_handler/hap_command_handler.h-66-  void SetViewLidar(const ViewLidarIpInfo& view_lidar_info);\
+sdk_core/command_handler/hap_command_handler.h-67-  livox_status SendCommand(const Command &command, const uint16_t lidar_cmd_port);\
+sdk_core/command_handler/hap_command_handler.h-68-\
+sdk_core/command_handler/hap_command_handler.h-69-  \
+sdk_core/command_handler/hap_command_handler.h-70-  bool GetHostInfo(const uint32_t handle, std::string& host_ip, uint16_t& cmd_port);\
+sdk_core/command_handler/hap_command_handler.h-71-\
+sdk_core/command_handler/hap_command_handler.h-72-  void CommandsHandle(TimePoint now);\
+sdk_core/command_handler/hap_command_handler.h-73-\
+sdk_core/command_handler/hap_command_handler.h-74-  void OnCommand(uint32_t handle, const Command &command);\
+sdk_core/command_handler/hap_command_handler.h-75-  void OnCommandAck(uint32_t handle, const Command &command);\
+sdk_core/command_handler/hap_command_handler.h-76-  void OnCommandCmd(const uint32_t handle, const uint16_t lidar_port, const Command &command);\
+sdk_core/command_handler/hap_command_handler.h-77-  bool IsStatusException(const Command &command);\
+sdk_core/command_handler/hap_command_handler.h-78-  void QueryDiagnosisInfo(uint32_t handle);\
+sdk_core/command_handler/hap_command_handler.h-79-  void OnLidarInfoChange(const Command &command);\
+sdk_core/command_handler/hap_command_handler.h-80- private:\
+sdk_core/command_handler/hap_command_handler.h-81-  std::unique_ptr\<CommPort> comm_port\_;\
+sdk_core/command_handler/hap_command_handler.h-82-  std::mutex device_mutex\_;\
+sdk_core/command_handler/hap_command_handler.h-83-  std::set\<uint32_t> devices\_;\
+\--\
+sdk_core/command_handler/mid360s_command_handler.h-54-  virtual bool Init(const std::map\<uint32_t, LivoxLidarCfg>& custom_lidars_cfg_map);\
+sdk_core/command_handler/mid360s_command_handler.h-55-  virtual void Handle(const uint32_t handle, uint16_t lidar_port, const Command& command);\
+sdk_core/command_handler/mid360s_command_handler.h-56-  virtual void UpdateLidarCfg(const ViewLidarIpInfo& view_lidar_info);\
+sdk_core/command_handler/mid360s_command_handler.h-57-  virtual void UpdateLidarCfg(const uint32_t handle, const uint16_t lidar_cmd_port);\
+sdk_core/command_handler/mid360s_command_handler.h-58-  virtual livox_status SendCommand(const Command& command);  \
+sdk_core/command_handler/mid360s_command_handler.h-59-  virtual livox_status SendLoggerCommand(const Command &command);\
+sdk_core/command_handler/mid360s_command_handler.h-60-\
+sdk_core/command_handler/mid360s_command_handler.h-61-  static void UpdateLidarCallback(livox_status status, uint32_t handle, LivoxLidarAsyncControlResponse \*response, void \*client_data);\
+sdk_core/command_handler/mid360s_command_handler.h-62-  void AddDevice(const uint32_t handle);\
+sdk_core/command_handler/mid360s_command_handler.h-63- private:\
+sdk_core/command_handler/mid360s_command_handler.h:64:  void SetCustomLidar(const uint32_t handle, const uint16_t lidar_cmd_port, const LivoxLidarCfg& lidar_cfg);\
+sdk_core/command_handler/mid360s_command_handler.h-65-  void SetViewLidar(const ViewLidarIpInfo& view_lidar_info);\
+sdk_core/command_handler/mid360s_command_handler.h-66-  livox_status SendCommand(const Command &command, const uint16_t lidar_cmd_port);\
+sdk_core/command_handler/mid360s_command_handler.h-67-\
+sdk_core/command_handler/mid360s_command_handler.h-68-  \
+sdk_core/command_handler/mid360s_command_handler.h-69-  bool GetHostInfo(const uint32_t handle, std::string& host_ip, uint16_t& cmd_port);\
+sdk_core/command_handler/mid360s_command_handler.h-70-\
+sdk_core/command_handler/mid360s_command_handler.h-71-  void CommandsHandle(TimePoint now);\
+sdk_core/command_handler/mid360s_command_handler.h-72-\
+sdk_core/command_handler/mid360s_command_handler.h-73-  void OnCommand(uint32_t handle, const Command &command);\
+sdk_core/command_handler/mid360s_command_handler.h-74-  void OnCommandAck(const uint32_t handle, const Command &command);\
+sdk_core/command_handler/mid360s_command_handler.h-75-  void OnCommandCmd(const uint32_t handle, const uint16_t lidar_port, const Command &command);\
+sdk_core/command_handler/mid360s_command_handler.h-76-  bool IsStatusException(const Command &command);\
+sdk_core/command_handler/mid360s_command_handler.h-77-  void QueryDiagnosisInfo(uint32_t handle);\
+sdk_core/command_handler/mid360s_command_handler.h-78-  void OnLidarInfoChange(const Command &command);\
+sdk_core/command_handler/mid360s_command_handler.h-79- private:\
+sdk_core/command_handler/mid360s_command_handler.h-80-  std::unique_ptr\<CommPort> comm_port\_;\
+sdk_core/command_handler/mid360s_command_handler.h-81-  std::mutex device_mutex\_;\
+sdk_core/command_handler/mid360s_command_handler.h-82-  std::set\<uint32_t> devices\_;\
+\
+\===== 3. Host IP assignments and socket creation paths =====\
+grep: Unmatched ( or \\(\
+\
+\===== 4. DeviceManager initialization sequence =====\
+65-      is_stop_detection\_(false),\
+66-      detection_thread\_(nullptr),\
+67-      is_view\_(false),\
+68-      detection_host_ip\_(""),\
+69-      enable_save_log\_(false) {\
+70-}\
+71-\
+72-DeviceManager& DeviceManager::GetInstance() {\
+73-  static DeviceManager device_manager;\
+74-  return device_manager;\
+75-}\
+76-\
+77:bool DeviceManager::Init(const std::string& host_ip, const LivoxLidarLoggerCfgInfo\* log_cfg_info) {\
+78-  is_shutting_down\_.store(false);\
+79-  is_view\_ = true;\
+80-  detection_host_ip\_ = host_ip;\
+81-  comm_port\_.reset(new CommPort());\
+82-\
+83-  std::shared_ptr\<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr(new LivoxLidarLoggerCfg());\
+84-  if (log_cfg_info != nullptr) {\
+85-    lidar_logger_cfg_ptr->lidar_log_enable = log_cfg_info->lidar_log_enable;\
+86-    lidar_logger_cfg_ptr->lidar_log_cache_size = log_cfg_info->lidar_log_cache_size;\
+87-    lidar_logger_cfg_ptr->lidar_log_path = log_cfg_info->lidar_log_path;\
+88-    \
+89-    if(!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {\
+90-      LOG_ERROR("Set the debug point cloud file storage path failed.");\
+91-      return false;\
+92-    }\
+93-  }\
+94-\
+95-  if (!LoggerManager::GetInstance().Init(lidar_logger_cfg_ptr)) {\
+96-    LOG_ERROR("Logger manager init failed.");\
+97-    return false;\
+98-  }\
+99-\
+100-  if (!GeneralCommandHandler::GetInstance().Init(host_ip ,is_view\_, this)) {\
+101-    LOG_ERROR("General command handle init failed.");\
+102-    return false;\
+103-  }\
+104-\
+105-  if (!DataHandler::GetInstance().Init()) {\
+106-    LOG_ERROR("Data handle init failed.");\
+107-    return false;\
+\--\
+109-\
+110-  if (!CreateIOThread()) {\
+111-    LOG_ERROR("Create IO thread failed.");\
+112-    return false;\
+113-  }\
+114-\
+115-  // Detection callbacks may immediately send firmware/configuration commands.\
+116-  if (!GeneralCommandHandler::GetInstance().StartAcceptingInternalCommands()) {\
+117-    LOG_ERROR("Failed to enable internal command admission.");\
+118-    return false;\
+119-  }\
+120-\
+121:  if (!CreateDetectionChannel()) {\
+122-    LOG_ERROR("Create detection channel failed.");\
+123-    return false;\
+124-  }\
+125-\
+126-  is_stop_detection\_.store(false);\
+127-  detection_thread\_ = std::make_shared\<std::thread>(&DeviceManager::DetectionLidars, this);\
+128-  return true;\
+129-}\
+130-\
+131:bool DeviceManager::Init(std::shared_ptr\<std::vector\<LivoxLidarCfg>>& lidars_cfg_ptr,\
+132-                         std::shared_ptr\<std::vector\<LivoxLidarCfg>>& custom_lidars_cfg_ptr,\
+133-                         std::shared_ptr\<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr,\
+134-                         std::shared_ptr\<LivoxLidarSdkFrameworkCfg>& sdk_framework_cfg_ptr) {\
+135-  is_shutting_down\_.store(false);\
+136-  is_view\_ = false;\
+137-  lidars_cfg_ptr\_ = lidars_cfg_ptr;\
+138-  custom_lidars_cfg_ptr\_ = custom_lidars_cfg_ptr;\
+139-  lidar_logger_cfg_ptr\_ = lidar_logger_cfg_ptr;\
+140-  sdk_framework_cfg_ptr\_ = sdk_framework_cfg_ptr;\
+141-\
+142-  if (lidars_cfg_ptr\_ && !(lidars_cfg_ptr\_->empty())) {\
+143-    detection_host_ip\_ = lidars_cfg_ptr\_->at(0).host_net_info.host_ip;\
+144-  } else if (custom_lidars_cfg_ptr && !(custom_lidars_cfg_ptr->empty())) {\
+145-    detection_host_ip\_ = custom_lidars_cfg_ptr->at(0).host_net_info.host_ip;\
+146-  } else {\
+147-    LOG_ERROR("Device manager init failed, can not find cmd host ip.");\
+148-    return false;\
+149-  }\
+150-  comm_port\_.reset(new CommPort());\
+151-  \
+152-  if (!lidar_logger_cfg_ptr) {\
+153-    LOG_ERROR("lidar_logger_cfg_ptr is nullptr.");\
+154-    return false;\
+155-  }\
+156-\
+157-  if (!DebugPointCloudManager::GetInstance().SetStorePath(lidar_logger_cfg_ptr->lidar_log_path)) {\
+158-    LOG_ERROR("Set the debug point cloud file storage path failed.");\
+159-    return false;\
+160-  }\
+161-\
+\--\
+172-  if (!DataHandler::GetInstance().Init()) {\
+173-    LOG_ERROR("Data handle init failed.");\
+174-    return false;\
+175-  }\
+176-\
+177-  GetLidarConfigMap();\
+178-\
+179-  if (!CreateIOThread()) {\
+180-    LOG_ERROR("Create IO thread failed.");\
+181-    return false;\
+182-  }\
+183-\
+184:  // CreateChannel registers the detection socket, which may deliver data\
+185-  // immediately. Internal firmware/config commands must already be admitted.\
+186-  if (!GeneralCommandHandler::GetInstance().StartAcceptingInternalCommands()) {\
+187-    LOG_ERROR("Failed to enable internal command admission.");\
+188-    return false;\
+189-  }\
+190-\
+191:  if (!CreateChannel()) {\
+192-    LOG_ERROR("Create channel failed.");\
+193-    return false;\
+194-  }\
+195-\
+196-  const std::vector\<LivoxLidarCfg> custom_lidars_cfg_detection_snapshot =\
+197-      GetCustomLidarCfgSnapshot();\
+198-  if (!(lidars_cfg_ptr\_->empty()) ||\
+199-      !custom_lidars_cfg_detection_snapshot.empty()) {\
+200-    is_stop_detection\_.store(false);\
+201-    detection_thread\_ = std::make_shared\<std::thread>(&DeviceManager::DetectionLidars, this);\
+202-  }\
+203-\
+204-  LOG_INFO("Init livox lidars succ.");\
+205-  return true;\
+206-}\
+207-\
+208-void DeviceManager::GetLidarConfigMap() {\
+209-  for (auto it = lidars_cfg_ptr\_->begin(); it != lidars_cfg_ptr\_->end(); ++it) {\
+210-    const LivoxLidarCfg& lidar_cfg = \*it;\
+211-    type_lidars_cfg_map\_[lidar_cfg.device_type] = lidar_cfg;\
+212-  }\
+213-\
+214-  for (auto it = custom_lidars_cfg_ptr\_->begin(); it != custom_lidars_cfg_ptr\_->end(); ++it) {\
+215-    const LivoxLidarCfg& lidar_cfg = \*it;\
+216-    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());\
+217-    custom_lidars_cfg_map\_[lidar_ip] = lidar_cfg;\
+218-  }\
+219-}\
+220-\
+221-std::vector\<LivoxLidarCfg> DeviceManager::GetCustomLidarCfgSnapshot() {\
+\--\
+262-  return cmd_io_thread\_->Start();\
+263-}\
+264-\
+265-bool DeviceManager::CreateDataIOThread() {\
+266-  data_io_thread\_ = std::make_shared\<IOThread>();\
+267-  if (data_io_thread\_ == nullptr || !(data_io_thread\_->Init(true, false))) {\
+268-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");\
+269-    return false;\
+270-  }\
+271-  return data_io_thread\_->Start();\
+272-}\
+273-\
+274:bool DeviceManager::CreateChannel() {\
+275-  // Take the startup configuration snapshot before registering the\
+276-  // detection socket, which can immediately start delivering OnData.\
+277-  const std::vector\<LivoxLidarCfg> custom_lidars_cfg_snapshot =\
+278-      GetCustomLidarCfgSnapshot();\
+279-\
+280:  if (!CreateDetectionChannel()) {\
+281-    LOG_ERROR("Create detection channel registration failed.");\
+282-    return false;\
+283-  }\
+284-\
+285-  for (const auto& lidar_cfg : custom_lidars_cfg_snapshot) {\
+286-    const HostNetInfo& host_net_info = lidar_cfg.host_net_info;\
+287-\
+288:    if (!CreateDataChannel(host_net_info, true)) {\
+289-      LOG_ERROR("Create data channel registration failed.");\
+290-      return false;\
+291-    }\
+292-\
+293:    if (!CreateCommandChannel(\
+294-            lidar_cfg.device_type, host_net_info, true)) {\
+295-      LOG_ERROR("Create command channel registration failed.");\
+296-      return false;\
+297-    }\
+298-  }\
+299-\
+300-  return true;\
+301-}\
+302-\
+303-\
+304-bool DeviceManager::RegisterSocket(\
+305-    const std::shared_ptr\<IOThread>& io_thread,\
+306-    socket_t sock,\
+307-    bool wait_for_registration,\
+308-    const IOLoop::AddDelegateCallback& callback) {\
+309-  struct WaitState {\
+310-    std::mutex mutex;\
+311-    std::condition_variable condition;\
+312-    bool done{false};\
+313-    bool success{false};\
+314-  };\
+315-\
+316-  std::shared_ptr\<WaitState> waiter;\
+317-\
+318-  if (wait_for_registration) {\
+319-    waiter = std::make_shared\<WaitState>();\
+320-  }\
+321-\
+322-  const bool needs_notification =\
+323-      static_cast\<bool>(waiter) || static_cast\<bool>(callback);\
+\--\
+488-\
+489-\
+490-bool DeviceManager::IsSocketRegistered(socket_t sock) {\
+491-  std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+492-\
+493-  auto it = socket_registration_states\_.find(sock);\
+494-\
+495-  return it != socket_registration_states\_.end() &&\
+496-      it->second == SocketRegistrationState::Registered;\
+497-}\
+498-\
+499-\
+500:bool DeviceManager::CreateDetectionChannel() {\
+501-  if (is_shutting_down\_.load()) {\
+502-    return false;\
+503-  }\
+504-\
+505-#ifdef WIN32\
+506-#else\
+507-  detection_broadcast_socket\_ = util::CreateSocket(\
+508-      kDetectionPort,\
+509-      true,\
+510-      true,\
+511-      true,\
+512-      "255.255.255.255",\
+513-      "");\
+514-\
+515-  if (!IsSocketHandleValid(detection_broadcast_socket\_)) {\
+516-    LOG_ERROR("Create detection broadcast socket failed.");\
+517-    return false;\
+518-  }\
+519-\
+520-  if (!RegisterSocket(\
+521-          detection_io_thread\_,\
+522-          detection_broadcast_socket\_,\
+523-          true)) {\
+524-    LOG_ERROR("Register detection broadcast socket failed.");\
+525-    return false;\
+526-  }\
+527-#endif\
+528-\
+529-  const std::string key =\
+530-      detection_host_ip\_ + ":" + std::to_string(kDetectionPort);\
+\--\
+553-      custom_command_channel\_[key] = new_socket;\
+554-    }\
+555-  }\
+556-\
+557-  if (!RegisterSocket(detection_io_thread\_, new_socket, true)) {\
+558-    LOG_ERROR("Register detection socket failed.");\
+559-    return false;\
+560-  }\
+561-\
+562-  return true;\
+563-}\
+564-\
+565:bool DeviceManager::CreateDataChannel(\
+566-    const HostNetInfo& host_net_info,\
+567-    bool wait_for_registration) {\
+568-  if (is_shutting_down\_.load()) {\
+569-    return false;\
+570-  }\
+571-\
+572-  if (!CreateDataSocketAndAddDelegate(\
+573-          host_net_info.host_ip,\
+574-          host_net_info.point_data_port,\
+575-          host_net_info.multicast_ip,\
+576-          wait_for_registration)) {\
+577-    LOG_ERROR("Create point data socket or register it failed.");\
+578-    return false;\
+579-  }\
+580-\
+581-  if (!CreateDataSocketAndAddDelegate(\
+582-          host_net_info.host_ip,\
+583-          host_net_info.imu_data_port,\
+584-          host_net_info.multicast_ip,\
+585-          wait_for_registration)) {\
+586-    LOG_ERROR("Create IMU data socket or register it failed.");\
+587-    return false;\
+588-  }\
+589-\
+590-  if (!CreateDataSocketAndAddDelegate(\
+591-          host_net_info.host_ip,\
+592-          kHostDebugPointCloudPort,\
+593-          host_net_info.multicast_ip,\
+594-          wait_for_registration)) {\
+595-    LOG_ERROR("Create debug point cloud socket or register it failed.");\
+596-    return false;\
+597-  }\
+598-\
+599-  return true;\
+600-}\
+601-\
+602:bool DeviceManager::CreateCommandChannel(\
+603-    const uint8_t dev_type,\
+604-    const HostNetInfo& host_net_info,\
+605-    bool wait_for_registration) {\
+606-  if (is_shutting_down\_.load()) {\
+607-    return false;\
+608-  }\
+609-\
+610-  if (sdk_framework_cfg_ptr\_->master_sdk) {\
+611-    if (!CreateCmdSocketAndAddDelegate(\
+612-            dev_type,\
+613-            host_net_info.host_ip,\
+614-            host_net_info.cmd_data_port,\
+615-            kCmd,\
+616-            wait_for_registration)) {\
+617-      LOG_ERROR("Create command socket registration failed.");\
+618-      return false;\
+619-    }\
+620-  }\
+621-\
+622-  if (!CreateCmdSocketAndAddDelegate(\
+623-          dev_type,\
+624-          host_net_info.host_ip,\
+625-          host_net_info.push_msg_port,\
+626-          kPush,\
+627-          wait_for_registration)) {\
+628-    LOG_ERROR("Create push socket registration failed.");\
+629-    return false;\
+630-  }\
+631-\
+632-  if (dev_type == kLivoxLidarTypePA) {\
+\--\
+1152-    if (it != custom_lidars_cfg_map\_.end()) {\
+1153-      custom_lidar_cfg = it->second;\
+1154-      has_custom_lidar_cfg = true;\
+1155-    }\
+1156-  }\
+1157-\
+1158-  if (has_custom_lidar_cfg) {\
+1159-    const LivoxLidarCfg& lidar_cfg = custom_lidar_cfg;\
+1160-\
+1161-    // A later detection packet retries sockets previously marked Failed.\
+1162-    // This function can run on an IO worker, so both calls are async.\
+1163-    if (port == kDetectionPort) {\
+1164:      if (!CreateDataChannel(lidar_cfg.host_net_info, false)) {\
+1165-        LOG_ERROR("Retry dynamic data-channel registration failed.");\
+1166-      }\
+1167-\
+1168:      if (!CreateCommandChannel(\
+1169-              lidar_cfg.device_type,\
+1170-              lidar_cfg.host_net_info,\
+1171-              false)) {\
+1172-        LOG_ERROR("Retry dynamic command-channel registration failed.");\
+1173-      }\
+1174-    }\
+1175-\
+1176-    if (port == lidar_cfg.lidar_net_info.imu_data_port ||\
+1177-        port == lidar_cfg.lidar_net_info.point_data_port) {\
+1178-      DataHandler::GetInstance().Handle(\
+1179-          lidar_cfg.device_type,\
+1180-          handle,\
+1181-          reinterpret_cast\<uint8_t\*>(buf.get()),\
+1182-          size);\
+1183-      return;\
+1184-    }\
+1185-\
+1186-    if (port == kDetectionPort ||\
+1187-        port == lidar_cfg.lidar_net_info.cmd_data_port ||\
+1188-        port == lidar_cfg.lidar_net_info.push_msg_port ||\
+1189-        port == lidar_cfg.lidar_net_info.log_data_port ||\
+1190-        port == kPaLidarFaultPort) {\
+1191-      GeneralCommandHandler::GetInstance().Handler(\
+1192-          lidar_cfg.device_type,\
+1193-          handle,\
+1194-          port,\
+1195-          reinterpret_cast\<uint8_t\*>(buf.get()),\
+1196-          size);\
+1197-      return;\
+1198-    }\
+\--\
+1249-      // Another discovery path may already have inserted this device.\
+1250-      lidar_cfg = existing_it->second;\
+1251-    }\
+1252-  }\
+1253-  GeneralCommandHandler::GetInstance().Init(this);\
+1254-  GeneralCommandHandler::GetInstance().CreateCommandHandler(detection_data->dev_type);\
+1255-\
+1256-  const std::vector\<LivoxLidarCfg> custom_lidars_cfg_snapshot =\
+1257-      GetCustomLidarCfgSnapshot();\
+1258-\
+1259-  for (const auto& lidar_cfg : custom_lidars_cfg_snapshot) {\
+1260-    const HostNetInfo& host_net_info = lidar_cfg.host_net_info;\
+1261:    if (!CreateDataChannel(host_net_info, false)) {\
+1262-      LOG_ERROR("Create data channel failed.");\
+1263-      return;\
+1264-    }\
+1265-\
+1266:    if (!CreateCommandChannel(\
+1267-            lidar_cfg.device_type, host_net_info, false)) {\
+1268-      LOG_ERROR("Create command channel failed.");\
+1269-      return;\
+1270-    }\
+1271-  }\
+1272-  return;\
+1273-}\
+1274-\
+1275-void DeviceManager::HandleDetectionData(\
+1276-    uint32_t handle,\
+1277-    DetectionData\* detection_data,\
+1278-    bool is_get_loader_mode,\
+1279-    bool is_load_mode) {\
+1280-  if (handle == 0 || detection_data == nullptr) {\
+1281-    return;\
+1282-  }\
+1283-\
+1284-  if (is_view\_) {\
+1285-    bool should_query = false;\
+1286-    bool should_update = false;\
+1287-    std::shared_ptr\<ViewLidarIpInfo> view_lidar_info_ptr;\
+1288-\
+1289-    {\
+1290-      std::lock_guard\<std::mutex> lock(view_device_mutex\_);\
+1291-\
+1292-      auto it = view_devices\_.find(handle);\
+1293-      if (it == view_devices\_.end()) {\
+1294-        ViewDevice& new_device = view_devices\_[handle];\
+1295-        new_device.handle = handle;\
+1296-        new_device.dev_type = detection_data->dev_type;\
+\--\
+1524-        kMid360LidarPointCloudPort;\
+1525-    view_lidar_info_ptr->lidar_imu_data_port =\
+1526-        kMid360LidarImuDataPort;\
+1527-  }\
+1528-\
+1529-  if (view_lidar_info_ptr->dev_type == kLivoxLidarTypeMid360s) {\
+1530-    view_lidar_info_ptr->lidar_point_port =\
+1531-        kMid360sLidarPointCloudPort;\
+1532-    view_lidar_info_ptr->lidar_imu_data_port =\
+1533-        kMid360sLidarImuDataPort;\
+1534-  }\
+1535-\
+1536:  CreateViewDataChannel(\
+1537-      view_lidar_info_ptr,\
+1538-      [this, handle, view_lidar_info_ptr]\(bool success) {\
+1539-        if (!success || is_shutting_down\_.load()) {\
+1540-          LOG_ERROR(\
+1541-              "View lidar point/IMU socket registration failed, handle:{}",\
+1542-              handle);\
+1543-          ResetViewInfoQuery(handle);\
+1544-          return;\
+1545-        }\
+1546-\
+1547-        {\
+1548-          std::lock_guard\<std::mutex> lock(view_lidars_info_mutex\_);\
+1549-          view_lidars_info\_[handle] = view_lidar_info_ptr;\
+1550-        }\
+1551-\
+1552-        bool committed = false;\
+1553-\
+1554-        {\
+1555-          std::lock_guard\<std::mutex> lock(view_device_mutex\_);\
+1556-\
+1557-          auto it = view_devices\_.find(handle);\
+1558-\
+1559-          if (it != view_devices\_.end() &&\
+1560-              !it->second.is_get.load() &&\
+1561-              !is_shutting_down\_.load()) {\
+1562-            it->second.is_get.store(true);\
+1563-            it->second.is_getting.store(false);\
+1564-            committed = true;\
+1565-          }\
+1566-        }\
+\--\
+1577-            }\
+1578-          }\
+1579-\
+1580-          ResetViewInfoQuery(handle);\
+1581-          return;\
+1582-        }\
+1583-\
+1584-        GeneralCommandHandler::GetInstance().UpdateLidarCfg(\
+1585-            \*view_lidar_info_ptr);\
+1586-      });\
+1587-}\
+1588-\
+1589:void DeviceManager::CreateViewDataChannel(\
+1590-    const std::shared_ptr\<ViewLidarIpInfo>& view_lidar_info,\
+1591-    const IOLoop::AddDelegateCallback& callback) {\
+1592-  const auto fail = [&callback]\() {\
+1593-    if (callback) {\
+1594-      try {\
+1595-        callback(false);\
+1596-      } catch (...) {\
+1597-      }\
+1598-    }\
+1599-  };\
+1600-\
+1601-  if (is_shutting_down\_.load() ||\
+1602-      !view_lidar_info ||\
+1603-      view_lidar_info->host_ip.empty() ||\
+1604-      view_lidar_info->host_point_port == 0 ||\
+1605-      view_lidar_info->host_imu_data_port == 0) {\
+1606-    LOG_ERROR("Invalid view lidar point/IMU socket configuration.");\
+1607-    fail();\
+1608-    return;\
+1609-  }\
+1610-\
+1611-  struct ViewRegistrationState {\
+1612-    std::mutex mutex;\
+1613-    std::size_t completed{0};\
+1614-    bool success{true};\
+1615-    IOLoop::AddDelegateCallback callback;\
+1616-  };\
+1617-\
+1618-  auto state = std::make_shared\<ViewRegistrationState>();\
+1619-  state->callback = callback;\
+\
+\===== 5. View socket creation call sites =====\
+sdk_core/device_manager.h-163-  bool CreateDataIOThread();\
+sdk_core/device_manager.h-164-\
+sdk_core/device_manager.h-165-  bool CreateChannel();\
+sdk_core/device_manager.h-166-  bool CreateDetectionChannel();\
+sdk_core/device_manager.h-167-  bool CreateDataChannel(const HostNetInfo& host_net_info, bool wait_for_registration);\
+sdk_core/device_manager.h-168-  bool CreateCommandChannel(const uint8_t dev_type, const HostNetInfo& host_net_info, bool wait_for_registration);\
+sdk_core/device_manager.h-169-  bool CreateCmdSocketAndAddDelegate(const uint8_t dev_type, const std::string& host_ip, const uint16_t port, const HostSocketType type, bool wait_for_registration);\
+sdk_core/device_manager.h-170-  bool CreateDataSocketAndAddDelegate(\
+sdk_core/device_manager.h-171-      const std::string& host_ip,\
+sdk_core/device_manager.h-172-      const uint16_t port,\
+sdk_core/device_manager.h-173-      const std::string& multicast_ip,\
+sdk_core/device_manager.h-174-      bool wait_for_registration,\
+sdk_core/device_manager.h:175:      bool view_socket = false,\
+sdk_core/device_manager.h-176-      const IOLoop::AddDelegateCallback& callback =\
+sdk_core/device_manager.h-177-          IOLoop::AddDelegateCallback());\
+sdk_core/device_manager.h-178-\
+sdk_core/device_manager.h-179-  void DetectionLidars();\
+sdk_core/device_manager.h-180-  void Detection();\
+sdk_core/device_manager.h-181-\
+sdk_core/device_manager.h-182-  uint8_t GetDeviceType(const uint32_t handle);\
+sdk_core/device_manager.h-183-  void IsLidarData(const uint32_t handle, const uint16_t lidar_port, uint8_t& dev_type);\
+sdk_core/device_manager.h-184- private:\
+sdk_core/device_manager.h-185-  bool GetCmdChannel(const uint8_t dev_type, const uint32_t handle, socket_t& sock);\
+sdk_core/device_manager.h-186-  bool GetLoggerCmdChannel(const uint8_t dev_type, const uint32_t handle, socket_t& sock);\
+sdk_core/device_manager.h-187- private:\
+sdk_core/device_manager.h-188-  std::shared_ptr\<std::vector\<LivoxLidarCfg>> lidars_cfg_ptr\_;\
+sdk_core/device_manager.h-189-  std::shared_ptr\<std::vector\<LivoxLidarCfg>> custom_lidars_cfg_ptr\_;\
+sdk_core/device_manager.h-190-  std::shared_ptr\<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr\_;\
+sdk_core/device_manager.h-191-\
+\--\
+sdk_core/device_manager.cpp-775-\
+sdk_core/device_manager.cpp-776-  return RegisterSocket(\
+sdk_core/device_manager.cpp-777-      cmd_io_thread\_,\
+sdk_core/device_manager.cpp-778-      sock,\
+sdk_core/device_manager.cpp-779-      wait_for_registration);\
+sdk_core/device_manager.cpp-780-}\
+sdk_core/device_manager.cpp-781-\
+sdk_core/device_manager.cpp-782-bool DeviceManager::CreateDataSocketAndAddDelegate(\
+sdk_core/device_manager.cpp-783-    const std::string& host_ip,\
+sdk_core/device_manager.cpp-784-    const uint16_t port,\
+sdk_core/device_manager.cpp-785-    const std::string& multicast_ip,\
+sdk_core/device_manager.cpp-786-    bool wait_for_registration,\
+sdk_core/device_manager.cpp:787:    bool view_socket,\
+sdk_core/device_manager.cpp-788-    const IOLoop::AddDelegateCallback& callback) {\
+sdk_core/device_manager.cpp-789-  const auto notify = [&callback]\(bool result) {\
+sdk_core/device_manager.cpp-790-    if (callback) {\
+sdk_core/device_manager.cpp-791-      try {\
+sdk_core/device_manager.cpp-792-        callback(result);\
+sdk_core/device_manager.cpp-793-      } catch (...) {\
+sdk_core/device_manager.cpp-794-        // Do not propagate application callback exceptions.\
+sdk_core/device_manager.cpp-795-      }\
+sdk_core/device_manager.cpp-796-    }\
+sdk_core/device_manager.cpp-797-  };\
+sdk_core/device_manager.cpp-798-\
+sdk_core/device_manager.cpp-799-  if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-800-    notify(false);\
+sdk_core/device_manager.cpp-801-    return false;\
+sdk_core/device_manager.cpp-802-  }\
+sdk_core/device_manager.cpp-803-\
+sdk_core/device_manager.cpp:804:  if (!view_socket &&\
+sdk_core/device_manager.cpp-805-      (host_ip.empty() || port == 0 ||\
+sdk_core/device_manager.cpp-806-       port == kLogPort || port == kDetectionPort)) {\
+sdk_core/device_manager.cpp-807-    notify(true);\
+sdk_core/device_manager.cpp-808-    return true;\
+sdk_core/device_manager.cpp-809-  }\
+sdk_core/device_manager.cpp-810-\
+sdk_core/device_manager.cpp:811:  if (view_socket && (host_ip.empty() || port == 0)) {\
+sdk_core/device_manager.cpp-812-    LOG_ERROR("Invalid view socket host or port.");\
+sdk_core/device_manager.cpp-813-    notify(false);\
+sdk_core/device_manager.cpp-814-    return false;\
+sdk_core/device_manager.cpp-815-  }\
+sdk_core/device_manager.cpp-816-\
+sdk_core/device_manager.cpp-817-  const std::string key = host_ip + ":" + std::to_string(port);\
+sdk_core/device_manager.cpp-818-\
+sdk_core/device_manager.cpp-819-  socket_t sock = kInvalidSocketHandle;\
+sdk_core/device_manager.cpp-820-  bool shutting_down = false;\
+sdk_core/device_manager.cpp-821-\
+sdk_core/device_manager.cpp-822-  {\
+sdk_core/device_manager.cpp-823-    std::lock_guard\<std::mutex> lock(socket_state_mutex\_);\
+sdk_core/device_manager.cpp-824-\
+sdk_core/device_manager.cpp-825-    if (is_shutting_down\_.load()) {\
+sdk_core/device_manager.cpp-826-      shutting_down = true;\
+sdk_core/device_manager.cpp-827-    } else {\
+sdk_core/device_manager.cpp-828-      auto it = channel_info\_.find(key);\
+sdk_core/device_manager.cpp-829-\
+sdk_core/device_manager.cpp-830-      if (it != channel_info\_.end()) {\
+sdk_core/device_manager.cpp-831-        sock = it->second;\
+sdk_core/device_manager.cpp-832-      } else {\
+sdk_core/device_manager.cpp:833:        if (view_socket) {\
+sdk_core/device_manager.cpp-834-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-835-              port, true, true, true, host_ip, "");\
+sdk_core/device_manager.cpp-836-        } else if (host_ip == "local") {\
+sdk_core/device_manager.cpp-837-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-838-              port, true, true, false, "", multicast_ip);\
+sdk_core/device_manager.cpp-839-        } else {\
+sdk_core/device_manager.cpp-840-          sock = util::CreateSocket(\
+sdk_core/device_manager.cpp-841-              port, true, true, false, host_ip, multicast_ip);\
+sdk_core/device_manager.cpp-842-        }\
+sdk_core/device_manager.cpp-843-\
+sdk_core/device_manager.cpp-844-        if (IsSocketHandleValid(sock)) {\
+sdk_core/device_manager.cpp-845-          socket_vec\_.push_back(sock);\
+sdk_core/device_manager.cpp-846-          channel_info\_[key] = sock;\
+sdk_core/device_manager.cpp-847-        }\
+sdk_core/device_manager.cpp-848-      }\
+sdk_core/device_manager.cpp-849-\
+\
+\===== 6. ParamsCheck current host/lidar IP validation =====\
+&#x20;    1	//\
+&#x20;    2	// The MIT License (MIT)\
+&#x20;    3	//\
+&#x20;    4	// Copyright (c) 2022 Livox. All rights reserved.\
+&#x20;    5	//\
+&#x20;    6	// Permission is hereby granted, free of charge, to any person obtaining a copy\
+&#x20;    7	// of this software and associated documentation files (the "Software"), to deal\
+&#x20;    8	// in the Software without restriction, including without limitation the rights\
+&#x20;    9	// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\
+&#x20;   10	// copies of the Software, and to permit persons to whom the Software is\
+&#x20;   11	// furnished to do so, subject to the following conditions:\
+&#x20;   12	//\
+&#x20;   13	// The above copyright notice and this permission notice shall be included in\
+&#x20;   14	// all copies or substantial portions of the Software.\
+&#x20;   15	//\
+&#x20;   16	// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\
+&#x20;   17	// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\
+&#x20;   18	// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\
+&#x20;   19	// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\
+&#x20;   20	// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\
+&#x20;   21	// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\
+&#x20;   22	// SOFTWARE.\
+&#x20;   23	//\
+&#x20;   24	\
+&#x20;   25	#include "params_check.h"\
+&#x20;   26	\
+&#x20;   27	#include "livox_lidar_def.h"\
+&#x20;   28	\
+&#x20;   29	#include "comm/define.h"\
+&#x20;   30	#include "base/logging.h"\
+&#x20;   31	\
+&#x20;   32	#include \<iostream>\
+&#x20;   33	#include \<string>\
+&#x20;   34	#include \<memory>\
+&#x20;   35	#include \<vector>\
+&#x20;   36	#include \<set>\
+&#x20;   37	\
+&#x20;   38	namespace livox {\
+&#x20;   39	namespace lidar {\
+&#x20;   40	\
+&#x20;   41	namespace {\
+&#x20;   42	\
+&#x20;   43	bool IsValidIPv4Address(const std::string& address) {\
+&#x20;   44	  std::vector\<uint8_t> octets;\
+&#x20;   45	  return BuildRequest::IpToU8(address, ".", octets) && octets.size() == 4;\
+&#x20;   46	}\
+&#x20;   47	\
+&#x20;   48	bool IsValidHostIPv4Address(const std::string& address) {\
+&#x20;   49	  // Empty host_ip keeps the existing wildcard-bind behavior.\
+&#x20;   50	  // "local" is explicitly handled by DeviceManager socket creation.\
+&#x20;   51	  return address.empty() ||\
+&#x20;   52	      address == "local" ||\
+&#x20;   53	      IsValidIPv4Address(address);\
+&#x20;   54	}\
+&#x20;   55	\
+&#x20;   56	bool IsValidMulticastIPv4Address(const std::string& address) {\
+&#x20;   57	  std::vector\<uint8_t> octets;\
+&#x20;   58	  if (!BuildRequest::IpToU8(address, ".", octets) || octets.size() != 4) {\
+&#x20;   59	    return false;\
+&#x20;   60	  }\
+&#x20;   61	\
+&#x20;   62	  const uint8_t first_octet = octets[0];\
+&#x20;   63	  if (first_octet < 224 || first_octet > 239) {\
+&#x20;   64	    return false;\
+&#x20;   65	  }\
+&#x20;   66	\
+&#x20;   67	  // Preserve the previous range check: 224.0.0.0 itself is excluded.\
+&#x20;   68	  return !(first_octet == 224 &&\
+&#x20;   69	      octets[1] == 0 &&\
+&#x20;   70	      octets[2] == 0 &&\
+&#x20;   71	      octets[3] == 0);\
+&#x20;   72	}\
+&#x20;   73	\
+&#x20;   74	}  // namespace\
+&#x20;   75	\
+&#x20;   76	ParamsCheck::ParamsCheck(std::shared_ptr\<std::vector\<LivoxLidarCfg>>& lidars_cfg_ptr,\
+&#x20;   77	    std::shared_ptr\<std::vector\<LivoxLidarCfg>>& custom_lidars_cfg_ptr) : lidars_cfg_ptr\_(lidars_cfg_ptr),\
+&#x20;   78	    custom_lidars_cfg_ptr\_(custom_lidars_cfg_ptr) {}\
+&#x20;   79	\
+&#x20;   80	bool ParamsCheck::Check() {\
+&#x20;   81	  if (lidars_cfg_ptr\_ == nullptr || custom_lidars_cfg_ptr\_ == nullptr) {\
+&#x20;   82	    LOG_ERROR("Params check failed, lidar config pointer is nullptr.");\
+&#x20;   83	    return false;\
+&#x20;   84	  }\
+&#x20;   85	\
+&#x20;   86	  if (lidars_cfg_ptr\_->empty() && custom_lidars_cfg_ptr\_->empty()) {\
+&#x20;   87	    LOG_ERROR("Params check failed, all livox lidars config is empty.");\
+&#x20;   88	    return false;\
+&#x20;   89	  }\
+&#x20;   90	\
+&#x20;   91	  if (!CheckLidarIp()) {\
+&#x20;   92	    return false;\
+&#x20;   93	  }\
+&#x20;   94	\
+&#x20;   95	  CheckLidarPort();\
+&#x20;   96	\
+&#x20;   97	  if (!CheckLidarMulticastIp()) {\
+&#x20;   98	    return false;\
+&#x20;   99	  }\
+&#x20;  100	\
+&#x20;  101	  return true;\
+&#x20;  102	}\
+&#x20;  103	\
+&#x20;  104	bool ParamsCheck::CheckLidarIp() {\
+&#x20;  105	  std::set\<std::string> lidars_ip;\
+&#x20;  106	\
+&#x20;  107	  for (auto it = lidars_cfg_ptr\_->begin(); it != lidars_cfg_ptr\_->end(); ++it) {\
+&#x20;  108	    const std::string& host_ip = it->host_net_info.host_ip;\
+&#x20;  109	    if (!IsValidHostIPv4Address(host_ip)) {\
+&#x20;  110	      LOG_ERROR(\
+&#x20;  111	          "Params check failed, invalid host IPv4 address:{}",\
+&#x20;  112	          host_ip.c_str());\
+&#x20;  113	      return false;\
+&#x20;  114	    }\
+&#x20;  115	\
+&#x20;  116	    const std::string& lidar_ip = it->lidar_net_info.lidar_ipaddr;\
+&#x20;  117	    if (lidar_ip.empty()) {\
+&#x20;  118	      // An empty regular lidar IP means automatic device discovery.\
+&#x20;  119	      continue;\
+&#x20;  120	    }\
+&#x20;  121	\
+&#x20;  122	    if (!IsValidIPv4Address(lidar_ip)) {\
+&#x20;  123	      LOG_ERROR(\
+&#x20;  124	          "Params check failed, invalid lidar IPv4 address:{}",\
+&#x20;  125	          lidar_ip.c_str());\
+&#x20;  126	      return false;\
+&#x20;  127	    }\
+&#x20;  128	\
+&#x20;  129	    if (lidars_ip.find(lidar_ip) != lidars_ip.end()) {\
+&#x20;  130	      LOG_ERROR(\
+&#x20;  131	          "Params check failed, lidar ip conflict, the lidar ip:{}",\
+&#x20;  132	          lidar_ip.c_str());\
+&#x20;  133	      return false;\
+&#x20;  134	    }\
+&#x20;  135	\
+&#x20;  136	    lidars_ip.insert(lidar_ip);\
+&#x20;  137	  }\
+&#x20;  138	\
+&#x20;  139	  for (auto it = custom_lidars_cfg_ptr\_->begin();\
+&#x20;  140	       it != custom_lidars_cfg_ptr\_->end(); ++it) {\
+&#x20;  141	    const std::string& lidar_ip = it->lidar_net_info.lidar_ipaddr;\
+&#x20;  142	\
+&#x20;  143	    if (lidar_ip.empty()) {\
+&#x20;  144	      LOG_ERROR("Params check failed, custom lidar ipaddr is empty.");\
+&#x20;  145	      return false;\
+&#x20;  146	    }\
+&#x20;  147	\
+&#x20;  148	    if (!IsValidIPv4Address(lidar_ip)) {\
+&#x20;  149	      LOG_ERROR(\
+&#x20;  150	          "Params check failed, invalid custom lidar IPv4 address:{}",\
+&#x20;  151	          lidar_ip.c_str());\
+&#x20;  152	      return false;\
+&#x20;  153	    }\
+&#x20;  154	\
+&#x20;  155	    const std::string& host_ip = it->host_net_info.host_ip;\
+&#x20;  156	    if (!IsValidHostIPv4Address(host_ip)) {\
+&#x20;  157	      LOG_ERROR(\
+&#x20;  158	          "Params check failed, invalid custom host IPv4 address:{}",\
+&#x20;  159	          host_ip.c_str());\
+&#x20;  160	      return false;\
+&#x20;  161	    }\
+&#x20;  162	\
+&#x20;  163	    if (lidars_ip.find(lidar_ip) != lidars_ip.end()) {\
+&#x20;  164	      LOG_ERROR(\
+&#x20;  165	          "Params check failed, lidar ip conflict, the lidar ip:{}",\
+&#x20;  166	          lidar_ip.c_str());\
+&#x20;  167	      return false;\
+&#x20;  168	    }\
+&#x20;  169	\
+&#x20;  170	    lidars_ip.insert(lidar_ip);\
+&#x20;  171	  }\
+&#x20;  172	\
+&#x20;  173	  return true;\
+&#x20;  174	}\
+&#x20;  175	\
+&#x20;  176	bool ParamsCheck::CheckLidarMulticastIp() {\
+&#x20;  177	  for (auto it = lidars_cfg_ptr\_->begin(); it != lidars_cfg_ptr\_->end(); ++it) {\
+&#x20;  178	    if (it->host_net_info.multicast_ip.empty()) {\
+&#x20;  179	      LOG_INFO("Device type:{} point cloud data and IMU data unicast is enabled.", it->device_type);\
+&#x20;  180	      continue;\
+&#x20;  181	    }\
+&#x20;  182	\
+&#x20;  183	    if (!IsValidMulticastIPv4Address(it->host_net_info.multicast_ip)) {\
+&#x20;  184	      LOG_ERROR("Params check failed, lidar multicast ip error:{}", it->host_net_info.multicast_ip.c_str());\
+&#x20;  185	      return false;\
+&#x20;  186	    }\
+&#x20;  187	\
+&#x20;  188	    LOG_INFO("Device type:{} point cloud and IMU data multicast ip:{}", it->device_type, it->host_net_info.multicast_ip.c_str());\
+&#x20;  189	  }\
+&#x20;  190	\
+&#x20;  191	  for (auto it = custom_lidars_cfg_ptr\_->begin(); it != custom_lidars_cfg_ptr\_->end(); ++it) {\
+&#x20;  192	    if (it->host_net_info.multicast_ip.empty()) {\
+&#x20;  193	      LOG_INFO("Lidar ip:{} point cloud data and IMU data unicast is enabled.", it->lidar_net_info.lidar_ipaddr.c_str());\
+&#x20;  194	      continue;\
+&#x20;  195	    }\
+&#x20;  196	\
+&#x20;  197	    if (!IsValidMulticastIPv4Address(it->host_net_info.multicast_ip)) {\
+&#x20;  198	      LOG_ERROR("Params check failed, lidar multicast ip error:{}", it->host_net_info.multicast_ip.c_str());\
+&#x20;  199	      return false;\
+&#x20;  200	    }\
+&#x20;  201	\
+&#x20;  202	    LOG_INFO("Lidar ip:{} point cloud and IMU data multicast ip:{}", it->lidar_net_info.lidar_ipaddr.c_str(), it->host_net_info.multicast_ip.c_str());\
+&#x20;  203	  }\
+&#x20;  204	\
+&#x20;  205	  return true;\
+&#x20;  206	}\
+&#x20;  207	void ParamsCheck::CheckLidarPort() {\
+&#x20;  208	  for (auto it = lidars_cfg_ptr\_->begin(); it != lidars_cfg_ptr\_->end(); ++it) {\
+&#x20;  209	    CheckPort(it->device_type, it->lidar_net_info);\
+&#x20;  210	  }\
+&#x20;  211	\
+&#x20;  212	  for (auto it = custom_lidars_cfg_ptr\_->begin(); it != custom_lidars_cfg_ptr\_->end(); ++it) {\
+&#x20;  213	    CheckPort(it->device_type, it->lidar_net_info);\
+&#x20;  214	  }\
+&#x20;  215	}\
+&#x20;  216	\
+&#x20;  217	void ParamsCheck::CheckPort(const uint8_t dev_type, LivoxLidarNetInfo& lidar_net_info) {\
+&#x20;  218	  if (dev_type != kLivoxLidarTypeMid360 && dev_type != kLivoxLidarTypeMid360s) {\
+&#x20;  219	    return;\
+&#x20;  220	  }\
+&#x20;  221	\
+&#x20;  222	  if (dev_type == kLivoxLidarTypeMid360) {\
+&#x20;  223	    if (lidar_net_info.cmd_data_port != kMid360LidarCmdPort) {\
+&#x20;  224	      LOG_ERROR("Mid360 lidar command data port must be {}", kMid360LidarCmdPort);\
+&#x20;  225	      lidar_net_info.cmd_data_port = kMid360LidarCmdPort;\
+&#x20;  226	    }\
+&#x20;  227	\
+&#x20;  228	    if (lidar_net_info.push_msg_port != kMid360LidarPushMsgPort) {\
+&#x20;  229	      LOG_ERROR("Mid360 lidar push msg port must be {}", kMid360LidarPushMsgPort);\
+&#x20;  230	      lidar_net_info.push_msg_port = kMid360LidarPushMsgPort;\
+&#x20;  231	    }\
+&#x20;  232	\
+&#x20;  233	    if (lidar_net_info.point_data_port != kMid360LidarPointCloudPort) {\
+&#x20;  234	      LOG_ERROR("Mid360 lidar point cloud port must be {}", kMid360LidarPointCloudPort);\
+&#x20;  235	      lidar_net_info.point_data_port = kMid360LidarPointCloudPort;\
+&#x20;  236	    }\
+&#x20;  237	\
+&#x20;  238	    if (lidar_net_info.imu_data_port != kMid360LidarImuDataPort) {\
+&#x20;  239	      LOG_ERROR("Mid360 lidar imu data port must be {}", kMid360LidarImuDataPort);\
+&#x20;  240	      lidar_net_info.imu_data_port = kMid360LidarImuDataPort;\
+&#x20;  241	    }\
+&#x20;  242	\
+&#x20;  243	    if (lidar_net_info.log_data_port != kMid360LidarLogPort) {\
+&#x20;  244	      LOG_ERROR("Mid360 lidar log port must be {}", kMid360LidarLogPort);\
+&#x20;  245	      lidar_net_info.log_data_port = kMid360LidarLogPort;\
+&#x20;  246	    }\
+&#x20;  247	  }\
+&#x20;  248	\
+&#x20;  249	  if (dev_type == kLivoxLidarTypeMid360s) {\
+&#x20;  250	    if (lidar_net_info.cmd_data_port != kMid360sLidarCmdPort) {\
+&#x20;  251	      LOG_ERROR("Mid360s lidar command data port must be {}", kMid360sLidarCmdPort);\
+&#x20;  252	      lidar_net_info.cmd_data_port = kMid360sLidarCmdPort;\
+&#x20;  253	    }\
+&#x20;  254	\
+&#x20;  255	    if (lidar_net_info.push_msg_port != kMid360sLidarPushMsgPort) {\
+&#x20;  256	      LOG_ERROR("Mid360s lidar push msg port must be {}", kMid360sLidarPushMsgPort);\
+&#x20;  257	      lidar_net_info.push_msg_port = kMid360sLidarPushMsgPort;\
+&#x20;  258	    }\
+&#x20;  259	\
+&#x20;  260	    if (lidar_net_info.point_data_port != kMid360sLidarPointCloudPort) {\
+\
+\===== 7. BuildRequest host IP encoding call sites =====\
+sdk_core/command_handler/build_request.cpp-45-  }\
+sdk_core/command_handler/build_request.cpp-46-\
+sdk_core/command_handler/build_request.cpp-47-  req_len = 0;\
+sdk_core/command_handler/build_request.cpp-48-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-49-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-50-\
+sdk_core/command_handler/build_request.cpp-51-  LivoxLidarKeyValueParam \* point_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-52-  point_kv->key = static_cast\<uint16_t>(kKeyLidarPointDataHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-53-  point_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-54-  HostIpInfoValue\* host_point_ip_info_val = (HostIpInfoValue\*)&point_kv->value;\
+sdk_core/command_handler/build_request.cpp:55:  if (!InitHostIpAddr(view_lidar_info.host_ip, host_point_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-56-    LOG_ERROR("Build update view lidar cfg request failed, init host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-57-    return false;\
+sdk_core/command_handler/build_request.cpp-58-  }\
+sdk_core/command_handler/build_request.cpp-59-\
+sdk_core/command_handler/build_request.cpp-60-  memcpy(&(host_point_ip_info_val->host_port), &view_lidar_info.host_point_port, sizeof(view_lidar_info.host_point_port));\
+sdk_core/command_handler/build_request.cpp-61-  memcpy(&(host_point_ip_info_val->lidar_port), &view_lidar_info.lidar_point_port, sizeof(view_lidar_info.lidar_point_port));\
+sdk_core/command_handler/build_request.cpp-62-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-63-\
+sdk_core/command_handler/build_request.cpp-64-  if (view_lidar_info.dev_type == kLivoxLidarTypePA) {\
+sdk_core/command_handler/build_request.cpp-65-    return true;\
+sdk_core/command_handler/build_request.cpp-66-  }\
+sdk_core/command_handler/build_request.cpp-67-\
+sdk_core/command_handler/build_request.cpp-68-  LivoxLidarKeyValueParam \* imu_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-69-  imu_kv->key = static_cast\<uint16_t>(kKeyLidarImuHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-70-  imu_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-71-  HostIpInfoValue\* host_imu_ip_info_val = (HostIpInfoValue\*)&imu_kv->value;\
+sdk_core/command_handler/build_request.cpp:72:  if (!InitHostIpAddr(view_lidar_info.host_ip, host_imu_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-73-    LOG_ERROR("Build update view lidar cfg request failed, init imu host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-74-    return false;\
+sdk_core/command_handler/build_request.cpp-75-  }\
+sdk_core/command_handler/build_request.cpp-76-\
+sdk_core/command_handler/build_request.cpp-77-  memcpy(&(host_imu_ip_info_val->host_port), &view_lidar_info.host_imu_data_port, sizeof(view_lidar_info.host_imu_data_port));\
+sdk_core/command_handler/build_request.cpp-78-  memcpy(&(host_imu_ip_info_val->lidar_port), &view_lidar_info.lidar_imu_data_port, sizeof(view_lidar_info.lidar_imu_data_port));\
+sdk_core/command_handler/build_request.cpp-79-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-80-  return true;\
+sdk_core/command_handler/build_request.cpp-81-}\
+sdk_core/command_handler/build_request.cpp-82-\
+sdk_core/command_handler/build_request.cpp-83-bool BuildRequest::BuildUpdateMid360LidarCfgRequest(const LivoxLidarCfg& lidar_cfg,\
+sdk_core/command_handler/build_request.cpp-84-    uint8_t\* req_buf, uint16_t& req_len) {\
+sdk_core/command_handler/build_request.cpp-85-  \
+sdk_core/command_handler/build_request.cpp-86-  uint16_t key_num = 3;\
+sdk_core/command_handler/build_request.cpp-87-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-88-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-89-\
+sdk_core/command_handler/build_request.cpp-90-  LivoxLidarKeyValueParam \* state_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-91-  state_kv->key = static_cast\<uint16_t>(kKeyStateInfoHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-92-  state_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-93-  HostIpInfoValue\* host_state_ip_info_val = (HostIpInfoValue\*)&state_kv->value;\
+sdk_core/command_handler/build_request.cpp:94:  if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_state_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-95-    LOG_ERROR("Build update lidar cfg request failed, init host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-96-    return false;\
+sdk_core/command_handler/build_request.cpp-97-  }\
+sdk_core/command_handler/build_request.cpp-98-\
+sdk_core/command_handler/build_request.cpp-99-  if (lidar_cfg.host_net_info.multicast_ip.empty()) {\
+sdk_core/command_handler/build_request.cpp:100:    if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_state_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-101-      LOG_ERROR("Build update lidar cfg request failed, init host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-102-      return false;\
+sdk_core/command_handler/build_request.cpp-103-    }\
+sdk_core/command_handler/build_request.cpp-104-  } else {\
+sdk_core/command_handler/build_request.cpp-105-    if (!InitMulticastHostIpAddr(lidar_cfg.host_net_info.multicast_ip, host_state_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-106-      LOG_ERROR("Build update lidar cfg request failed, init pointcloud multicast ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-107-      return false;\
+sdk_core/command_handler/build_request.cpp-108-    }\
+sdk_core/command_handler/build_request.cpp-109-  }\
+sdk_core/command_handler/build_request.cpp-110-\
+sdk_core/command_handler/build_request.cpp-111-  uint16_t lidar_state_port = kMid360LidarPushMsgPort;\
+sdk_core/command_handler/build_request.cpp-112-  memcpy(&(host_state_ip_info_val->host_port), &lidar_cfg.host_net_info.push_msg_port, sizeof(lidar_cfg.host_net_info.push_msg_port));\
+sdk_core/command_handler/build_request.cpp-113-  memcpy(&(host_state_ip_info_val->lidar_port), &lidar_state_port, sizeof(lidar_state_port));\
+sdk_core/command_handler/build_request.cpp-114-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-115-\
+sdk_core/command_handler/build_request.cpp-116-  LivoxLidarKeyValueParam \* point_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-117-  point_kv->key = static_cast\<uint16_t>(kKeyLidarPointDataHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-118-  point_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-119-  HostIpInfoValue\* host_point_ip_info_val = (HostIpInfoValue\*)&point_kv->value;\
+sdk_core/command_handler/build_request.cpp-120-  if (lidar_cfg.host_net_info.multicast_ip.empty()) {\
+sdk_core/command_handler/build_request.cpp:121:    if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_point_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-122-      LOG_ERROR("Build update lidar cfg request failed, init pointcloud host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-123-      return false;\
+sdk_core/command_handler/build_request.cpp-124-    }\
+sdk_core/command_handler/build_request.cpp-125-  } else {\
+sdk_core/command_handler/build_request.cpp-126-    if (!InitMulticastHostIpAddr(lidar_cfg.host_net_info.multicast_ip, host_point_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-127-      LOG_ERROR("Build update lidar cfg request failed, init pointcloud multicast ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-128-      return false;\
+sdk_core/command_handler/build_request.cpp-129-    }\
+sdk_core/command_handler/build_request.cpp-130-  }\
+sdk_core/command_handler/build_request.cpp-131-\
+sdk_core/command_handler/build_request.cpp-132-  uint16_t lidar_point_port = kMid360LidarPointCloudPort;\
+sdk_core/command_handler/build_request.cpp-133-  memcpy(&(host_point_ip_info_val->host_port), &lidar_cfg.host_net_info.point_data_port, sizeof(lidar_cfg.host_net_info.point_data_port));\
+sdk_core/command_handler/build_request.cpp-134-  memcpy(&(host_point_ip_info_val->lidar_port), &lidar_point_port, sizeof(lidar_point_port));\
+sdk_core/command_handler/build_request.cpp-135-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-136-\
+sdk_core/command_handler/build_request.cpp-137-  LivoxLidarKeyValueParam \* imu_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-138-  imu_kv->key = static_cast\<uint16_t>(kKeyLidarImuHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-139-  imu_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-140-  HostIpInfoValue\* host_imu_ip_info_val = (HostIpInfoValue\*)&imu_kv->value;\
+sdk_core/command_handler/build_request.cpp-141-\
+sdk_core/command_handler/build_request.cpp-142-  if (lidar_cfg.host_net_info.multicast_ip.empty()) {\
+sdk_core/command_handler/build_request.cpp:143:    if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_imu_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-144-      LOG_ERROR("Build update lidar cfg request failed, init imu host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-145-      return false;\
+sdk_core/command_handler/build_request.cpp-146-    }\
+sdk_core/command_handler/build_request.cpp-147-  } else {\
+sdk_core/command_handler/build_request.cpp-148-    if (!InitMulticastHostIpAddr(lidar_cfg.host_net_info.multicast_ip, host_imu_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-149-      LOG_ERROR("Build update lidar cfg request failed, init imu multicast ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-150-      return false;\
+sdk_core/command_handler/build_request.cpp-151-    }\
+sdk_core/command_handler/build_request.cpp-152-  }\
+sdk_core/command_handler/build_request.cpp-153-\
+sdk_core/command_handler/build_request.cpp-154-  uint16_t lidar_imu_port = kMid360LidarImuDataPort;\
+sdk_core/command_handler/build_request.cpp-155-  memcpy(&(host_imu_ip_info_val->host_port), &lidar_cfg.host_net_info.imu_data_port, sizeof(lidar_cfg.host_net_info.imu_data_port));\
+sdk_core/command_handler/build_request.cpp-156-  memcpy(&(host_imu_ip_info_val->lidar_port), &lidar_imu_port, sizeof(lidar_imu_port));\
+sdk_core/command_handler/build_request.cpp-157-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+\--\
+sdk_core/command_handler/build_request.cpp-172-  }\
+sdk_core/command_handler/build_request.cpp-173-  \
+sdk_core/command_handler/build_request.cpp-174-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-175-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-176-\
+sdk_core/command_handler/build_request.cpp-177-  LivoxLidarKeyValueParam \* point_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-178-  point_kv->key = static_cast\<uint16_t>(kKeyLidarPointDataHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-179-  point_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-180-  HostIpInfoValue\* host_point_ip_info_val = (HostIpInfoValue\*)&point_kv->value;\
+sdk_core/command_handler/build_request.cpp-181-  if (lidar_cfg.host_net_info.multicast_ip.empty()) {\
+sdk_core/command_handler/build_request.cpp:182:    if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_point_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-183-      LOG_ERROR("Build update lidar cfg request failed, init pointcloud host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-184-      return false;\
+sdk_core/command_handler/build_request.cpp-185-    }\
+sdk_core/command_handler/build_request.cpp-186-  } else {\
+sdk_core/command_handler/build_request.cpp-187-    if (!InitMulticastHostIpAddr(lidar_cfg.host_net_info.multicast_ip, host_point_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-188-      LOG_ERROR("Build update lidar cfg request failed, init pointcloud multicast ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-189-      return false;\
+sdk_core/command_handler/build_request.cpp-190-    }\
+sdk_core/command_handler/build_request.cpp-191-  }\
+sdk_core/command_handler/build_request.cpp-192-\
+sdk_core/command_handler/build_request.cpp-193-  uint16_t lidar_point_port = 0;\
+sdk_core/command_handler/build_request.cpp-194-  if (lidar_cfg.device_type == kLivoxLidarTypeIndustrialHAP) {\
+sdk_core/command_handler/build_request.cpp-195-    lidar_point_port = kHAPPointDataPort;\
+sdk_core/command_handler/build_request.cpp-196-  } else if (lidar_cfg.device_type == kLivoxLidarTypeMid360) {\
+\--\
+sdk_core/command_handler/build_request.cpp-211-  if (lidar_cfg.device_type == kLivoxLidarTypePA) {\
+sdk_core/command_handler/build_request.cpp-212-    return true;\
+sdk_core/command_handler/build_request.cpp-213-  }\
+sdk_core/command_handler/build_request.cpp-214-\
+sdk_core/command_handler/build_request.cpp-215-  LivoxLidarKeyValueParam \* imu_kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-216-  imu_kv->key = static_cast\<uint16_t>(kKeyLidarImuHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-217-  imu_kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-218-  HostIpInfoValue\* host_imu_ip_info_val = (HostIpInfoValue\*)&imu_kv->value;\
+sdk_core/command_handler/build_request.cpp-219-\
+sdk_core/command_handler/build_request.cpp-220-  if (lidar_cfg.host_net_info.multicast_ip.empty()) {\
+sdk_core/command_handler/build_request.cpp:221:    if (!InitHostIpAddr(lidar_cfg.host_net_info.host_ip, host_imu_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-222-      LOG_ERROR("Build update lidar cfg request failed, init imu host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-223-      return false;\
+sdk_core/command_handler/build_request.cpp-224-    }\
+sdk_core/command_handler/build_request.cpp-225-  } else {\
+sdk_core/command_handler/build_request.cpp-226-    if (!InitMulticastHostIpAddr(lidar_cfg.host_net_info.multicast_ip, host_imu_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-227-      LOG_ERROR("Build update lidar cfg request failed, init imu multicast ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-228-      return false;\
+sdk_core/command_handler/build_request.cpp-229-    }\
+sdk_core/command_handler/build_request.cpp-230-  }\
+sdk_core/command_handler/build_request.cpp-231-\
+sdk_core/command_handler/build_request.cpp-232-  uint16_t lidar_imu_port = 0;\
+sdk_core/command_handler/build_request.cpp-233-  if (lidar_cfg.device_type == kLivoxLidarTypeIndustrialHAP) {\
+sdk_core/command_handler/build_request.cpp-234-    lidar_imu_port = kHAPIMUPort;\
+sdk_core/command_handler/build_request.cpp-235-  } else if (lidar_cfg.device_type == kLivoxLidarTypeMid360) {\
+\--\
+sdk_core/command_handler/build_request.cpp-273-    uint8_t\* req_buf, uint16_t& req_len) {\
+sdk_core/command_handler/build_request.cpp-274-  uint16_t key_num = 1;\
+sdk_core/command_handler/build_request.cpp-275-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-276-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-277-\
+sdk_core/command_handler/build_request.cpp-278-  LivoxLidarKeyValueParam \* kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-279-  kv->key = static_cast\<uint16_t>(kKeyStateInfoHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-280-  kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-281-  HostIpInfoValue\* host_ip_info_val = (HostIpInfoValue\*)&kv->value;\
+sdk_core/command_handler/build_request.cpp-282-\
+sdk_core/command_handler/build_request.cpp:283:  if (!InitHostIpAddr(host_state_info_ipcfg.host_ip_addr, host_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-284-    LOG_ERROR("Build set host point data ip info request failed, init host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-285-    return false;\
+sdk_core/command_handler/build_request.cpp-286-  }\
+sdk_core/command_handler/build_request.cpp-287-\
+sdk_core/command_handler/build_request.cpp-288-  memcpy(&(host_ip_info_val->host_port), &host_state_info_ipcfg.host_state_info_port, sizeof(host_state_info_ipcfg.host_state_info_port));\
+sdk_core/command_handler/build_request.cpp-289-  memcpy(&(host_ip_info_val->lidar_port), &host_state_info_ipcfg.lidar_state_info_port, sizeof(host_state_info_ipcfg.lidar_state_info_port));\
+sdk_core/command_handler/build_request.cpp-290-\
+sdk_core/command_handler/build_request.cpp-291-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-292-  return true;\
+sdk_core/command_handler/build_request.cpp-293-}\
+sdk_core/command_handler/build_request.cpp-294-\
+sdk_core/command_handler/build_request.cpp-295-bool BuildRequest::BuildSetHostPointDataIPInfoRequest(const HostPointIPInfo& host_point_ip_cfg, uint8_t\* req_buf, uint16_t& req_len) {\
+sdk_core/command_handler/build_request.cpp-296-  uint16_t key_num = 1;\
+sdk_core/command_handler/build_request.cpp-297-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-298-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-299-\
+sdk_core/command_handler/build_request.cpp-300-  LivoxLidarKeyValueParam \* kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-301-  kv->key = static_cast\<uint16_t>(kKeyLidarPointDataHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-302-  kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-303-  HostIpInfoValue\* host_ip_info_val = (HostIpInfoValue\*)&kv->value;\
+sdk_core/command_handler/build_request.cpp-304-\
+sdk_core/command_handler/build_request.cpp:305:  if (!InitHostIpAddr(host_point_ip_cfg.host_ip_addr, host_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-306-    LOG_ERROR("Build set host point data ip info request failed, init host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-307-    return false;\
+sdk_core/command_handler/build_request.cpp-308-  }\
+sdk_core/command_handler/build_request.cpp-309-\
+sdk_core/command_handler/build_request.cpp-310-  memcpy(&(host_ip_info_val->host_port), &host_point_ip_cfg.host_point_data_port, sizeof(host_point_ip_cfg.host_point_data_port));\
+sdk_core/command_handler/build_request.cpp-311-  memcpy(&(host_ip_info_val->lidar_port), &host_point_ip_cfg.lidar_point_data_port, sizeof(host_point_ip_cfg.lidar_point_data_port));\
+sdk_core/command_handler/build_request.cpp-312-\
+sdk_core/command_handler/build_request.cpp-313-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-314-  return true;\
+sdk_core/command_handler/build_request.cpp-315-}\
+sdk_core/command_handler/build_request.cpp-316-\
+sdk_core/command_handler/build_request.cpp-317-bool BuildRequest::BuildSetHostImuDataIPInfoRequest(const HostImuDataIPInfo& host_imu_ipcfg, uint8_t\* req_buf, uint16_t& req_len) {\
+sdk_core/command_handler/build_request.cpp-318-  uint16_t key_num = 1;\
+sdk_core/command_handler/build_request.cpp-319-  memcpy(&req_buf[req_len], &key_num, sizeof(key_num));\
+sdk_core/command_handler/build_request.cpp-320-  req_len = sizeof(key_num) + sizeof(uint16_t);\
+sdk_core/command_handler/build_request.cpp-321-\
+sdk_core/command_handler/build_request.cpp-322-  LivoxLidarKeyValueParam \* kv = (LivoxLidarKeyValueParam \*)&req_buf[req_len];\
+sdk_core/command_handler/build_request.cpp-323-  kv->key = static_cast\<uint16_t>(kKeyLidarImuHostIpCfg);\
+sdk_core/command_handler/build_request.cpp-324-  kv->length = sizeof(uint8_t) \* 8;\
+sdk_core/command_handler/build_request.cpp-325-  HostIpInfoValue\* host_ip_info_val = (HostIpInfoValue\*)&kv->value;\
+sdk_core/command_handler/build_request.cpp-326-\
+sdk_core/command_handler/build_request.cpp:327:  if (!InitHostIpAddr(host_imu_ipcfg.host_ip_addr, host_ip_info_val)) {\
+sdk_core/command_handler/build_request.cpp-328-    LOG_ERROR("Build set host imu data ip info request failed, init host ip addr failed.");\
+sdk_core/command_handler/build_request.cpp-329-    return false;\
+sdk_core/command_handler/build_request.cpp-330-  }\
+sdk_core/command_handler/build_request.cpp-331-\
+sdk_core/command_handler/build_request.cpp-332-  memcpy(&(host_ip_info_val->host_port), &host_imu_ipcfg.host_imu_data_port, sizeof(host_imu_ipcfg.host_imu_data_port));\
+sdk_core/command_handler/build_request.cpp-333-  memcpy(&(host_ip_info_val->lidar_port), &host_imu_ipcfg.lidar_imu_data_port, sizeof(host_imu_ipcfg.lidar_imu_data_port));\
+sdk_core/command_handler/build_request.cpp-334-\
+sdk_core/command_handler/build_request.cpp-335-  req_len += sizeof(LivoxLidarKeyValueParam) - sizeof(uint8_t) + sizeof(HostIpInfoValue);\
+sdk_core/command_handler/build_request.cpp-336-  return true;\
+sdk_core/command_handler/build_request.cpp-337-}\
+sdk_core/command_handler/build_request.cpp-338-\
+sdk_core/command_handler/build_request.cpp-339-bool BuildRequest::InitLidarIpinfoVal(const LivoxLidarIpInfo& lidar_ip_config, LivoxLidarIpInfoValue\* lidar_ipinfo_val_ptr) {\
+sdk_core/command_handler/build_request.cpp-340-  if (lidar_ipinfo_val_ptr == nullptr) {\
+sdk_core/command_handler/build_request.cpp-341-    return false;\
+\--\
+sdk_core/command_handler/build_request.cpp-357-\
+sdk_core/command_handler/build_request.cpp-358-  // Set lidar gateway\
+sdk_core/command_handler/build_request.cpp-359-  std::vector\<uint8_t> vec_lidar_gateway;\
+sdk_core/command_handler/build_request.cpp-360-  if (!IpToU8(lidar_ip_config.gw_addr, ".", vec_lidar_gateway)) {\
+sdk_core/command_handler/build_request.cpp-361-     return false;  \
+sdk_core/command_handler/build_request.cpp-362-  }\
+sdk_core/command_handler/build_request.cpp-363-  memcpy(lidar_ipinfo_val_ptr->lidar_gateway, vec_lidar_gateway.data(), sizeof(uint8_t) \* 4);\
+sdk_core/command_handler/build_request.cpp-364-  return true;\
+sdk_core/command_handler/build_request.cpp-365-}\
+sdk_core/command_handler/build_request.cpp-366-\
+sdk_core/command_handler/build_request.cpp:367:bool BuildRequest::InitHostIpAddr(const std::string& host_ip, HostIpInfoValue\* host_ipinfo_val_ptr) {\
+sdk_core/command_handler/build_request.cpp-368-  if (host_ipinfo_val_ptr == nullptr) {\
+sdk_core/command_handler/build_request.cpp-369-    return false;\
+sdk_core/command_handler/build_request.cpp-370-  }\
+sdk_core/command_handler/build_request.cpp-371-\
+sdk_core/command_handler/build_request.cpp-372-  // Set lidar ip info\
+sdk_core/command_handler/build_request.cpp-373-  std::vector\<uint8_t> vec_host_ip;\
+sdk_core/command_handler/build_request.cpp-374-  if (!IpToU8(host_ip, ".", vec_host_ip)) {\
+sdk_core/command_handler/build_request.cpp-375-    return false;\
+sdk_core/command_handler/build_request.cpp-376-  }\
+sdk_core/command_handler/build_request.cpp-377-  memcpy(host_ipinfo_val_ptr->host_ip, vec_host_ip.data(), sizeof(uint8_t) \* 4);\
+sdk_core/command_handler/build_request.cpp-378-  return true;\
+sdk_core/command_handler/build_request.cpp-379-}\
+sdk_core/command_handler/build_request.cpp-380-\
+sdk_core/command_handler/build_request.cpp-381-bool BuildRequest::InitMulticastHostIpAddr(const std::string& multicast_ip, HostIpInfoValue\* host_ipinfo_val_ptr) {\
+\--\
+sdk_core/command_handler/build_request.h-50-  static bool BuildUpdateLidarCfgRequest(const LivoxLidarCfg& lidar_cfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-51-  static bool BuildUpdateMid360LidarCfgRequest(const LivoxLidarCfg& lidar_cfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-52-  static bool BuildSetLidarIPInfoRequest(const LivoxLidarIpInfo& ip_config, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-53-  static bool BuildSetHostStateInfoIPCfgRequest(const HostStateInfoIpInfo& host_state_info_ipcfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-54-  static bool BuildSetHostPointDataIPInfoRequest(const HostPointIPInfo& lidar_ip_config, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-55-  static bool BuildSetHostImuDataIPInfoRequest(const HostImuDataIPInfo& host_imu_ipcfg, uint8_t\* req_buf, uint16_t& req_len);\
+sdk_core/command_handler/build_request.h-56-  static bool IpToU8(const std::string& src, const std::string& seq, std::vector\<uint8_t>& result);\
+sdk_core/command_handler/build_request.h-57- private:\
+sdk_core/command_handler/build_request.h-58-  static bool InitLidarIpinfoVal(const LivoxLidarIpInfo& lidar_ip_config, LivoxLidarIpInfoValue\* lidar_ipinfo_val_ptr);\
+sdk_core/command_handler/build_request.h-59-  static bool InitMulticastHostIpAddr(const std::string& multicast_ip, HostIpInfoValue\* host_ipinfo_val_ptr);\
+sdk_core/command_handler/build_request.h:60:  static bool InitHostIpAddr(const std::string& host_ip, HostIpInfoValue\* host_ipinfo_val_ptr);\
+sdk_core/command_handler/build_request.h-61-};\
+sdk_core/command_handler/build_request.h-62-\
+sdk_core/command_handler/build_request.h-63-} // namespace direct\
+sdk_core/command_handler/build_request.h-64-} // namespace livox\
+sdk_core/command_handler/build_request.h-65-\
+sdk_core/command_handler/build_request.h-66-# endif // LIVOX_BUILD_REQUEST_H\_\
