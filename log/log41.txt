@@ -1,0 +1,1641 @@
+earl@earl-VMware-Virtual-Platform:~/workspace/livox-sdk2-v1.3.1-remediation$ cd ~/workspace/livox-sdk2-v1.3.1-remediation
+
+echo "===== 1. Repository and working tree ====="
+pwd
+git status --short
+git diff --check
+
+echo
+echo "===== 2. ParamsCheck host IP helpers ====="
+grep -n -B12 -A35 \
+  -E 'IsValidIPv4Address|IsValidHostIPv4Address|IsValidMulticastIPv4Address' \
+  sdk_core/params_check.cpp
+
+echo
+echo "===== 3. Complete CheckLidarIp implementation ====="
+grep -n -A150 \
+  'bool ParamsCheck::CheckLidarIp' \
+  sdk_core/params_check.cpp
+
+echo
+echo "===== 4. ParamsCheck test files ====="
+  --include='*.cpp' --include='*.h'ore/command_handler \DataChannel|DetectionLidars' \
+===== 1. Repository and working tree =====
+/home/earl/workspace/livox-sdk2-v1.3.1-remediation
+ M sdk_core/CMakeLists.txt
+ M sdk_core/base/io_loop.cpp
+ M sdk_core/base/io_loop.h
+ M sdk_core/base/io_thread.cpp
+ M sdk_core/base/io_thread.h
+ M sdk_core/base/multiple_io/multiple_io_base.cpp
+ M sdk_core/base/multiple_io/multiple_io_base.h
+ M sdk_core/base/multiple_io/multiple_io_epoll.cpp
+ M sdk_core/base/multiple_io/multiple_io_poll.cpp
+ M sdk_core/base/multiple_io/multiple_io_poll.h
+ M sdk_core/base/multiple_io/multiple_io_select.cpp
+ M sdk_core/base/multiple_io/multiple_io_select.h
+ M sdk_core/base/network/network_util.h
+ M sdk_core/base/network/unix/network_util.cpp
+ M sdk_core/base/thread_base.cpp
+ M sdk_core/base/thread_base.h
+ M sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+ M sdk_core/base/wake_up/wake_up_pipe.h
+ M sdk_core/comm/comm_port.cpp
+ M sdk_core/comm/comm_port.h
+ M sdk_core/comm/define.h
+ M sdk_core/command_handler/build_request.cpp
+ M sdk_core/command_handler/command_impl.cpp
+ M sdk_core/command_handler/general_command_handler.cpp
+ M sdk_core/command_handler/general_command_handler.h
+ M sdk_core/command_handler/hap_command_handler.cpp
+ M sdk_core/command_handler/mid360_command_handler.cpp
+ M sdk_core/command_handler/mid360s_command_handler.cpp
+ M sdk_core/data_handler/data_handler.cpp
+ M sdk_core/data_handler/data_handler.h
+ M sdk_core/debug_point_cloud_handler/debug_point_cloud_manager.cpp
+ M sdk_core/device_manager.cpp
+ M sdk_core/device_manager.h
+ M sdk_core/livox_lidar_sdk.cpp
+ M sdk_core/logger_handler/file_manager.cpp
+ M sdk_core/logger_handler/file_manager.h
+ M sdk_core/logger_handler/logger_handler.cpp
+ M sdk_core/logger_handler/logger_handler.h
+ M sdk_core/logger_handler/logger_manager.cpp
+ M sdk_core/logger_handler/logger_manager.h
+ M sdk_core/params_check.cpp
+ M sdk_core/parse_cfg_file.cpp
+ M sdk_core/upgrade/firmware.cpp
+ M tests/CMakeLists.txt
+ M tests/sdk_firmware_file_test.cpp
+?? TaskPlan.md
+?? sdk_core/base/socket_handle.h
+?? sdk_core/upgrade/md5.cpp
+?? sdk_core/upgrade/md5.h
+?? tests/sdk_comm_port_concurrency_test.cpp
+?? tests/sdk_command_lifecycle_test.cpp
+?? tests/sdk_data_handler_concurrency_test.cpp
+?? tests/sdk_epoll_test.cpp
+?? tests/sdk_fallback_io_test.cpp
+?? tests/sdk_file_manager_test.cpp
+?? tests/sdk_init_rollback_test.cpp
+?? tests/sdk_io_loop_registration_test.cpp
+?? tests/sdk_io_thread_lifecycle_test.cpp
+?? tests/sdk_ip_to_u8_test.cpp
+?? tests/sdk_logger_handler_test.cpp
+?? tests/sdk_md5_test.cpp
+?? tests/sdk_parse_cfg_file_test.cpp
+?? tests/sdk_socket_handle_test.cpp
+?? tests/sdk_thread_lifecycle_test.cpp
+?? tests/sdk_wakeup_pipe_test.cpp
+
+===== 2. ParamsCheck host IP helpers =====
+31-
+32-#include <iostream>
+33-#include <string>
+34-#include <memory>
+35-#include <vector>
+36-#include <set>
+37-
+38-namespace livox {
+39-namespace lidar {
+40-
+41-namespace {
+42-
+43:bool IsValidIPv4Address(const std::string& address) {
+44-  std::vector<uint8_t> octets;
+45-  return BuildRequest::IpToU8(address, ".", octets) && octets.size() == 4;
+46-}
+47-
+48:bool IsValidHostIPv4Address(const std::string& address) {
+49-  // Empty host_ip keeps the existing wildcard-bind behavior.
+50-  // "local" is explicitly handled by DeviceManager socket creation.
+51-  return address.empty() ||
+52-      address == "local" ||
+53:      IsValidIPv4Address(address);
+54-}
+55-
+56:bool IsValidMulticastIPv4Address(const std::string& address) {
+57-  std::vector<uint8_t> octets;
+58-  if (!BuildRequest::IpToU8(address, ".", octets) || octets.size() != 4) {
+59-    return false;
+60-  }
+61-
+62-  const uint8_t first_octet = octets[0];
+63-  if (first_octet < 224 || first_octet > 239) {
+64-    return false;
+65-  }
+66-
+67-  // Preserve the previous range check: 224.0.0.0 itself is excluded.
+68-  return !(first_octet == 224 &&
+69-      octets[1] == 0 &&
+70-      octets[2] == 0 &&
+71-      octets[3] == 0);
+72-}
+73-
+74-}  // namespace
+75-
+76-ParamsCheck::ParamsCheck(std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg_ptr,
+77-    std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr) : lidars_cfg_ptr_(lidars_cfg_ptr),
+78-    custom_lidars_cfg_ptr_(custom_lidars_cfg_ptr) {}
+79-
+80-bool ParamsCheck::Check() {
+81-  if (lidars_cfg_ptr_ == nullptr || custom_lidars_cfg_ptr_ == nullptr) {
+82-    LOG_ERROR("Params check failed, lidar config pointer is nullptr.");
+83-    return false;
+84-  }
+85-
+86-  if (lidars_cfg_ptr_->empty() && custom_lidars_cfg_ptr_->empty()) {
+87-    LOG_ERROR("Params check failed, all livox lidars config is empty.");
+88-    return false;
+89-  }
+90-
+91-  if (!CheckLidarIp()) {
+--
+97-  if (!CheckLidarMulticastIp()) {
+98-    return false;
+99-  }
+100-
+101-  return true;
+102-}
+103-
+104-bool ParamsCheck::CheckLidarIp() {
+105-  std::set<std::string> lidars_ip;
+106-
+107-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+108-    const std::string& host_ip = it->host_net_info.host_ip;
+109:    if (!IsValidHostIPv4Address(host_ip)) {
+110-      LOG_ERROR(
+111-          "Params check failed, invalid host IPv4 address:{}",
+112-          host_ip.c_str());
+113-      return false;
+114-    }
+115-
+116-    const std::string& lidar_ip = it->lidar_net_info.lidar_ipaddr;
+117-    if (lidar_ip.empty()) {
+118-      // An empty regular lidar IP means automatic device discovery.
+119-      continue;
+120-    }
+121-
+122:    if (!IsValidIPv4Address(lidar_ip)) {
+123-      LOG_ERROR(
+124-          "Params check failed, invalid lidar IPv4 address:{}",
+125-          lidar_ip.c_str());
+126-      return false;
+127-    }
+128-
+129-    if (lidars_ip.find(lidar_ip) != lidars_ip.end()) {
+130-      LOG_ERROR(
+131-          "Params check failed, lidar ip conflict, the lidar ip:{}",
+132-          lidar_ip.c_str());
+133-      return false;
+134-    }
+135-
+136-    lidars_ip.insert(lidar_ip);
+137-  }
+138-
+139-  for (auto it = custom_lidars_cfg_ptr_->begin();
+140-       it != custom_lidars_cfg_ptr_->end(); ++it) {
+141-    const std::string& lidar_ip = it->lidar_net_info.lidar_ipaddr;
+142-
+143-    if (lidar_ip.empty()) {
+144-      LOG_ERROR("Params check failed, custom lidar ipaddr is empty.");
+145-      return false;
+146-    }
+147-
+148:    if (!IsValidIPv4Address(lidar_ip)) {
+149-      LOG_ERROR(
+150-          "Params check failed, invalid custom lidar IPv4 address:{}",
+151-          lidar_ip.c_str());
+152-      return false;
+153-    }
+154-
+155-    const std::string& host_ip = it->host_net_info.host_ip;
+156:    if (!IsValidHostIPv4Address(host_ip)) {
+157-      LOG_ERROR(
+158-          "Params check failed, invalid custom host IPv4 address:{}",
+159-          host_ip.c_str());
+160-      return false;
+161-    }
+162-
+163-    if (lidars_ip.find(lidar_ip) != lidars_ip.end()) {
+164-      LOG_ERROR(
+165-          "Params check failed, lidar ip conflict, the lidar ip:{}",
+166-          lidar_ip.c_str());
+167-      return false;
+168-    }
+169-
+170-    lidars_ip.insert(lidar_ip);
+171-  }
+172-
+173-  return true;
+174-}
+175-
+176-bool ParamsCheck::CheckLidarMulticastIp() {
+177-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+178-    if (it->host_net_info.multicast_ip.empty()) {
+179-      LOG_INFO("Device type:{} point cloud data and IMU data unicast is enabled.", it->device_type);
+180-      continue;
+181-    }
+182-
+183:    if (!IsValidMulticastIPv4Address(it->host_net_info.multicast_ip)) {
+184-      LOG_ERROR("Params check failed, lidar multicast ip error:{}", it->host_net_info.multicast_ip.c_str());
+185-      return false;
+186-    }
+187-
+188-    LOG_INFO("Device type:{} point cloud and IMU data multicast ip:{}", it->device_type, it->host_net_info.multicast_ip.c_str());
+189-  }
+190-
+191-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+192-    if (it->host_net_info.multicast_ip.empty()) {
+193-      LOG_INFO("Lidar ip:{} point cloud data and IMU data unicast is enabled.", it->lidar_net_info.lidar_ipaddr.c_str());
+194-      continue;
+195-    }
+196-
+197:    if (!IsValidMulticastIPv4Address(it->host_net_info.multicast_ip)) {
+198-      LOG_ERROR("Params check failed, lidar multicast ip error:{}", it->host_net_info.multicast_ip.c_str());
+199-      return false;
+200-    }
+201-
+202-    LOG_INFO("Lidar ip:{} point cloud and IMU data multicast ip:{}", it->lidar_net_info.lidar_ipaddr.c_str(), it->host_net_info.multicast_ip.c_str());
+203-  }
+204-
+205-  return true;
+206-}
+207-void ParamsCheck::CheckLidarPort() {
+208-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+209-    CheckPort(it->device_type, it->lidar_net_info);
+210-  }
+211-
+212-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+213-    CheckPort(it->device_type, it->lidar_net_info);
+214-  }
+215-}
+216-
+217-void ParamsCheck::CheckPort(const uint8_t dev_type, LivoxLidarNetInfo& lidar_net_info) {
+218-  if (dev_type != kLivoxLidarTypeMid360 && dev_type != kLivoxLidarTypeMid360s) {
+219-    return;
+220-  }
+221-
+222-  if (dev_type == kLivoxLidarTypeMid360) {
+223-    if (lidar_net_info.cmd_data_port != kMid360LidarCmdPort) {
+224-      LOG_ERROR("Mid360 lidar command data port must be {}", kMid360LidarCmdPort);
+225-      lidar_net_info.cmd_data_port = kMid360LidarCmdPort;
+226-    }
+227-
+228-    if (lidar_net_info.push_msg_port != kMid360LidarPushMsgPort) {
+229-      LOG_ERROR("Mid360 lidar push msg port must be {}", kMid360LidarPushMsgPort);
+230-      lidar_net_info.push_msg_port = kMid360LidarPushMsgPort;
+231-    }
+232-
+
+===== 3. Complete CheckLidarIp implementation =====
+104:bool ParamsCheck::CheckLidarIp() {
+105-  std::set<std::string> lidars_ip;
+106-
+107-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+108-    const std::string& host_ip = it->host_net_info.host_ip;
+109-    if (!IsValidHostIPv4Address(host_ip)) {
+110-      LOG_ERROR(
+111-          "Params check failed, invalid host IPv4 address:{}",
+112-          host_ip.c_str());
+113-      return false;
+114-    }
+115-
+116-    const std::string& lidar_ip = it->lidar_net_info.lidar_ipaddr;
+117-    if (lidar_ip.empty()) {
+118-      // An empty regular lidar IP means automatic device discovery.
+119-      continue;
+120-    }
+121-
+122-    if (!IsValidIPv4Address(lidar_ip)) {
+123-      LOG_ERROR(
+124-          "Params check failed, invalid lidar IPv4 address:{}",
+125-          lidar_ip.c_str());
+126-      return false;
+127-    }
+128-
+129-    if (lidars_ip.find(lidar_ip) != lidars_ip.end()) {
+130-      LOG_ERROR(
+131-          "Params check failed, lidar ip conflict, the lidar ip:{}",
+132-          lidar_ip.c_str());
+133-      return false;
+134-    }
+135-
+136-    lidars_ip.insert(lidar_ip);
+137-  }
+138-
+139-  for (auto it = custom_lidars_cfg_ptr_->begin();
+140-       it != custom_lidars_cfg_ptr_->end(); ++it) {
+141-    const std::string& lidar_ip = it->lidar_net_info.lidar_ipaddr;
+142-
+143-    if (lidar_ip.empty()) {
+144-      LOG_ERROR("Params check failed, custom lidar ipaddr is empty.");
+145-      return false;
+146-    }
+147-
+148-    if (!IsValidIPv4Address(lidar_ip)) {
+149-      LOG_ERROR(
+150-          "Params check failed, invalid custom lidar IPv4 address:{}",
+151-          lidar_ip.c_str());
+152-      return false;
+153-    }
+154-
+155-    const std::string& host_ip = it->host_net_info.host_ip;
+156-    if (!IsValidHostIPv4Address(host_ip)) {
+157-      LOG_ERROR(
+158-          "Params check failed, invalid custom host IPv4 address:{}",
+159-          host_ip.c_str());
+160-      return false;
+161-    }
+162-
+163-    if (lidars_ip.find(lidar_ip) != lidars_ip.end()) {
+164-      LOG_ERROR(
+165-          "Params check failed, lidar ip conflict, the lidar ip:{}",
+166-          lidar_ip.c_str());
+167-      return false;
+168-    }
+169-
+170-    lidars_ip.insert(lidar_ip);
+171-  }
+172-
+173-  return true;
+174-}
+175-
+176-bool ParamsCheck::CheckLidarMulticastIp() {
+177-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+178-    if (it->host_net_info.multicast_ip.empty()) {
+179-      LOG_INFO("Device type:{} point cloud data and IMU data unicast is enabled.", it->device_type);
+180-      continue;
+181-    }
+182-
+183-    if (!IsValidMulticastIPv4Address(it->host_net_info.multicast_ip)) {
+184-      LOG_ERROR("Params check failed, lidar multicast ip error:{}", it->host_net_info.multicast_ip.c_str());
+185-      return false;
+186-    }
+187-
+188-    LOG_INFO("Device type:{} point cloud and IMU data multicast ip:{}", it->device_type, it->host_net_info.multicast_ip.c_str());
+189-  }
+190-
+191-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+192-    if (it->host_net_info.multicast_ip.empty()) {
+193-      LOG_INFO("Lidar ip:{} point cloud data and IMU data unicast is enabled.", it->lidar_net_info.lidar_ipaddr.c_str());
+194-      continue;
+195-    }
+196-
+197-    if (!IsValidMulticastIPv4Address(it->host_net_info.multicast_ip)) {
+198-      LOG_ERROR("Params check failed, lidar multicast ip error:{}", it->host_net_info.multicast_ip.c_str());
+199-      return false;
+200-    }
+201-
+202-    LOG_INFO("Lidar ip:{} point cloud and IMU data multicast ip:{}", it->lidar_net_info.lidar_ipaddr.c_str(), it->host_net_info.multicast_ip.c_str());
+203-  }
+204-
+205-  return true;
+206-}
+207-void ParamsCheck::CheckLidarPort() {
+208-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+209-    CheckPort(it->device_type, it->lidar_net_info);
+210-  }
+211-
+212-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+213-    CheckPort(it->device_type, it->lidar_net_info);
+214-  }
+215-}
+216-
+217-void ParamsCheck::CheckPort(const uint8_t dev_type, LivoxLidarNetInfo& lidar_net_info) {
+218-  if (dev_type != kLivoxLidarTypeMid360 && dev_type != kLivoxLidarTypeMid360s) {
+219-    return;
+220-  }
+221-
+222-  if (dev_type == kLivoxLidarTypeMid360) {
+223-    if (lidar_net_info.cmd_data_port != kMid360LidarCmdPort) {
+224-      LOG_ERROR("Mid360 lidar command data port must be {}", kMid360LidarCmdPort);
+225-      lidar_net_info.cmd_data_port = kMid360LidarCmdPort;
+226-    }
+227-
+228-    if (lidar_net_info.push_msg_port != kMid360LidarPushMsgPort) {
+229-      LOG_ERROR("Mid360 lidar push msg port must be {}", kMid360LidarPushMsgPort);
+230-      lidar_net_info.push_msg_port = kMid360LidarPushMsgPort;
+231-    }
+232-
+233-    if (lidar_net_info.point_data_port != kMid360LidarPointCloudPort) {
+234-      LOG_ERROR("Mid360 lidar point cloud port must be {}", kMid360LidarPointCloudPort);
+235-      lidar_net_info.point_data_port = kMid360LidarPointCloudPort;
+236-    }
+237-
+238-    if (lidar_net_info.imu_data_port != kMid360LidarImuDataPort) {
+239-      LOG_ERROR("Mid360 lidar imu data port must be {}", kMid360LidarImuDataPort);
+240-      lidar_net_info.imu_data_port = kMid360LidarImuDataPort;
+241-    }
+242-
+243-    if (lidar_net_info.log_data_port != kMid360LidarLogPort) {
+244-      LOG_ERROR("Mid360 lidar log port must be {}", kMid360LidarLogPort);
+245-      lidar_net_info.log_data_port = kMid360LidarLogPort;
+246-    }
+247-  }
+248-
+249-  if (dev_type == kLivoxLidarTypeMid360s) {
+250-    if (lidar_net_info.cmd_data_port != kMid360sLidarCmdPort) {
+251-      LOG_ERROR("Mid360s lidar command data port must be {}", kMid360sLidarCmdPort);
+252-      lidar_net_info.cmd_data_port = kMid360sLidarCmdPort;
+253-    }
+254-
+
+===== 4. ParamsCheck test files =====
+tests/sdk_wakeup_pipe_test.cpp
+tests/sdk_ip_to_u8_test.cpp
+
+===== 5. Existing host_ip test cases and fixtures =====
+tests/sdk_parse_cfg_file_test.cpp-109-  const bool result =
+tests/sdk_parse_cfg_file_test.cpp-110-      livox::lidar::ParseCfgFile(path).Parse(
+tests/sdk_parse_cfg_file_test.cpp-111-          regular, custom, logger, framework);
+tests/sdk_parse_cfg_file_test.cpp-112-
+tests/sdk_parse_cfg_file_test.cpp-113-  return result &&
+tests/sdk_parse_cfg_file_test.cpp-114-      regular && custom && logger && framework &&
+tests/sdk_parse_cfg_file_test.cpp-115-      regular->size() == 1 &&
+tests/sdk_parse_cfg_file_test.cpp-116-      custom->empty() &&
+tests/sdk_parse_cfg_file_test.cpp:117:      regular->at(0).host_net_info.host_ip == "192.168.1.10" &&
+tests/sdk_parse_cfg_file_test.cpp-118-      regular->at(0).lidar_net_info.cmd_data_port == 56000 &&
+tests/sdk_parse_cfg_file_test.cpp-119-      regular->at(0).lidar_net_info.push_msg_port == 56001 &&
+tests/sdk_parse_cfg_file_test.cpp-120-      regular->at(0).lidar_net_info.point_data_port == 56002 &&
+tests/sdk_parse_cfg_file_test.cpp-121-      regular->at(0).lidar_net_info.imu_data_port == 56003 &&
+tests/sdk_parse_cfg_file_test.cpp-122-      regular->at(0).lidar_net_info.log_data_port == 56004 &&
+tests/sdk_parse_cfg_file_test.cpp-123-      !logger->lidar_log_enable &&
+tests/sdk_parse_cfg_file_test.cpp-124-      framework->master_sdk;
+tests/sdk_parse_cfg_file_test.cpp-125-}
+tests/sdk_parse_cfg_file_test.cpp-126-
+tests/sdk_parse_cfg_file_test.cpp-127-
+tests/sdk_parse_cfg_file_test.cpp-128-bool ParseFailurePreservesOutputs(const std::string& path) {
+tests/sdk_parse_cfg_file_test.cpp-129-  typedef std::vector<livox::lidar::LivoxLidarCfg> ConfigList;
+tests/sdk_parse_cfg_file_test.cpp-130-
+tests/sdk_parse_cfg_file_test.cpp-131-  std::shared_ptr<ConfigList> regular(new ConfigList());
+--
+tests/sdk_parse_cfg_file_test.cpp-265-  }
+tests/sdk_parse_cfg_file_test.cpp-266-
+tests/sdk_parse_cfg_file_test.cpp-267-  TestRepeatedParseCase(path, false, description, 16);
+tests/sdk_parse_cfg_file_test.cpp-268-  std::remove(path.c_str());
+tests/sdk_parse_cfg_file_test.cpp-269-}
+tests/sdk_parse_cfg_file_test.cpp-270-
+tests/sdk_parse_cfg_file_test.cpp-271-void TestInvalidNestedLidarEntryTypes() {
+tests/sdk_parse_cfg_file_test.cpp-272-  const std::string valid_host_fields =
+tests/sdk_parse_cfg_file_test.cpp:273:      "\"host_ip\":\"192.168.1.11\","
+tests/sdk_parse_cfg_file_test.cpp-274-      "\"cmd_data_port\":56100,"
+tests/sdk_parse_cfg_file_test.cpp-275-      "\"push_msg_port\":56101,"
+tests/sdk_parse_cfg_file_test.cpp-276-      "\"point_data_port\":56102,"
+tests/sdk_parse_cfg_file_test.cpp-277-      "\"imu_data_port\":56103,"
+tests/sdk_parse_cfg_file_test.cpp-278-      "\"log_data_port\":56104";
+tests/sdk_parse_cfg_file_test.cpp-279-
+tests/sdk_parse_cfg_file_test.cpp-280-  TestInvalidNestedLidarEntry(
+tests/sdk_parse_cfg_file_test.cpp-281-      "null", "host_net_info null array element");
+tests/sdk_parse_cfg_file_test.cpp-282-
+tests/sdk_parse_cfg_file_test.cpp-283-  TestInvalidNestedLidarEntry(
+tests/sdk_parse_cfg_file_test.cpp-284-      "7", "host_net_info numeric array element");
+tests/sdk_parse_cfg_file_test.cpp-285-
+tests/sdk_parse_cfg_file_test.cpp-286-  TestInvalidNestedLidarEntry(
+tests/sdk_parse_cfg_file_test.cpp-287-      "\"not-an-object\"", "host_net_info string array element");
+--
+tests/sdk_parse_cfg_file_test.cpp-318-      livox::lidar::ParseCfgFile(path).Parse(
+tests/sdk_parse_cfg_file_test.cpp-319-          regular, custom, logger, framework);
+tests/sdk_parse_cfg_file_test.cpp-320-
+tests/sdk_parse_cfg_file_test.cpp-321-  return result &&
+tests/sdk_parse_cfg_file_test.cpp-322-      regular && custom && logger && framework &&
+tests/sdk_parse_cfg_file_test.cpp-323-      regular->empty() &&
+tests/sdk_parse_cfg_file_test.cpp-324-      custom->size() == 1 &&
+tests/sdk_parse_cfg_file_test.cpp-325-      custom->at(0).lidar_net_info.lidar_ipaddr == "192.168.1.50" &&
+tests/sdk_parse_cfg_file_test.cpp:326:      custom->at(0).host_net_info.host_ip == "192.168.1.11" &&
+tests/sdk_parse_cfg_file_test.cpp-327-      custom->at(0).lidar_net_info.cmd_data_port == 56000 &&
+tests/sdk_parse_cfg_file_test.cpp-328-      !logger->lidar_log_enable &&
+tests/sdk_parse_cfg_file_test.cpp-329-      framework->master_sdk;
+tests/sdk_parse_cfg_file_test.cpp-330-}
+tests/sdk_parse_cfg_file_test.cpp-331-
+tests/sdk_parse_cfg_file_test.cpp-332-void TestValidCustomLidarIpArray() {
+tests/sdk_parse_cfg_file_test.cpp-333-  const std::string path = UniquePath("valid_custom_lidar_ip.json");
+tests/sdk_parse_cfg_file_test.cpp-334-
+tests/sdk_parse_cfg_file_test.cpp-335-  const std::string lidar_net_info =
+tests/sdk_parse_cfg_file_test.cpp-336-      "\"lidar_net_info\":{\"cmd_data_port\":56000,"
+tests/sdk_parse_cfg_file_test.cpp-337-      "\"push_msg_port\":56001,"
+tests/sdk_parse_cfg_file_test.cpp-338-      "\"point_data_port\":56002,"
+tests/sdk_parse_cfg_file_test.cpp-339-      "\"imu_data_port\":56003,"
+tests/sdk_parse_cfg_file_test.cpp-340-      "\"log_data_port\":56004}";
+tests/sdk_parse_cfg_file_test.cpp-341-
+tests/sdk_parse_cfg_file_test.cpp-342-  const std::string host_net_entry =
+tests/sdk_parse_cfg_file_test.cpp-343-      "{\"lidar_ip\":[\"192.168.1.50\"],"
+tests/sdk_parse_cfg_file_test.cpp:344:      "\"host_ip\":\"192.168.1.11\","
+tests/sdk_parse_cfg_file_test.cpp-345-      "\"cmd_data_port\":56100,"
+tests/sdk_parse_cfg_file_test.cpp-346-      "\"push_msg_port\":56101,"
+tests/sdk_parse_cfg_file_test.cpp-347-      "\"point_data_port\":56102,"
+tests/sdk_parse_cfg_file_test.cpp-348-      "\"imu_data_port\":56103,"
+tests/sdk_parse_cfg_file_test.cpp-349-      "\"log_data_port\":56104}";
+tests/sdk_parse_cfg_file_test.cpp-350-
+tests/sdk_parse_cfg_file_test.cpp-351-  const std::string json =
+tests/sdk_parse_cfg_file_test.cpp-352-      "{\"MID360\":{" + lidar_net_info +
+tests/sdk_parse_cfg_file_test.cpp-353-      ",\"host_net_info\":[" + host_net_entry + "]}}";
+tests/sdk_parse_cfg_file_test.cpp-354-
+tests/sdk_parse_cfg_file_test.cpp-355-  if (!WriteFixture(path, json)) {
+tests/sdk_parse_cfg_file_test.cpp-356-    Expect(false, "Create valid custom lidar fixture");
+tests/sdk_parse_cfg_file_test.cpp-357-    return;
+tests/sdk_parse_cfg_file_test.cpp-358-  }
+--
+tests/sdk_parse_cfg_file_test.cpp-484-  std::remove(path.c_str());
+tests/sdk_parse_cfg_file_test.cpp-485-}
+tests/sdk_parse_cfg_file_test.cpp-486-
+tests/sdk_parse_cfg_file_test.cpp-487-
+tests/sdk_parse_cfg_file_test.cpp-488-std::string BuildPortObjectJson(
+tests/sdk_parse_cfg_file_test.cpp-489-    const std::string& overflow_field,
+tests/sdk_parse_cfg_file_test.cpp-490-    const std::string& zero_field,
+tests/sdk_parse_cfg_file_test.cpp-491-    unsigned int first_port,
+tests/sdk_parse_cfg_file_test.cpp:492:    bool include_host_ip,
+tests/sdk_parse_cfg_file_test.cpp-493-    bool use_maximum) {
+tests/sdk_parse_cfg_file_test.cpp-494-  const char* port_names[] = {
+tests/sdk_parse_cfg_file_test.cpp-495-      "cmd_data_port",
+tests/sdk_parse_cfg_file_test.cpp-496-      "push_msg_port",
+tests/sdk_parse_cfg_file_test.cpp-497-      "point_data_port",
+tests/sdk_parse_cfg_file_test.cpp-498-      "imu_data_port",
+tests/sdk_parse_cfg_file_test.cpp-499-      "log_data_port"
+tests/sdk_parse_cfg_file_test.cpp-500-  };
+tests/sdk_parse_cfg_file_test.cpp-501-
+tests/sdk_parse_cfg_file_test.cpp-502-  std::string json = "{";
+tests/sdk_parse_cfg_file_test.cpp-503-
+tests/sdk_parse_cfg_file_test.cpp:504:  if (include_host_ip) {
+tests/sdk_parse_cfg_file_test.cpp:505:    json += "\"host_ip\":\"192.168.1.5\"";
+tests/sdk_parse_cfg_file_test.cpp-506-  }
+tests/sdk_parse_cfg_file_test.cpp-507-
+tests/sdk_parse_cfg_file_test.cpp-508-  for (size_t i = 0; i < 5; ++i) {
+tests/sdk_parse_cfg_file_test.cpp-509-    if (json.size() > 1) {
+tests/sdk_parse_cfg_file_test.cpp-510-      json += ",";
+tests/sdk_parse_cfg_file_test.cpp-511-    }
+tests/sdk_parse_cfg_file_test.cpp-512-
+tests/sdk_parse_cfg_file_test.cpp-513-    const std::string field = port_names[i];
+tests/sdk_parse_cfg_file_test.cpp-514-
+tests/sdk_parse_cfg_file_test.cpp-515-    unsigned int value = use_maximum
+tests/sdk_parse_cfg_file_test.cpp-516-        ? 65535u
+tests/sdk_parse_cfg_file_test.cpp-517-        : first_port + static_cast<unsigned int>(i);
+tests/sdk_parse_cfg_file_test.cpp-518-
+tests/sdk_parse_cfg_file_test.cpp-519-    if (field == overflow_field) {
+--
+tests/sdk_parse_cfg_file_test.cpp-784-      "\"lidar_net_info\":{\"cmd_data_port\":56000,"
+tests/sdk_parse_cfg_file_test.cpp-785-      "\"push_msg_port\":56001,"
+tests/sdk_parse_cfg_file_test.cpp-786-      "\"point_data_port\":56002,"
+tests/sdk_parse_cfg_file_test.cpp-787-      "\"imu_data_port\":56003,"
+tests/sdk_parse_cfg_file_test.cpp-788-      "\"log_data_port\":56004}";
+tests/sdk_parse_cfg_file_test.cpp-789-
+tests/sdk_parse_cfg_file_test.cpp-790-  // Old-format host_net_info requires an IP and five unsigned ports.
+tests/sdk_parse_cfg_file_test.cpp-791-  const std::string valid_host_net_fields =
+tests/sdk_parse_cfg_file_test.cpp:792:      "\"host_net_info\":{\"host_ip\":\"192.168.1.10\","
+tests/sdk_parse_cfg_file_test.cpp-793-      "\"cmd_data_port\":56100,"
+tests/sdk_parse_cfg_file_test.cpp-794-      "\"push_msg_port\":56101,"
+tests/sdk_parse_cfg_file_test.cpp-795-      "\"point_data_port\":56102,"
+tests/sdk_parse_cfg_file_test.cpp-796-      "\"imu_data_port\":56103,"
+tests/sdk_parse_cfg_file_test.cpp-797-      "\"log_data_port\":56104}";
+tests/sdk_parse_cfg_file_test.cpp-798-
+tests/sdk_parse_cfg_file_test.cpp-799-  const std::string hap_section =
+tests/sdk_parse_cfg_file_test.cpp-800-      "{" + lidar_net_fields + "," + valid_host_net_fields + "}";
+tests/sdk_parse_cfg_file_test.cpp-801-
+tests/sdk_parse_cfg_file_test.cpp-802-  // This MID360 reaches ParseHostNetInfo, but fails because cmd_data_port
+tests/sdk_parse_cfg_file_test.cpp-803-  // and the remaining required host-side ports are missing.
+tests/sdk_parse_cfg_file_test.cpp-804-  const std::string invalid_mid360_host_fields =
+tests/sdk_parse_cfg_file_test.cpp:805:      "\"host_net_info\":{\"host_ip\":\"192.168.1.11\"}";
+tests/sdk_parse_cfg_file_test.cpp-806-
+tests/sdk_parse_cfg_file_test.cpp-807-  const std::string mid360_section =
+tests/sdk_parse_cfg_file_test.cpp-808-      "{" + lidar_net_fields + "," + invalid_mid360_host_fields + "}";
+tests/sdk_parse_cfg_file_test.cpp-809-
+tests/sdk_parse_cfg_file_test.cpp-810-  const std::string late_failure_json =
+tests/sdk_parse_cfg_file_test.cpp-811-      "{\"HAP\":" + hap_section +
+tests/sdk_parse_cfg_file_test.cpp-812-      ",\"MID360\":" + mid360_section + "}";
+tests/sdk_parse_cfg_file_test.cpp-813-
+tests/sdk_parse_cfg_file_test.cpp-814-  const std::string hap_only_json = "{\"HAP\":" + hap_section + "}";
+tests/sdk_parse_cfg_file_test.cpp-815-  if (!WriteFixture(hap_only_path, hap_only_json)) {
+tests/sdk_parse_cfg_file_test.cpp-816-    Expect(false, "Create standalone valid HAP fixture");
+tests/sdk_parse_cfg_file_test.cpp-817-  } else {
+tests/sdk_parse_cfg_file_test.cpp-818-    Expect(
+tests/sdk_parse_cfg_file_test.cpp-819-        ParseHapFileAndValidate(hap_only_path),
+--
+tests/sdk_lidar_state_info_test.cpp-124-  };
+tests/sdk_lidar_state_info_test.cpp-125-
+tests/sdk_lidar_state_info_test.cpp-126-  const FixedKey keys[] = {
+tests/sdk_lidar_state_info_test.cpp-127-    {static_cast<uint16_t>(kKeyPclDataType), 1, "pcl_data_type"},
+tests/sdk_lidar_state_info_test.cpp-128-    {static_cast<uint16_t>(kKeyPatternMode), 1, "pattern_mode"},
+tests/sdk_lidar_state_info_test.cpp-129-    {static_cast<uint16_t>(kKeyDualEmitEn), 1, "dual_emit_en"},
+tests/sdk_lidar_state_info_test.cpp-130-    {static_cast<uint16_t>(kKeyPointSendEn), 1, "point_send_en"},
+tests/sdk_lidar_state_info_test.cpp-131-    {static_cast<uint16_t>(kKeyLidarIpCfg), 12, "lidar_ip_cfg"},
+tests/sdk_lidar_state_info_test.cpp:132:    {static_cast<uint16_t>(kKeyStateInfoHostIpCfg), 8, "state_host_ip_cfg"},
+tests/sdk_lidar_state_info_test.cpp:133:    {static_cast<uint16_t>(kKeyLidarPointDataHostIpCfg), 8, "point_host_ip_cfg"},
+tests/sdk_lidar_state_info_test.cpp:134:    {static_cast<uint16_t>(kKeyLidarImuHostIpCfg), 8, "imu_host_ip_cfg"},
+tests/sdk_lidar_state_info_test.cpp:135:    {static_cast<uint16_t>(kKeyCtlHostIpCfg), 8, "ctl_host_ip_cfg"},
+tests/sdk_lidar_state_info_test.cpp:136:    {static_cast<uint16_t>(kKeyLogHostIpCfg), 8, "log_host_ip_cfg"},
+tests/sdk_lidar_state_info_test.cpp-137-    {static_cast<uint16_t>(kKeyVehicleSpeed), 4, "vehicle_speed"},
+tests/sdk_lidar_state_info_test.cpp-138-    {static_cast<uint16_t>(kKeyEnvironmentTemp), 4, "environment_temp"},
+tests/sdk_lidar_state_info_test.cpp-139-    {static_cast<uint16_t>(kKeyInstallAttitude), 24, "install_attitude"},
+tests/sdk_lidar_state_info_test.cpp-140-    {static_cast<uint16_t>(kKeyBlindSpotSet), 4, "blind_spot_set"},
+tests/sdk_lidar_state_info_test.cpp-141-    {static_cast<uint16_t>(kKeyFrameRate), 1, "frame_rate"},
+tests/sdk_lidar_state_info_test.cpp-142-    {static_cast<uint16_t>(kKeyFovCfg0), 20, "fov_cfg0"},
+tests/sdk_lidar_state_info_test.cpp-143-    {static_cast<uint16_t>(kKeyFovCfg1), 20, "fov_cfg1"},
+tests/sdk_lidar_state_info_test.cpp-144-    {static_cast<uint16_t>(kKeyFovCfgEn), 1, "fov_cfg_en"},
+tests/sdk_lidar_state_info_test.cpp-145-    {static_cast<uint16_t>(kKeyDetectMode), 1, "detect_mode"},
+tests/sdk_lidar_state_info_test.cpp-146-    {static_cast<uint16_t>(kKeyFuncIoCfg), 4, "func_io_cfg"},
+tests/sdk_lidar_state_info_test.cpp-147-    {static_cast<uint16_t>(kKeyWorkMode), 1, "work_mode"},
+tests/sdk_lidar_state_info_test.cpp-148-    {static_cast<uint16_t>(kKeyGlassHeat), 1, "glass_heat"},
+tests/sdk_lidar_state_info_test.cpp-149-    {static_cast<uint16_t>(kKeyImuDataEn), 1, "imu_data_en"},
+tests/sdk_lidar_state_info_test.cpp-150-    {static_cast<uint16_t>(kKeyFusaEn), 1, "fusa_en"},
+--
+tests/sdk_ip_to_u8_test.cpp-166-
+tests/sdk_ip_to_u8_test.cpp-167-  if (custom_config) {
+tests/sdk_ip_to_u8_test.cpp-168-    config.lidar_net_info.lidar_ipaddr = "192.168.1.10";
+tests/sdk_ip_to_u8_test.cpp-169-    custom->push_back(config);
+tests/sdk_ip_to_u8_test.cpp-170-  } else {
+tests/sdk_ip_to_u8_test.cpp-171-    regular->push_back(config);
+tests/sdk_ip_to_u8_test.cpp-172-  }
+tests/sdk_ip_to_u8_test.cpp-173-
+tests/sdk_ip_to_u8_test.cpp:174:  livox::lidar::ParamsCheck checker(regular, custom);
+tests/sdk_ip_to_u8_test.cpp-175-  return checker.Check();
+tests/sdk_ip_to_u8_test.cpp-176-}
+tests/sdk_ip_to_u8_test.cpp-177-
+tests/sdk_ip_to_u8_test.cpp-178-void TestMulticastAddressValidation() {
+tests/sdk_ip_to_u8_test.cpp-179-  // Regular lidar configuration.
+tests/sdk_ip_to_u8_test.cpp-180-  Expect(CheckMulticastConfig("224.0.0.1", false),
+tests/sdk_ip_to_u8_test.cpp-181-      "Regular lidar accepts first usable multicast address");
+tests/sdk_ip_to_u8_test.cpp-182-  Expect(CheckMulticastConfig("239.255.255.255", false),
+tests/sdk_ip_to_u8_test.cpp-183-      "Regular lidar accepts last multicast address");
+tests/sdk_ip_to_u8_test.cpp-184-  Expect(!CheckMulticastConfig("224.0.0.0", false),
+tests/sdk_ip_to_u8_test.cpp-185-      "Regular lidar rejects 224.0.0.0");
+tests/sdk_ip_to_u8_test.cpp-186-  Expect(!CheckMulticastConfig("223.255.255.255", false),
+tests/sdk_ip_to_u8_test.cpp-187-      "Regular lidar rejects address below multicast range");
+tests/sdk_ip_to_u8_test.cpp-188-  Expect(!CheckMulticastConfig("240.0.0.0", false),
+--
+tests/sdk_ip_to_u8_test.cpp-213-      "Regular lidar accepts empty multicast IP for unicast mode");
+tests/sdk_ip_to_u8_test.cpp-214-  Expect(CheckMulticastConfig("", true),
+tests/sdk_ip_to_u8_test.cpp-215-      "Custom lidar accepts empty multicast IP for unicast mode");
+tests/sdk_ip_to_u8_test.cpp-216-}
+tests/sdk_ip_to_u8_test.cpp-217-
+tests/sdk_ip_to_u8_test.cpp-218-
+tests/sdk_ip_to_u8_test.cpp-219-bool CheckSingleLidarConfig(
+tests/sdk_ip_to_u8_test.cpp-220-    const std::string& lidar_ip,
+tests/sdk_ip_to_u8_test.cpp:221:    const std::string& host_ip,
+tests/sdk_ip_to_u8_test.cpp-222-    bool custom_config) {
+tests/sdk_ip_to_u8_test.cpp-223-  typedef std::vector<livox::lidar::LivoxLidarCfg> ConfigList;
+tests/sdk_ip_to_u8_test.cpp-224-
+tests/sdk_ip_to_u8_test.cpp-225-  std::shared_ptr<ConfigList> regular(new ConfigList());
+tests/sdk_ip_to_u8_test.cpp-226-  std::shared_ptr<ConfigList> custom(new ConfigList());
+tests/sdk_ip_to_u8_test.cpp-227-
+tests/sdk_ip_to_u8_test.cpp-228-  livox::lidar::LivoxLidarCfg config = {};
+tests/sdk_ip_to_u8_test.cpp-229-  config.device_type = 0;
+tests/sdk_ip_to_u8_test.cpp-230-  config.lidar_net_info.lidar_ipaddr = lidar_ip;
+tests/sdk_ip_to_u8_test.cpp:231:  config.host_net_info.host_ip = host_ip;
+tests/sdk_ip_to_u8_test.cpp-232-
+tests/sdk_ip_to_u8_test.cpp-233-  if (custom_config) {
+tests/sdk_ip_to_u8_test.cpp-234-    custom->push_back(config);
+tests/sdk_ip_to_u8_test.cpp-235-  } else {
+tests/sdk_ip_to_u8_test.cpp-236-    regular->push_back(config);
+tests/sdk_ip_to_u8_test.cpp-237-  }
+tests/sdk_ip_to_u8_test.cpp-238-
+tests/sdk_ip_to_u8_test.cpp:239:  livox::lidar::ParamsCheck checker(regular, custom);
+tests/sdk_ip_to_u8_test.cpp-240-  return checker.Check();
+tests/sdk_ip_to_u8_test.cpp-241-}
+tests/sdk_ip_to_u8_test.cpp-242-
+tests/sdk_ip_to_u8_test.cpp-243-bool CheckDuplicateLidarIpsAcrossConfigLists() {
+tests/sdk_ip_to_u8_test.cpp-244-  typedef std::vector<livox::lidar::LivoxLidarCfg> ConfigList;
+tests/sdk_ip_to_u8_test.cpp-245-
+tests/sdk_ip_to_u8_test.cpp-246-  std::shared_ptr<ConfigList> regular(new ConfigList());
+tests/sdk_ip_to_u8_test.cpp-247-  std::shared_ptr<ConfigList> custom(new ConfigList());
+tests/sdk_ip_to_u8_test.cpp-248-
+tests/sdk_ip_to_u8_test.cpp-249-  livox::lidar::LivoxLidarCfg regular_config = {};
+tests/sdk_ip_to_u8_test.cpp-250-  regular_config.device_type = 0;
+tests/sdk_ip_to_u8_test.cpp-251-  regular_config.lidar_net_info.lidar_ipaddr = "192.168.1.10";
+tests/sdk_ip_to_u8_test.cpp:252:  regular_config.host_net_info.host_ip = "192.168.1.5";
+tests/sdk_ip_to_u8_test.cpp-253-  regular->push_back(regular_config);
+tests/sdk_ip_to_u8_test.cpp-254-
+tests/sdk_ip_to_u8_test.cpp-255-  livox::lidar::LivoxLidarCfg custom_config = {};
+tests/sdk_ip_to_u8_test.cpp-256-  custom_config.device_type = 0;
+tests/sdk_ip_to_u8_test.cpp-257-  custom_config.lidar_net_info.lidar_ipaddr = "192.168.1.10";
+tests/sdk_ip_to_u8_test.cpp:258:  custom_config.host_net_info.host_ip = "192.168.1.6";
+tests/sdk_ip_to_u8_test.cpp-259-  custom->push_back(custom_config);
+tests/sdk_ip_to_u8_test.cpp-260-
+tests/sdk_ip_to_u8_test.cpp:261:  livox::lidar::ParamsCheck checker(regular, custom);
+tests/sdk_ip_to_u8_test.cpp-262-  return checker.Check();
+tests/sdk_ip_to_u8_test.cpp-263-}
+tests/sdk_ip_to_u8_test.cpp-264-
+tests/sdk_ip_to_u8_test.cpp-265-void TestLidarAndHostIPv4Validation() {
+tests/sdk_ip_to_u8_test.cpp-266-  // Regular lidar IP: empty means automatic discovery.
+tests/sdk_ip_to_u8_test.cpp-267-  Expect(
+tests/sdk_ip_to_u8_test.cpp-268-      CheckSingleLidarConfig("192.168.1.10", "192.168.1.5", false),
+tests/sdk_ip_to_u8_test.cpp-269-      "Regular lidar accepts a valid IPv4 address");
+tests/sdk_ip_to_u8_test.cpp-270-
+tests/sdk_ip_to_u8_test.cpp-271-  Expect(
+tests/sdk_ip_to_u8_test.cpp-272-      CheckSingleLidarConfig("", "192.168.1.5", false),
+tests/sdk_ip_to_u8_test.cpp-273-      "Regular lidar accepts an empty IP for automatic discovery");
+tests/sdk_ip_to_u8_test.cpp-274-
+tests/sdk_ip_to_u8_test.cpp-275-  Expect(
+--
+tests/sdk_ip_to_u8_test.cpp-327-      "Custom host IP also preserves the special local value");
+tests/sdk_ip_to_u8_test.cpp-328-
+tests/sdk_ip_to_u8_test.cpp-329-  Expect(
+tests/sdk_ip_to_u8_test.cpp-330-      !CheckSingleLidarConfig("192.168.1.20", "192.168.1.5x", true),
+tests/sdk_ip_to_u8_test.cpp-331-      "Custom host IP rejects malformed IPv4 addresses");
+tests/sdk_ip_to_u8_test.cpp-332-
+tests/sdk_ip_to_u8_test.cpp-333-  Expect(
+tests/sdk_ip_to_u8_test.cpp-334-      !CheckDuplicateLidarIpsAcrossConfigLists(),
+tests/sdk_ip_to_u8_test.cpp:335:      "ParamsCheck still rejects duplicate lidar IPs across regular and custom configurations");
+tests/sdk_ip_to_u8_test.cpp-336-}
+tests/sdk_ip_to_u8_test.cpp-337-
+tests/sdk_ip_to_u8_test.cpp-338-bool CheckConfigPointerCombination(
+tests/sdk_ip_to_u8_test.cpp-339-    bool regular_is_null,
+tests/sdk_ip_to_u8_test.cpp-340-    bool custom_is_null) {
+tests/sdk_ip_to_u8_test.cpp-341-  typedef std::vector<livox::lidar::LivoxLidarCfg> ConfigList;
+tests/sdk_ip_to_u8_test.cpp-342-
+tests/sdk_ip_to_u8_test.cpp-343-  std::shared_ptr<ConfigList> regular(new ConfigList());
+tests/sdk_ip_to_u8_test.cpp-344-  std::shared_ptr<ConfigList> custom(new ConfigList());
+tests/sdk_ip_to_u8_test.cpp-345-
+tests/sdk_ip_to_u8_test.cpp-346-  livox::lidar::LivoxLidarCfg regular_config = {};
+tests/sdk_ip_to_u8_test.cpp-347-  regular_config.device_type = 0;
+tests/sdk_ip_to_u8_test.cpp-348-  if (!regular_is_null) {
+tests/sdk_ip_to_u8_test.cpp-349-    regular->push_back(regular_config);
+--
+tests/sdk_ip_to_u8_test.cpp-358-
+tests/sdk_ip_to_u8_test.cpp-359-  if (regular_is_null) {
+tests/sdk_ip_to_u8_test.cpp-360-    regular.reset();
+tests/sdk_ip_to_u8_test.cpp-361-  }
+tests/sdk_ip_to_u8_test.cpp-362-  if (custom_is_null) {
+tests/sdk_ip_to_u8_test.cpp-363-    custom.reset();
+tests/sdk_ip_to_u8_test.cpp-364-  }
+tests/sdk_ip_to_u8_test.cpp-365-
+tests/sdk_ip_to_u8_test.cpp:366:  livox::lidar::ParamsCheck checker(regular, custom);
+tests/sdk_ip_to_u8_test.cpp-367-  return checker.Check();
+tests/sdk_ip_to_u8_test.cpp-368-}
+tests/sdk_ip_to_u8_test.cpp-369-
+tests/sdk_ip_to_u8_test.cpp-370-void TestNullConfigPointers() {
+tests/sdk_ip_to_u8_test.cpp-371-  Expect(!CheckConfigPointerCombination(true, true),
+tests/sdk_ip_to_u8_test.cpp:372:      "ParamsCheck rejects both configuration pointers being null");
+tests/sdk_ip_to_u8_test.cpp-373-
+tests/sdk_ip_to_u8_test.cpp-374-  Expect(!CheckConfigPointerCombination(true, false),
+tests/sdk_ip_to_u8_test.cpp:375:      "ParamsCheck rejects null regular configuration pointer");
+tests/sdk_ip_to_u8_test.cpp-376-
+tests/sdk_ip_to_u8_test.cpp-377-  Expect(!CheckConfigPointerCombination(false, true),
+tests/sdk_ip_to_u8_test.cpp:378:      "ParamsCheck rejects null custom configuration pointer");
+tests/sdk_ip_to_u8_test.cpp-379-}
+tests/sdk_ip_to_u8_test.cpp-380-
+tests/sdk_ip_to_u8_test.cpp-381-}  // namespace
+tests/sdk_ip_to_u8_test.cpp-382-
+tests/sdk_ip_to_u8_test.cpp-383-int main() {
+tests/sdk_ip_to_u8_test.cpp-384-  InitLogger();
+tests/sdk_ip_to_u8_test.cpp-385-  TestValidAddresses();
+tests/sdk_ip_to_u8_test.cpp-386-  TestSuccessfulAppend();
+tests/sdk_ip_to_u8_test.cpp-387-  TestInvalidAddresses();
+tests/sdk_ip_to_u8_test.cpp-388-  TestMulticastAddressValidation();
+tests/sdk_ip_to_u8_test.cpp-389-  TestLidarAndHostIPv4Validation();
+tests/sdk_ip_to_u8_test.cpp-390-  TestNullConfigPointers();
+tests/sdk_ip_to_u8_test.cpp-391-
+tests/sdk_ip_to_u8_test.cpp-392-  const bool success = (g_failures == 0);
+tests/sdk_ip_to_u8_test.cpp-393-
+tests/sdk_ip_to_u8_test.cpp-394-  if (!success) {
+tests/sdk_ip_to_u8_test.cpp-395-    std::cerr << g_failures << " test assertion(s) failed."
+tests/sdk_ip_to_u8_test.cpp-396-              << std::endl;
+tests/sdk_ip_to_u8_test.cpp-397-  } else {
+tests/sdk_ip_to_u8_test.cpp:398:    std::cout << "All IPv4 parsing and ParamsCheck validation tests passed." << std::endl;
+tests/sdk_ip_to_u8_test.cpp-399-  }
+tests/sdk_ip_to_u8_test.cpp-400-
+tests/sdk_ip_to_u8_test.cpp-401-  UninitLogger();
+tests/sdk_ip_to_u8_test.cpp-402-  return success ? 0 : 1;
+tests/sdk_ip_to_u8_test.cpp-403-}
+--
+tests/sdk_init_rollback_test.cpp-134-  const std::string path = UniquePath("empty.json");
+tests/sdk_init_rollback_test.cpp-135-
+tests/sdk_init_rollback_test.cpp-136-  if (!WriteFixture(path, "{}")) {
+tests/sdk_init_rollback_test.cpp-137-    Expect(false, "Create empty configuration fixture");
+tests/sdk_init_rollback_test.cpp-138-    return;
+tests/sdk_init_rollback_test.cpp-139-  }
+tests/sdk_init_rollback_test.cpp-140-
+tests/sdk_init_rollback_test.cpp-141-  // The JSON is valid, but it contains no lidar configuration.
+tests/sdk_init_rollback_test.cpp:142:  // ParamsCheck must reject it before any device socket is created.
+tests/sdk_init_rollback_test.cpp-143-  for (int attempt = 0; attempt < 3; ++attempt) {
+tests/sdk_init_rollback_test.cpp-144-    const bool result =
+tests/sdk_init_rollback_test.cpp-145-        LivoxLidarSdkInit(path.c_str(), nullptr, nullptr);
+tests/sdk_init_rollback_test.cpp-146-
+tests/sdk_init_rollback_test.cpp-147-    Expect(
+tests/sdk_init_rollback_test.cpp-148-        !result,
+tests/sdk_init_rollback_test.cpp-149-        "Init rejects an empty lidar configuration");
+tests/sdk_init_rollback_test.cpp-150-
+tests/sdk_init_rollback_test.cpp-151-    LivoxLidarSdkUninit();
+tests/sdk_init_rollback_test.cpp-152-
+tests/sdk_init_rollback_test.cpp-153-    Expect(
+tests/sdk_init_rollback_test.cpp-154-        true,
+tests/sdk_init_rollback_test.cpp-155-        "Uninit is safe after failed parameter validation");
+tests/sdk_init_rollback_test.cpp-156-  }
+
+===== 6. ParamsCheck test registration =====
+tests/CMakeLists.txt:1:add_executable(sdk_protocol_test
+tests/CMakeLists.txt:2:    sdk_protocol_test.cpp
+tests/CMakeLists.txt-3-    ${PROJECT_SOURCE_DIR}/sdk_core/comm/sdk_protocol.cpp
+tests/CMakeLists.txt-4-    ${PROJECT_SOURCE_DIR}/3rdparty/FastCRC/FastCRCsw.cpp
+tests/CMakeLists.txt-5-)
+tests/CMakeLists.txt-6-
+tests/CMakeLists.txt:7:target_include_directories(sdk_protocol_test PRIVATE
+tests/CMakeLists.txt-8-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-9-    ${PROJECT_SOURCE_DIR}/3rdparty
+tests/CMakeLists.txt-10-)
+tests/CMakeLists.txt-11-
+tests/CMakeLists.txt:12:add_test(
+tests/CMakeLists.txt:13:    NAME sdk_protocol_test
+tests/CMakeLists.txt:14:    COMMAND sdk_protocol_test
+tests/CMakeLists.txt-15-)
+tests/CMakeLists.txt-16-
+tests/CMakeLists.txt:17:add_executable(sdk_command_callback_test
+tests/CMakeLists.txt:18:    sdk_command_callback_test.cpp
+tests/CMakeLists.txt-19-)
+tests/CMakeLists.txt-20-
+tests/CMakeLists.txt:21:target_include_directories(sdk_command_callback_test PRIVATE
+tests/CMakeLists.txt-22-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-23-    ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-24-)
+tests/CMakeLists.txt-25-
+tests/CMakeLists.txt:26:add_test(
+tests/CMakeLists.txt:27:    NAME sdk_command_callback_test
+tests/CMakeLists.txt:28:    COMMAND sdk_command_callback_test
+tests/CMakeLists.txt-29-)
+tests/CMakeLists.txt-30-
+tests/CMakeLists.txt:31:add_executable(sdk_lidar_state_info_test
+tests/CMakeLists.txt:32:    sdk_lidar_state_info_test.cpp
+tests/CMakeLists.txt-33-)
+tests/CMakeLists.txt-34-
+tests/CMakeLists.txt:35:target_include_directories(sdk_lidar_state_info_test PRIVATE
+tests/CMakeLists.txt-36-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-37-    ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-38-    ${PROJECT_SOURCE_DIR}/3rdparty
+tests/CMakeLists.txt-39-)
+tests/CMakeLists.txt-40-
+tests/CMakeLists.txt:41:target_link_libraries(sdk_lidar_state_info_test PRIVATE
+tests/CMakeLists.txt-42-    livox_lidar_sdk_static
+tests/CMakeLists.txt-43-)
+tests/CMakeLists.txt-44-
+tests/CMakeLists.txt:45:add_test(
+tests/CMakeLists.txt:46:    NAME sdk_lidar_state_info_test
+tests/CMakeLists.txt:47:    COMMAND sdk_lidar_state_info_test
+tests/CMakeLists.txt-48-)
+tests/CMakeLists.txt-49-
+tests/CMakeLists.txt:50:add_executable(sdk_firmware_transfer_test
+tests/CMakeLists.txt:51:    sdk_firmware_transfer_test.cpp
+tests/CMakeLists.txt-52-)
+tests/CMakeLists.txt-53-
+tests/CMakeLists.txt:54:target_include_directories(sdk_firmware_transfer_test PRIVATE
+tests/CMakeLists.txt-55-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-56-)
+tests/CMakeLists.txt-57-
+tests/CMakeLists.txt:58:add_test(
+tests/CMakeLists.txt:59:    NAME sdk_firmware_transfer_test
+tests/CMakeLists.txt:60:    COMMAND sdk_firmware_transfer_test
+tests/CMakeLists.txt-61-)
+tests/CMakeLists.txt-62-
+tests/CMakeLists.txt:63:add_executable(sdk_firmware_file_test
+tests/CMakeLists.txt:64:    sdk_firmware_file_test.cpp
+tests/CMakeLists.txt-65-)
+tests/CMakeLists.txt-66-
+tests/CMakeLists.txt:67:target_include_directories(sdk_firmware_file_test PRIVATE
+tests/CMakeLists.txt-68-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-69-    ${PROJECT_SOURCE_DIR}/3rdparty
+tests/CMakeLists.txt-70-)
+tests/CMakeLists.txt-71-
+tests/CMakeLists.txt:72:target_link_libraries(sdk_firmware_file_test PRIVATE
+tests/CMakeLists.txt-73-    livox_lidar_sdk_static
+tests/CMakeLists.txt-74-)
+tests/CMakeLists.txt-75-
+tests/CMakeLists.txt:76:add_test(
+tests/CMakeLists.txt:77:    NAME sdk_firmware_file_test
+tests/CMakeLists.txt:78:    COMMAND sdk_firmware_file_test
+tests/CMakeLists.txt-79-)
+tests/CMakeLists.txt-80-
+tests/CMakeLists.txt:81:add_executable(sdk_md5_test
+tests/CMakeLists.txt:82:    sdk_md5_test.cpp
+tests/CMakeLists.txt-83-    ${PROJECT_SOURCE_DIR}/sdk_core/upgrade/md5.cpp
+tests/CMakeLists.txt-84-)
+tests/CMakeLists.txt-85-
+tests/CMakeLists.txt:86:target_include_directories(sdk_md5_test PRIVATE
+tests/CMakeLists.txt-87-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-88-)
+tests/CMakeLists.txt-89-
+tests/CMakeLists.txt:90:add_test(
+tests/CMakeLists.txt:91:    NAME sdk_md5_test
+tests/CMakeLists.txt:92:    COMMAND sdk_md5_test
+tests/CMakeLists.txt-93-)
+tests/CMakeLists.txt-94-
+tests/CMakeLists.txt-95-
+tests/CMakeLists.txt:96:add_executable(sdk_thread_lifecycle_test
+tests/CMakeLists.txt:97:    sdk_thread_lifecycle_test.cpp
+tests/CMakeLists.txt-98-    ${PROJECT_SOURCE_DIR}/sdk_core/base/thread_base.cpp
+tests/CMakeLists.txt-99-)
+tests/CMakeLists.txt-100-
+tests/CMakeLists.txt:101:target_include_directories(sdk_thread_lifecycle_test PRIVATE
+tests/CMakeLists.txt-102-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-103-)
+tests/CMakeLists.txt-104-
+tests/CMakeLists.txt:105:add_test(
+tests/CMakeLists.txt:106:    NAME sdk_thread_lifecycle_test
+tests/CMakeLists.txt:107:    COMMAND sdk_thread_lifecycle_test
+tests/CMakeLists.txt-108-)
+tests/CMakeLists.txt-109-
+tests/CMakeLists.txt-110-
+tests/CMakeLists.txt-111-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:112:    add_executable(sdk_wakeup_pipe_test
+tests/CMakeLists.txt:113:        sdk_wakeup_pipe_test.cpp
+tests/CMakeLists.txt-114-        ${PROJECT_SOURCE_DIR}/sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+tests/CMakeLists.txt-115-    )
+tests/CMakeLists.txt-116-
+tests/CMakeLists.txt:117:    target_include_directories(sdk_wakeup_pipe_test PRIVATE
+tests/CMakeLists.txt-118-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-119-    )
+tests/CMakeLists.txt-120-
+tests/CMakeLists.txt:121:    add_test(
+tests/CMakeLists.txt:122:        NAME sdk_wakeup_pipe_test
+tests/CMakeLists.txt:123:        COMMAND sdk_wakeup_pipe_test
+tests/CMakeLists.txt-124-    )
+tests/CMakeLists.txt-125-
+tests/CMakeLists.txt:126:    set_tests_properties(sdk_wakeup_pipe_test PROPERTIES TIMEOUT 5)
+tests/CMakeLists.txt-127-endif()
+tests/CMakeLists.txt-128-
+tests/CMakeLists.txt-129-
+tests/CMakeLists.txt-130-
+tests/CMakeLists.txt:131:add_executable(sdk_io_thread_lifecycle_test
+tests/CMakeLists.txt:132:    sdk_io_thread_lifecycle_test.cpp
+tests/CMakeLists.txt-133-)
+tests/CMakeLists.txt-134-
+tests/CMakeLists.txt:135:target_include_directories(sdk_io_thread_lifecycle_test PRIVATE
+tests/CMakeLists.txt-136-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-137-)
+tests/CMakeLists.txt-138-
+tests/CMakeLists.txt:139:target_link_libraries(sdk_io_thread_lifecycle_test PRIVATE
+tests/CMakeLists.txt-140-    livox_lidar_sdk_static
+tests/CMakeLists.txt-141-)
+tests/CMakeLists.txt-142-
+tests/CMakeLists.txt:143:add_test(
+tests/CMakeLists.txt:144:    NAME sdk_io_thread_lifecycle_test
+tests/CMakeLists.txt:145:    COMMAND sdk_io_thread_lifecycle_test
+tests/CMakeLists.txt-146-)
+tests/CMakeLists.txt-147-
+tests/CMakeLists.txt-148-set_tests_properties(
+tests/CMakeLists.txt:149:    sdk_io_thread_lifecycle_test
+tests/CMakeLists.txt-150-    PROPERTIES TIMEOUT 10
+tests/CMakeLists.txt-151-)
+tests/CMakeLists.txt-152-
+tests/CMakeLists.txt-153-
+tests/CMakeLists.txt-154-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:155:    add_executable(sdk_epoll_test
+tests/CMakeLists.txt:156:        sdk_epoll_test.cpp
+tests/CMakeLists.txt-157-        ${PROJECT_SOURCE_DIR}/sdk_core/base/multiple_io/multiple_io_base.cpp
+tests/CMakeLists.txt-158-        ${PROJECT_SOURCE_DIR}/sdk_core/base/multiple_io/multiple_io_epoll.cpp
+tests/CMakeLists.txt-159-        ${PROJECT_SOURCE_DIR}/sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+tests/CMakeLists.txt-160-    )
+tests/CMakeLists.txt-161-
+tests/CMakeLists.txt:162:    target_include_directories(sdk_epoll_test PRIVATE
+tests/CMakeLists.txt-163-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-164-        ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-165-    )
+tests/CMakeLists.txt-166-
+tests/CMakeLists.txt:167:    add_test(
+tests/CMakeLists.txt:168:        NAME sdk_epoll_test
+tests/CMakeLists.txt:169:        COMMAND sdk_epoll_test
+tests/CMakeLists.txt-170-    )
+tests/CMakeLists.txt-171-
+tests/CMakeLists.txt:172:    set_tests_properties(sdk_epoll_test PROPERTIES TIMEOUT 10)
+tests/CMakeLists.txt-173-endif()
+tests/CMakeLists.txt-174-
+tests/CMakeLists.txt-175-
+tests/CMakeLists.txt-176-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:177:    add_executable(sdk_logger_handler_test
+tests/CMakeLists.txt:178:        sdk_logger_handler_test.cpp
+tests/CMakeLists.txt-179-    )
+tests/CMakeLists.txt-180-
+tests/CMakeLists.txt:181:    target_include_directories(sdk_logger_handler_test PRIVATE
+tests/CMakeLists.txt-182-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-183-        ${PROJECT_SOURCE_DIR}/3rdparty
+tests/CMakeLists.txt-184-    )
+tests/CMakeLists.txt-185-
+tests/CMakeLists.txt:186:    target_link_libraries(sdk_logger_handler_test PRIVATE
+tests/CMakeLists.txt-187-        livox_lidar_sdk_static
+tests/CMakeLists.txt-188-    )
+tests/CMakeLists.txt-189-
+tests/CMakeLists.txt:190:    add_test(
+tests/CMakeLists.txt:191:        NAME sdk_logger_handler_test
+tests/CMakeLists.txt:192:        COMMAND sdk_logger_handler_test
+tests/CMakeLists.txt-193-    )
+tests/CMakeLists.txt-194-
+tests/CMakeLists.txt-195-    set_tests_properties(
+tests/CMakeLists.txt:196:        sdk_logger_handler_test
+tests/CMakeLists.txt-197-        PROPERTIES TIMEOUT 10
+tests/CMakeLists.txt-198-    )
+tests/CMakeLists.txt-199-endif()
+tests/CMakeLists.txt-200-
+tests/CMakeLists.txt-201-
+tests/CMakeLists.txt-202-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:203:    add_executable(sdk_file_manager_test
+tests/CMakeLists.txt:204:        sdk_file_manager_test.cpp
+tests/CMakeLists.txt-205-    )
+tests/CMakeLists.txt-206-
+tests/CMakeLists.txt:207:    target_include_directories(sdk_file_manager_test PRIVATE
+tests/CMakeLists.txt-208-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-209-    )
+tests/CMakeLists.txt-210-
+tests/CMakeLists.txt:211:    target_link_libraries(sdk_file_manager_test PRIVATE
+tests/CMakeLists.txt-212-        livox_lidar_sdk_static
+tests/CMakeLists.txt-213-    )
+tests/CMakeLists.txt-214-
+tests/CMakeLists.txt:215:    add_test(
+tests/CMakeLists.txt:216:        NAME sdk_file_manager_test
+tests/CMakeLists.txt:217:        COMMAND sdk_file_manager_test
+tests/CMakeLists.txt-218-    )
+tests/CMakeLists.txt-219-
+tests/CMakeLists.txt-220-    set_tests_properties(
+tests/CMakeLists.txt:221:        sdk_file_manager_test
+tests/CMakeLists.txt-222-        PROPERTIES TIMEOUT 10
+tests/CMakeLists.txt-223-    )
+tests/CMakeLists.txt-224-endif()
+tests/CMakeLists.txt-225-
+tests/CMakeLists.txt-226-
+tests/CMakeLists.txt-227-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:228:    add_executable(sdk_socket_handle_test
+tests/CMakeLists.txt:229:        sdk_socket_handle_test.cpp
+tests/CMakeLists.txt-230-    )
+tests/CMakeLists.txt-231-
+tests/CMakeLists.txt:232:    target_include_directories(sdk_socket_handle_test PRIVATE
+tests/CMakeLists.txt-233-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-234-    )
+tests/CMakeLists.txt-235-
+tests/CMakeLists.txt:236:    target_link_libraries(sdk_socket_handle_test PRIVATE
+tests/CMakeLists.txt-237-        livox_lidar_sdk_static
+tests/CMakeLists.txt-238-    )
+tests/CMakeLists.txt-239-
+tests/CMakeLists.txt:240:    add_test(
+tests/CMakeLists.txt:241:        NAME sdk_socket_handle_test
+tests/CMakeLists.txt:242:        COMMAND sdk_socket_handle_test
+tests/CMakeLists.txt-243-    )
+tests/CMakeLists.txt-244-
+tests/CMakeLists.txt-245-    set_tests_properties(
+tests/CMakeLists.txt:246:        sdk_socket_handle_test
+tests/CMakeLists.txt-247-        PROPERTIES TIMEOUT 5
+tests/CMakeLists.txt-248-    )
+tests/CMakeLists.txt-249-endif()
+tests/CMakeLists.txt-250-
+tests/CMakeLists.txt-251-
+tests/CMakeLists.txt-252-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:253:    add_executable(sdk_io_loop_registration_test
+tests/CMakeLists.txt:254:        sdk_io_loop_registration_test.cpp
+tests/CMakeLists.txt-255-    )
+tests/CMakeLists.txt-256-
+tests/CMakeLists.txt:257:    target_include_directories(sdk_io_loop_registration_test PRIVATE
+tests/CMakeLists.txt-258-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-259-        ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-260-    )
+tests/CMakeLists.txt-261-
+tests/CMakeLists.txt:262:    target_link_libraries(sdk_io_loop_registration_test PRIVATE
+tests/CMakeLists.txt-263-        livox_lidar_sdk_static
+tests/CMakeLists.txt-264-    )
+tests/CMakeLists.txt-265-
+tests/CMakeLists.txt:266:    add_test(
+tests/CMakeLists.txt:267:        NAME sdk_io_loop_registration_test
+tests/CMakeLists.txt:268:        COMMAND sdk_io_loop_registration_test
+tests/CMakeLists.txt-269-    )
+tests/CMakeLists.txt-270-
+tests/CMakeLists.txt-271-    set_tests_properties(
+tests/CMakeLists.txt:272:        sdk_io_loop_registration_test
+tests/CMakeLists.txt-273-        PROPERTIES TIMEOUT 10
+tests/CMakeLists.txt-274-    )
+tests/CMakeLists.txt-275-endif()
+tests/CMakeLists.txt-276-
+tests/CMakeLists.txt:277:add_executable(sdk_init_rollback_test
+tests/CMakeLists.txt:278:    sdk_init_rollback_test.cpp
+tests/CMakeLists.txt-279-)
+tests/CMakeLists.txt-280-
+tests/CMakeLists.txt:281:target_include_directories(sdk_init_rollback_test PRIVATE
+tests/CMakeLists.txt-282-    ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-283-)
+tests/CMakeLists.txt-284-
+tests/CMakeLists.txt:285:target_link_libraries(sdk_init_rollback_test PRIVATE
+tests/CMakeLists.txt-286-    livox_lidar_sdk_static
+tests/CMakeLists.txt-287-)
+tests/CMakeLists.txt-288-
+tests/CMakeLists.txt:289:add_test(
+tests/CMakeLists.txt:290:    NAME sdk_init_rollback_test
+tests/CMakeLists.txt:291:    COMMAND sdk_init_rollback_test
+tests/CMakeLists.txt-292-)
+tests/CMakeLists.txt-293-
+tests/CMakeLists.txt-294-set_tests_properties(
+tests/CMakeLists.txt:295:    sdk_init_rollback_test
+tests/CMakeLists.txt-296-    PROPERTIES TIMEOUT 10
+tests/CMakeLists.txt-297-)
+tests/CMakeLists.txt-298-
+tests/CMakeLists.txt-299-# Verify ParseCfgFile closes its input file on every return path.
+tests/CMakeLists.txt-300-# /proc/self/fd is used for Linux-only descriptor leak checks.
+tests/CMakeLists.txt-301-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:302:    add_executable(sdk_parse_cfg_file_test
+tests/CMakeLists.txt:303:        sdk_parse_cfg_file_test.cpp
+tests/CMakeLists.txt-304-    )
+tests/CMakeLists.txt-305-
+tests/CMakeLists.txt:306:    target_include_directories(sdk_parse_cfg_file_test PRIVATE
+tests/CMakeLists.txt-307-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-308-        ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-309-        ${PROJECT_SOURCE_DIR}/3rdparty
+tests/CMakeLists.txt-310-    )
+tests/CMakeLists.txt-311-
+tests/CMakeLists.txt:312:    target_link_libraries(sdk_parse_cfg_file_test PRIVATE
+tests/CMakeLists.txt-313-        livox_lidar_sdk_static
+tests/CMakeLists.txt-314-    )
+tests/CMakeLists.txt-315-
+tests/CMakeLists.txt:316:    add_test(
+tests/CMakeLists.txt:317:        NAME sdk_parse_cfg_file_test
+tests/CMakeLists.txt:318:        COMMAND sdk_parse_cfg_file_test
+tests/CMakeLists.txt-319-    )
+tests/CMakeLists.txt-320-
+tests/CMakeLists.txt-321-    set_tests_properties(
+tests/CMakeLists.txt:322:        sdk_parse_cfg_file_test
+tests/CMakeLists.txt-323-        PROPERTIES TIMEOUT 10
+tests/CMakeLists.txt-324-    )
+tests/CMakeLists.txt-325-endif()
+tests/CMakeLists.txt-326-
+tests/CMakeLists.txt-327-# Exercise fallback IO backends directly on Linux.
+tests/CMakeLists.txt-328-# Each target defines exactly one fallback backend and does not use
+tests/CMakeLists.txt-329-# MultipleIOFactory, whose normal Linux selection remains Epoll.
+tests/CMakeLists.txt-330-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt-331-    set(FALLBACK_IO_COMMON_SOURCES
+tests/CMakeLists.txt-332-        ${PROJECT_SOURCE_DIR}/sdk_core/base/multiple_io/multiple_io_base.cpp
+tests/CMakeLists.txt-333-        ${PROJECT_SOURCE_DIR}/sdk_core/base/wake_up/unix/wake_up_pipe.cpp
+tests/CMakeLists.txt-334-    )
+tests/CMakeLists.txt-335-
+tests/CMakeLists.txt:336:    add_executable(sdk_poll_backend_test
+tests/CMakeLists.txt:337:        sdk_fallback_io_test.cpp
+tests/CMakeLists.txt-338-        ${FALLBACK_IO_COMMON_SOURCES}
+tests/CMakeLists.txt-339-        ${PROJECT_SOURCE_DIR}/sdk_core/base/multiple_io/multiple_io_poll.cpp
+tests/CMakeLists.txt-340-    )
+tests/CMakeLists.txt-341-
+tests/CMakeLists.txt:342:    target_compile_definitions(sdk_poll_backend_test PRIVATE HAVE_POLL=1)
+tests/CMakeLists.txt-343-
+tests/CMakeLists.txt:344:    target_include_directories(sdk_poll_backend_test PRIVATE
+tests/CMakeLists.txt-345-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-346-        ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-347-    )
+tests/CMakeLists.txt-348-
+tests/CMakeLists.txt:349:    add_test(
+tests/CMakeLists.txt:350:        NAME sdk_poll_backend_test
+tests/CMakeLists.txt:351:        COMMAND sdk_poll_backend_test
+tests/CMakeLists.txt-352-    )
+tests/CMakeLists.txt-353-
+tests/CMakeLists.txt-354-    set_tests_properties(
+tests/CMakeLists.txt:355:        sdk_poll_backend_test
+tests/CMakeLists.txt-356-        PROPERTIES TIMEOUT 5
+tests/CMakeLists.txt-357-    )
+tests/CMakeLists.txt-358-
+tests/CMakeLists.txt:359:    add_executable(sdk_select_backend_test
+tests/CMakeLists.txt:360:        sdk_fallback_io_test.cpp
+tests/CMakeLists.txt-361-        ${FALLBACK_IO_COMMON_SOURCES}
+tests/CMakeLists.txt-362-        ${PROJECT_SOURCE_DIR}/sdk_core/base/multiple_io/multiple_io_select.cpp
+tests/CMakeLists.txt-363-    )
+tests/CMakeLists.txt-364-
+tests/CMakeLists.txt:365:    target_compile_definitions(sdk_select_backend_test PRIVATE HAVE_SELECT=1)
+tests/CMakeLists.txt-366-
+tests/CMakeLists.txt:367:    target_include_directories(sdk_select_backend_test PRIVATE
+tests/CMakeLists.txt-368-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-369-        ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-370-    )
+tests/CMakeLists.txt-371-
+tests/CMakeLists.txt:372:    add_test(
+tests/CMakeLists.txt:373:        NAME sdk_select_backend_test
+tests/CMakeLists.txt:374:        COMMAND sdk_select_backend_test
+tests/CMakeLists.txt-375-    )
+tests/CMakeLists.txt-376-
+tests/CMakeLists.txt-377-    set_tests_properties(
+tests/CMakeLists.txt:378:        sdk_select_backend_test
+tests/CMakeLists.txt-379-        PROPERTIES TIMEOUT 5
+tests/CMakeLists.txt-380-    )
+tests/CMakeLists.txt-381-endif()
+tests/CMakeLists.txt-382-
+tests/CMakeLists.txt-383-
+tests/CMakeLists.txt-384-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:385:    add_executable(sdk_comm_port_concurrency_test
+tests/CMakeLists.txt:386:        sdk_comm_port_concurrency_test.cpp
+tests/CMakeLists.txt-387-    )
+tests/CMakeLists.txt-388-
+tests/CMakeLists.txt:389:    target_include_directories(sdk_comm_port_concurrency_test PRIVATE
+tests/CMakeLists.txt-390-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-391-    )
+tests/CMakeLists.txt-392-
+tests/CMakeLists.txt:393:    target_link_libraries(sdk_comm_port_concurrency_test PRIVATE
+tests/CMakeLists.txt-394-        livox_lidar_sdk_static
+tests/CMakeLists.txt-395-    )
+tests/CMakeLists.txt-396-
+tests/CMakeLists.txt:397:    add_test(
+tests/CMakeLists.txt:398:        NAME sdk_comm_port_concurrency_test
+tests/CMakeLists.txt:399:        COMMAND sdk_comm_port_concurrency_test
+tests/CMakeLists.txt-400-    )
+tests/CMakeLists.txt-401-
+tests/CMakeLists.txt-402-    set_tests_properties(
+tests/CMakeLists.txt:403:        sdk_comm_port_concurrency_test
+tests/CMakeLists.txt-404-        PROPERTIES TIMEOUT 30
+tests/CMakeLists.txt-405-    )
+tests/CMakeLists.txt-406-endif()
+tests/CMakeLists.txt-407-
+tests/CMakeLists.txt-408-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+tests/CMakeLists.txt:409:    add_executable(sdk_data_handler_concurrency_test
+tests/CMakeLists.txt:410:        sdk_data_handler_concurrency_test.cpp
+tests/CMakeLists.txt-411-    )
+tests/CMakeLists.txt-412-
+tests/CMakeLists.txt:413:    target_include_directories(sdk_data_handler_concurrency_test PRIVATE
+tests/CMakeLists.txt-414-        ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-415-        ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-416-    )
+tests/CMakeLists.txt-417-
+tests/CMakeLists.txt:418:    target_link_libraries(sdk_data_handler_concurrency_test PRIVATE
+tests/CMakeLists.txt-419-        livox_lidar_sdk_static
+tests/CMakeLists.txt-420-    )
+tests/CMakeLists.txt-421-
+tests/CMakeLists.txt:422:    add_test(
+tests/CMakeLists.txt:423:        NAME sdk_data_handler_concurrency_test
+tests/CMakeLists.txt:424:        COMMAND sdk_data_handler_concurrency_test
+tests/CMakeLists.txt-425-    )
+tests/CMakeLists.txt-426-
+tests/CMakeLists.txt-427-    set_tests_properties(
+tests/CMakeLists.txt:428:        sdk_data_handler_concurrency_test
+tests/CMakeLists.txt-429-        PROPERTIES TIMEOUT 20
+tests/CMakeLists.txt-430-    )
+tests/CMakeLists.txt-431-endif()
+tests/CMakeLists.txt-432-
+tests/CMakeLists.txt-433-
+tests/CMakeLists.txt:434:add_executable(sdk_command_lifecycle_test
+tests/CMakeLists.txt:435:    sdk_command_lifecycle_test.cpp
+tests/CMakeLists.txt-436-)
+tests/CMakeLists.txt-437-
+tests/CMakeLists.txt:438:target_include_directories(sdk_command_lifecycle_test PRIVATE
+tests/CMakeLists.txt-439-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-440-    ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-441-)
+tests/CMakeLists.txt-442-
+tests/CMakeLists.txt:443:target_link_libraries(sdk_command_lifecycle_test PRIVATE
+tests/CMakeLists.txt-444-    livox_lidar_sdk_static
+tests/CMakeLists.txt-445-)
+tests/CMakeLists.txt-446-
+tests/CMakeLists.txt:447:add_test(
+tests/CMakeLists.txt:448:    NAME sdk_command_lifecycle_test
+tests/CMakeLists.txt:449:    COMMAND sdk_command_lifecycle_test
+tests/CMakeLists.txt-450-)
+tests/CMakeLists.txt-451-
+tests/CMakeLists.txt-452-set_tests_properties(
+tests/CMakeLists.txt:453:    sdk_command_lifecycle_test
+tests/CMakeLists.txt-454-    PROPERTIES TIMEOUT 15
+tests/CMakeLists.txt-455-)
+tests/CMakeLists.txt:456:add_executable(sdk_ip_to_u8_test
+tests/CMakeLists.txt:457:    sdk_ip_to_u8_test.cpp
+tests/CMakeLists.txt-458-)
+tests/CMakeLists.txt-459-
+tests/CMakeLists.txt:460:target_include_directories(sdk_ip_to_u8_test PRIVATE
+tests/CMakeLists.txt-461-    ${PROJECT_SOURCE_DIR}/sdk_core
+tests/CMakeLists.txt-462-    ${PROJECT_SOURCE_DIR}/include
+tests/CMakeLists.txt-463-    ${PROJECT_SOURCE_DIR}/3rdparty
+tests/CMakeLists.txt-464-)
+tests/CMakeLists.txt-465-
+tests/CMakeLists.txt:466:target_link_libraries(sdk_ip_to_u8_test PRIVATE
+tests/CMakeLists.txt-467-    livox_lidar_sdk_static
+tests/CMakeLists.txt-468-)
+tests/CMakeLists.txt-469-
+tests/CMakeLists.txt:470:add_test(
+tests/CMakeLists.txt:471:    NAME sdk_ip_to_u8_test
+tests/CMakeLists.txt:472:    COMMAND sdk_ip_to_u8_test
+tests/CMakeLists.txt-473-)
+tests/CMakeLists.txt-474-
+tests/CMakeLists.txt-475-set_tests_properties(
+tests/CMakeLists.txt:476:    sdk_ip_to_u8_test
+tests/CMakeLists.txt-477-    PROPERTIES TIMEOUT 5
+tests/CMakeLists.txt-478-)
+
+===== 7. SDK normal/custom configuration flow =====
+sdk_core/device_manager.cpp-119-  }
+sdk_core/device_manager.cpp-120-
+sdk_core/device_manager.cpp-121-  if (!CreateDetectionChannel()) {
+sdk_core/device_manager.cpp-122-    LOG_ERROR("Create detection channel failed.");
+sdk_core/device_manager.cpp-123-    return false;
+sdk_core/device_manager.cpp-124-  }
+sdk_core/device_manager.cpp-125-
+sdk_core/device_manager.cpp-126-  is_stop_detection_.store(false);
+sdk_core/device_manager.cpp:127:  detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+sdk_core/device_manager.cpp-128-  return true;
+sdk_core/device_manager.cpp-129-}
+sdk_core/device_manager.cpp-130-
+sdk_core/device_manager.cpp-131-bool DeviceManager::Init(std::shared_ptr<std::vector<LivoxLidarCfg>>& lidars_cfg_ptr,
+sdk_core/device_manager.cpp-132-                         std::shared_ptr<std::vector<LivoxLidarCfg>>& custom_lidars_cfg_ptr,
+sdk_core/device_manager.cpp-133-                         std::shared_ptr<LivoxLidarLoggerCfg> lidar_logger_cfg_ptr,
+sdk_core/device_manager.cpp-134-                         std::shared_ptr<LivoxLidarSdkFrameworkCfg>& sdk_framework_cfg_ptr) {
+sdk_core/device_manager.cpp-135-  is_shutting_down_.store(false);
+sdk_core/device_manager.cpp-136-  is_view_ = false;
+sdk_core/device_manager.cpp-137-  lidars_cfg_ptr_ = lidars_cfg_ptr;
+sdk_core/device_manager.cpp-138-  custom_lidars_cfg_ptr_ = custom_lidars_cfg_ptr;
+sdk_core/device_manager.cpp-139-  lidar_logger_cfg_ptr_ = lidar_logger_cfg_ptr;
+sdk_core/device_manager.cpp-140-  sdk_framework_cfg_ptr_ = sdk_framework_cfg_ptr;
+sdk_core/device_manager.cpp-141-
+sdk_core/device_manager.cpp-142-  if (lidars_cfg_ptr_ && !(lidars_cfg_ptr_->empty())) {
+sdk_core/device_manager.cpp-143-    detection_host_ip_ = lidars_cfg_ptr_->at(0).host_net_info.host_ip;
+sdk_core/device_manager.cpp-144-  } else if (custom_lidars_cfg_ptr && !(custom_lidars_cfg_ptr->empty())) {
+sdk_core/device_manager.cpp-145-    detection_host_ip_ = custom_lidars_cfg_ptr->at(0).host_net_info.host_ip;
+sdk_core/device_manager.cpp-146-  } else {
+sdk_core/device_manager.cpp-147-    LOG_ERROR("Device manager init failed, can not find cmd host ip.");
+sdk_core/device_manager.cpp-148-    return false;
+sdk_core/device_manager.cpp-149-  }
+sdk_core/device_manager.cpp-150-  comm_port_.reset(new CommPort());
+sdk_core/device_manager.cpp-151-  
+--
+sdk_core/device_manager.cpp-176-
+sdk_core/device_manager.cpp-177-  GetLidarConfigMap();
+sdk_core/device_manager.cpp-178-
+sdk_core/device_manager.cpp-179-  if (!CreateIOThread()) {
+sdk_core/device_manager.cpp-180-    LOG_ERROR("Create IO thread failed.");
+sdk_core/device_manager.cpp-181-    return false;
+sdk_core/device_manager.cpp-182-  }
+sdk_core/device_manager.cpp-183-
+sdk_core/device_manager.cpp:184:  // CreateChannel registers the detection socket, which may deliver data
+sdk_core/device_manager.cpp-185-  // immediately. Internal firmware/config commands must already be admitted.
+sdk_core/device_manager.cpp-186-  if (!GeneralCommandHandler::GetInstance().StartAcceptingInternalCommands()) {
+sdk_core/device_manager.cpp-187-    LOG_ERROR("Failed to enable internal command admission.");
+sdk_core/device_manager.cpp-188-    return false;
+sdk_core/device_manager.cpp-189-  }
+sdk_core/device_manager.cpp-190-
+sdk_core/device_manager.cpp:191:  if (!CreateChannel()) {
+sdk_core/device_manager.cpp-192-    LOG_ERROR("Create channel failed.");
+sdk_core/device_manager.cpp-193-    return false;
+sdk_core/device_manager.cpp-194-  }
+sdk_core/device_manager.cpp-195-
+sdk_core/device_manager.cpp-196-  const std::vector<LivoxLidarCfg> custom_lidars_cfg_detection_snapshot =
+sdk_core/device_manager.cpp-197-      GetCustomLidarCfgSnapshot();
+sdk_core/device_manager.cpp-198-  if (!(lidars_cfg_ptr_->empty()) ||
+sdk_core/device_manager.cpp-199-      !custom_lidars_cfg_detection_snapshot.empty()) {
+sdk_core/device_manager.cpp-200-    is_stop_detection_.store(false);
+sdk_core/device_manager.cpp:201:    detection_thread_ = std::make_shared<std::thread>(&DeviceManager::DetectionLidars, this);
+sdk_core/device_manager.cpp-202-  }
+sdk_core/device_manager.cpp-203-
+sdk_core/device_manager.cpp-204-  LOG_INFO("Init livox lidars succ.");
+sdk_core/device_manager.cpp-205-  return true;
+sdk_core/device_manager.cpp-206-}
+sdk_core/device_manager.cpp-207-
+sdk_core/device_manager.cpp-208-void DeviceManager::GetLidarConfigMap() {
+sdk_core/device_manager.cpp-209-  for (auto it = lidars_cfg_ptr_->begin(); it != lidars_cfg_ptr_->end(); ++it) {
+sdk_core/device_manager.cpp-210-    const LivoxLidarCfg& lidar_cfg = *it;
+sdk_core/device_manager.cpp-211-    type_lidars_cfg_map_[lidar_cfg.device_type] = lidar_cfg;
+sdk_core/device_manager.cpp-212-  }
+sdk_core/device_manager.cpp-213-
+sdk_core/device_manager.cpp-214-  for (auto it = custom_lidars_cfg_ptr_->begin(); it != custom_lidars_cfg_ptr_->end(); ++it) {
+sdk_core/device_manager.cpp-215-    const LivoxLidarCfg& lidar_cfg = *it;
+sdk_core/device_manager.cpp-216-    uint32_t lidar_ip = inet_addr(lidar_cfg.lidar_net_info.lidar_ipaddr.c_str());
+sdk_core/device_manager.cpp-217-    custom_lidars_cfg_map_[lidar_ip] = lidar_cfg;
+sdk_core/device_manager.cpp-218-  }
+sdk_core/device_manager.cpp-219-}
+sdk_core/device_manager.cpp-220-
+sdk_core/device_manager.cpp-221-std::vector<LivoxLidarCfg> DeviceManager::GetCustomLidarCfgSnapshot() {
+sdk_core/device_manager.cpp-222-  std::lock_guard<std::mutex> lock(socket_state_mutex_);
+sdk_core/device_manager.cpp-223-  if (custom_lidars_cfg_ptr_ == nullptr) {
+sdk_core/device_manager.cpp-224-    return std::vector<LivoxLidarCfg>();
+sdk_core/device_manager.cpp-225-  }
+--
+sdk_core/device_manager.cpp-266-  data_io_thread_ = std::make_shared<IOThread>();
+sdk_core/device_manager.cpp-267-  if (data_io_thread_ == nullptr || !(data_io_thread_->Init(true, false))) {
+sdk_core/device_manager.cpp-268-    LOG_ERROR("Create command io thread failed, thread_ptr is nullptr or thread init failed");
+sdk_core/device_manager.cpp-269-    return false;
+sdk_core/device_manager.cpp-270-  }
+sdk_core/device_manager.cpp-271-  return data_io_thread_->Start();
+sdk_core/device_manager.cpp-272-}
+sdk_core/device_manager.cpp-273-
+sdk_core/device_manager.cpp:274:bool DeviceManager::CreateChannel() {
+sdk_core/device_manager.cpp-275-  // Take the startup configuration snapshot before registering the
+sdk_core/device_manager.cpp-276-  // detection socket, which can immediately start delivering OnData.
+sdk_core/device_manager.cpp-277-  const std::vector<LivoxLidarCfg> custom_lidars_cfg_snapshot =
+sdk_core/device_manager.cpp-278-      GetCustomLidarCfgSnapshot();
+sdk_core/device_manager.cpp-279-
+sdk_core/device_manager.cpp-280-  if (!CreateDetectionChannel()) {
+sdk_core/device_manager.cpp-281-    LOG_ERROR("Create detection channel registration failed.");
+sdk_core/device_manager.cpp-282-    return false;
+sdk_core/device_manager.cpp-283-  }
+sdk_core/device_manager.cpp-284-
+sdk_core/device_manager.cpp-285-  for (const auto& lidar_cfg : custom_lidars_cfg_snapshot) {
+sdk_core/device_manager.cpp-286-    const HostNetInfo& host_net_info = lidar_cfg.host_net_info;
+sdk_core/device_manager.cpp-287-
+sdk_core/device_manager.cpp:288:    if (!CreateDataChannel(host_net_info, true)) {
+sdk_core/device_manager.cpp-289-      LOG_ERROR("Create data channel registration failed.");
+sdk_core/device_manager.cpp-290-      return false;
+sdk_core/device_manager.cpp-291-    }
+sdk_core/device_manager.cpp-292-
+sdk_core/device_manager.cpp-293-    if (!CreateCommandChannel(
+sdk_core/device_manager.cpp-294-            lidar_cfg.device_type, host_net_info, true)) {
+sdk_core/device_manager.cpp-295-      LOG_ERROR("Create command channel registration failed.");
+sdk_core/device_manager.cpp-296-      return false;
+sdk_core/device_manager.cpp-297-    }
+sdk_core/device_manager.cpp-298-  }
+sdk_core/device_manager.cpp-299-
+sdk_core/device_manager.cpp-300-  return true;
+sdk_core/device_manager.cpp-301-}
+sdk_core/device_manager.cpp-302-
+sdk_core/device_manager.cpp-303-
+sdk_core/device_manager.cpp-304-bool DeviceManager::RegisterSocket(
+sdk_core/device_manager.cpp-305-    const std::shared_ptr<IOThread>& io_thread,
+sdk_core/device_manager.cpp-306-    socket_t sock,
+sdk_core/device_manager.cpp-307-    bool wait_for_registration,
+sdk_core/device_manager.cpp-308-    const IOLoop::AddDelegateCallback& callback) {
+sdk_core/device_manager.cpp-309-  struct WaitState {
+sdk_core/device_manager.cpp-310-    std::mutex mutex;
+sdk_core/device_manager.cpp-311-    std::condition_variable condition;
+sdk_core/device_manager.cpp-312-    bool done{false};
+--
+sdk_core/device_manager.cpp-557-  if (!RegisterSocket(detection_io_thread_, new_socket, true)) {
+sdk_core/device_manager.cpp-558-    LOG_ERROR("Register detection socket failed.");
+sdk_core/device_manager.cpp-559-    return false;
+sdk_core/device_manager.cpp-560-  }
+sdk_core/device_manager.cpp-561-
+sdk_core/device_manager.cpp-562-  return true;
+sdk_core/device_manager.cpp-563-}
+sdk_core/device_manager.cpp-564-
+sdk_core/device_manager.cpp:565:bool DeviceManager::CreateDataChannel(
+sdk_core/device_manager.cpp-566-    const HostNetInfo& host_net_info,
+sdk_core/device_manager.cpp-567-    bool wait_for_registration) {
+sdk_core/device_manager.cpp-568-  if (is_shutting_down_.load()) {
+sdk_core/device_manager.cpp-569-    return false;
+sdk_core/device_manager.cpp-570-  }
+sdk_core/device_manager.cpp-571-
+sdk_core/device_manager.cpp-572-  if (!CreateDataSocketAndAddDelegate(
+sdk_core/device_manager.cpp-573-          host_net_info.host_ip,
+sdk_core/device_manager.cpp-574-          host_net_info.point_data_port,
+sdk_core/device_manager.cpp-575-          host_net_info.multicast_ip,
+sdk_core/device_manager.cpp-576-          wait_for_registration)) {
+sdk_core/device_manager.cpp-577-    LOG_ERROR("Create point data socket or register it failed.");
+sdk_core/device_manager.cpp-578-    return false;
+sdk_core/device_manager.cpp-579-  }
+sdk_core/device_manager.cpp-580-
+sdk_core/device_manager.cpp-581-  if (!CreateDataSocketAndAddDelegate(
+sdk_core/device_manager.cpp-582-          host_net_info.host_ip,
+sdk_core/device_manager.cpp-583-          host_net_info.imu_data_port,
+sdk_core/device_manager.cpp-584-          host_net_info.multicast_ip,
+sdk_core/device_manager.cpp-585-          wait_for_registration)) {
+sdk_core/device_manager.cpp-586-    LOG_ERROR("Create IMU data socket or register it failed.");
+sdk_core/device_manager.cpp-587-    return false;
+sdk_core/device_manager.cpp-588-  }
+sdk_core/device_manager.cpp-589-
+--
+sdk_core/device_manager.cpp-865-
+sdk_core/device_manager.cpp-866-  return RegisterSocket(
+sdk_core/device_manager.cpp-867-      data_io_thread_,
+sdk_core/device_manager.cpp-868-      sock,
+sdk_core/device_manager.cpp-869-      wait_for_registration,
+sdk_core/device_manager.cpp-870-      callback);
+sdk_core/device_manager.cpp-871-}
+sdk_core/device_manager.cpp-872-
+sdk_core/device_manager.cpp:873:void DeviceManager::DetectionLidars() {
+sdk_core/device_manager.cpp-874-  while (!is_stop_detection_) {
+sdk_core/device_manager.cpp-875-    Detection();
+sdk_core/device_manager.cpp-876-    std::this_thread::sleep_for(std::chrono::seconds(1));
+sdk_core/device_manager.cpp-877-  }
+sdk_core/device_manager.cpp-878-}
+sdk_core/device_manager.cpp-879-
+sdk_core/device_manager.cpp-880-void DeviceManager::Detection() {
+sdk_core/device_manager.cpp-881-  uint8_t req_buff[kMaxCommandBufferSize] = {0};
+sdk_core/device_manager.cpp-882-
+sdk_core/device_manager.cpp-883-  CommPacket packet;
+sdk_core/device_manager.cpp-884-  packet.protocol = kLidarSdk;
+sdk_core/device_manager.cpp-885-  packet.version = kSdkVer;
+sdk_core/device_manager.cpp-886-  packet.seq_num = GenerateSeq::GetSeq();
+sdk_core/device_manager.cpp-887-  packet.cmd_id = kCommandIDLidarSearch;
+sdk_core/device_manager.cpp-888-  packet.cmd_type = kCommandTypeCmd;
+sdk_core/device_manager.cpp-889-  packet.sender_type = kHostSend;
+sdk_core/device_manager.cpp-890-  packet.data = req_buff;
+sdk_core/device_manager.cpp-891-  packet.data_len = 0;
+sdk_core/device_manager.cpp-892-
+sdk_core/device_manager.cpp-893-  std::vector<uint8_t> buf(kMaxCommandBufferSize + 1);
+sdk_core/device_manager.cpp-894-  int size = 0;
+sdk_core/device_manager.cpp-895-  comm_port_->Pack(buf.data(), kMaxCommandBufferSize, (uint32_t *)&size, packet);
+sdk_core/device_manager.cpp-896-
+sdk_core/device_manager.cpp-897-  struct sockaddr_in servaddr;
+--
+sdk_core/device_manager.cpp-1156-  }
+sdk_core/device_manager.cpp-1157-
+sdk_core/device_manager.cpp-1158-  if (has_custom_lidar_cfg) {
+sdk_core/device_manager.cpp-1159-    const LivoxLidarCfg& lidar_cfg = custom_lidar_cfg;
+sdk_core/device_manager.cpp-1160-
+sdk_core/device_manager.cpp-1161-    // A later detection packet retries sockets previously marked Failed.
+sdk_core/device_manager.cpp-1162-    // This function can run on an IO worker, so both calls are async.
+sdk_core/device_manager.cpp-1163-    if (port == kDetectionPort) {
+sdk_core/device_manager.cpp:1164:      if (!CreateDataChannel(lidar_cfg.host_net_info, false)) {
+sdk_core/device_manager.cpp-1165-        LOG_ERROR("Retry dynamic data-channel registration failed.");
+sdk_core/device_manager.cpp-1166-      }
+sdk_core/device_manager.cpp-1167-
+sdk_core/device_manager.cpp-1168-      if (!CreateCommandChannel(
+sdk_core/device_manager.cpp-1169-              lidar_cfg.device_type,
+sdk_core/device_manager.cpp-1170-              lidar_cfg.host_net_info,
+sdk_core/device_manager.cpp-1171-              false)) {
+sdk_core/device_manager.cpp-1172-        LOG_ERROR("Retry dynamic command-channel registration failed.");
+sdk_core/device_manager.cpp-1173-      }
+sdk_core/device_manager.cpp-1174-    }
+sdk_core/device_manager.cpp-1175-
+sdk_core/device_manager.cpp-1176-    if (port == lidar_cfg.lidar_net_info.imu_data_port ||
+sdk_core/device_manager.cpp-1177-        port == lidar_cfg.lidar_net_info.point_data_port) {
+sdk_core/device_manager.cpp-1178-      DataHandler::GetInstance().Handle(
+sdk_core/device_manager.cpp-1179-          lidar_cfg.device_type,
+sdk_core/device_manager.cpp-1180-          handle,
+sdk_core/device_manager.cpp-1181-          reinterpret_cast<uint8_t*>(buf.get()),
+sdk_core/device_manager.cpp-1182-          size);
+sdk_core/device_manager.cpp-1183-      return;
+sdk_core/device_manager.cpp-1184-    }
+sdk_core/device_manager.cpp-1185-
+sdk_core/device_manager.cpp-1186-    if (port == kDetectionPort ||
+sdk_core/device_manager.cpp-1187-        port == lidar_cfg.lidar_net_info.cmd_data_port ||
+sdk_core/device_manager.cpp-1188-        port == lidar_cfg.lidar_net_info.push_msg_port ||
+--
+sdk_core/device_manager.cpp-1253-  GeneralCommandHandler::GetInstance().Init(this);
+sdk_core/device_manager.cpp-1254-  GeneralCommandHandler::GetInstance().CreateCommandHandler(detection_data->dev_type);
+sdk_core/device_manager.cpp-1255-
+sdk_core/device_manager.cpp-1256-  const std::vector<LivoxLidarCfg> custom_lidars_cfg_snapshot =
+sdk_core/device_manager.cpp-1257-      GetCustomLidarCfgSnapshot();
+sdk_core/device_manager.cpp-1258-
+sdk_core/device_manager.cpp-1259-  for (const auto& lidar_cfg : custom_lidars_cfg_snapshot) {
+sdk_core/device_manager.cpp-1260-    const HostNetInfo& host_net_info = lidar_cfg.host_net_info;
+sdk_core/device_manager.cpp:1261:    if (!CreateDataChannel(host_net_info, false)) {
+sdk_core/device_manager.cpp-1262-      LOG_ERROR("Create data channel failed.");
+sdk_core/device_manager.cpp-1263-      return;
+sdk_core/device_manager.cpp-1264-    }
+sdk_core/device_manager.cpp-1265-
+sdk_core/device_manager.cpp-1266-    if (!CreateCommandChannel(
+sdk_core/device_manager.cpp-1267-            lidar_cfg.device_type, host_net_info, false)) {
+sdk_core/device_manager.cpp-1268-      LOG_ERROR("Create command channel failed.");
+sdk_core/device_manager.cpp-1269-      return;
+sdk_core/device_manager.cpp-1270-    }
+sdk_core/device_manager.cpp-1271-  }
+sdk_core/device_manager.cpp-1272-  return;
+sdk_core/device_manager.cpp-1273-}
+sdk_core/device_manager.cpp-1274-
+sdk_core/device_manager.cpp-1275-void DeviceManager::HandleDetectionData(
+sdk_core/device_manager.cpp-1276-    uint32_t handle,
+sdk_core/device_manager.cpp-1277-    DetectionData* detection_data,
+sdk_core/device_manager.cpp-1278-    bool is_get_loader_mode,
+sdk_core/device_manager.cpp-1279-    bool is_load_mode) {
+sdk_core/device_manager.cpp-1280-  if (handle == 0 || detection_data == nullptr) {
+sdk_core/device_manager.cpp-1281-    return;
+sdk_core/device_manager.cpp-1282-  }
+sdk_core/device_manager.cpp-1283-
+sdk_core/device_manager.cpp-1284-  if (is_view_) {
+sdk_core/device_manager.cpp-1285-    bool should_query = false;
+--
+sdk_core/device_manager.cpp-1337-      if (!view_lidar_info_ptr) {
+sdk_core/device_manager.cpp-1338-        LOG_ERROR(
+sdk_core/device_manager.cpp-1339-            "Update view lidar cfg failed, can not find lidar info, "
+sdk_core/device_manager.cpp-1340-            "handle:{}",
+sdk_core/device_manager.cpp-1341-            handle);
+sdk_core/device_manager.cpp-1342-        return;
+sdk_core/device_manager.cpp-1343-      }
+sdk_core/device_manager.cpp-1344-
+sdk_core/device_manager.cpp:1345:      GeneralCommandHandler::GetInstance().UpdateLidarCfg(
+sdk_core/device_manager.cpp-1346-          *view_lidar_info_ptr);
+sdk_core/device_manager.cpp-1347-    }
+sdk_core/device_manager.cpp-1348-
+sdk_core/device_manager.cpp-1349-    if (is_get_loader_mode && is_load_mode) {
+sdk_core/device_manager.cpp-1350-      GeneralCommandHandler::GetInstance().LivoxLidarInfoChange(handle);
+sdk_core/device_manager.cpp-1351-    }
+sdk_core/device_manager.cpp-1352-
+sdk_core/device_manager.cpp-1353-    return;
+sdk_core/device_manager.cpp-1354-  }
+sdk_core/device_manager.cpp-1355-
+sdk_core/device_manager.cpp-1356-  std::lock_guard<std::mutex> lock(lidars_dev_type_mutex_);
+sdk_core/device_manager.cpp-1357-
+sdk_core/device_manager.cpp-1358-  auto it = lidars_dev_type_.find(handle);
+sdk_core/device_manager.cpp-1359-  if (it != lidars_dev_type_.end()) {
+sdk_core/device_manager.cpp-1360-    uint16_t dev_type = it->second;
+sdk_core/device_manager.cpp-1361-
+sdk_core/device_manager.cpp-1362-    if (dev_type != detection_data->dev_type) {
+sdk_core/device_manager.cpp-1363-      LOG_ERROR(
+sdk_core/device_manager.cpp-1364-          "The lidar of handle:{} dev_type is error, "
+sdk_core/device_manager.cpp-1365-          "the dev_type1:{}, the dev_type2:{}",
+sdk_core/device_manager.cpp-1366-          handle, dev_type, detection_data->dev_type);
+sdk_core/device_manager.cpp-1367-      return;
+sdk_core/device_manager.cpp-1368-    }
+sdk_core/device_manager.cpp-1369-
+--
+sdk_core/device_manager.cpp-1576-              view_lidars_info_.erase(it);
+sdk_core/device_manager.cpp-1577-            }
+sdk_core/device_manager.cpp-1578-          }
+sdk_core/device_manager.cpp-1579-
+sdk_core/device_manager.cpp-1580-          ResetViewInfoQuery(handle);
+sdk_core/device_manager.cpp-1581-          return;
+sdk_core/device_manager.cpp-1582-        }
+sdk_core/device_manager.cpp-1583-
+sdk_core/device_manager.cpp:1584:        GeneralCommandHandler::GetInstance().UpdateLidarCfg(
+sdk_core/device_manager.cpp-1585-            *view_lidar_info_ptr);
+sdk_core/device_manager.cpp-1586-      });
+sdk_core/device_manager.cpp-1587-}
+sdk_core/device_manager.cpp-1588-
+sdk_core/device_manager.cpp-1589-void DeviceManager::CreateViewDataChannel(
+sdk_core/device_manager.cpp-1590-    const std::shared_ptr<ViewLidarIpInfo>& view_lidar_info,
+sdk_core/device_manager.cpp-1591-    const IOLoop::AddDelegateCallback& callback) {
+sdk_core/device_manager.cpp-1592-  const auto fail = [&callback]() {
+sdk_core/device_manager.cpp-1593-    if (callback) {
+sdk_core/device_manager.cpp-1594-      try {
+sdk_core/device_manager.cpp-1595-        callback(false);
+sdk_core/device_manager.cpp-1596-      } catch (...) {
+sdk_core/device_manager.cpp-1597-      }
+sdk_core/device_manager.cpp-1598-    }
+sdk_core/device_manager.cpp-1599-  };
+sdk_core/device_manager.cpp-1600-
+sdk_core/device_manager.cpp-1601-  if (is_shutting_down_.load() ||
+sdk_core/device_manager.cpp-1602-      !view_lidar_info ||
+sdk_core/device_manager.cpp-1603-      view_lidar_info->host_ip.empty() ||
+sdk_core/device_manager.cpp-1604-      view_lidar_info->host_point_port == 0 ||
+sdk_core/device_manager.cpp-1605-      view_lidar_info->host_imu_data_port == 0) {
+sdk_core/device_manager.cpp-1606-    LOG_ERROR("Invalid view lidar point/IMU socket configuration.");
+sdk_core/device_manager.cpp-1607-    fail();
+sdk_core/device_manager.cpp-1608-    return;
+grep: sdk_core/command_handler: Is a directory
